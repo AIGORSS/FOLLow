@@ -452,8 +452,29 @@ select public.mudar_status_atendimento(:'at2', 'cancelado', 'Cliente desistiu');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at2' and status = 'cancelado'), 1, 'admin cancela atendimento');
 reset role;
 
+-- Arquivos órfãos no Storage: só o service_role lista
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro($$select public.storage_arquivos_orfaos()$$, 'permission denied');
+set role anon;
+select pg_temp.esperar_erro($$select public.storage_arquivos_orfaos()$$, 'permission denied');
+reset role;
+insert into storage.objects (bucket_id, name) values
+  ('checklists', '11111111-1111-1111-1111-111111111111/antiga/foto.jpg'),
+  ('checklists', 'solto.jpg');
+set role service_role;
+select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos()), 2, 'órfãos: só pastas sem oficina (e arquivos soltos na raiz)');
+select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos(1)), 1, 'órfãos: respeita o limite do lote');
+reset role;
+select count(*) as arquivos_a from storage.objects where bucket_id = 'checklists' and name like :'ofa' || '/%' \gset
+select pg_temp.igual(:arquivos_a, 2, 'oficina A tem foto do check-list e foto do serviço');
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
+set role service_role;
+select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos() n where n like :'ofa' || '/%'), :arquivos_a, 'arquivos da oficina excluída viram órfãos (check-list e serviço)');
+select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos()), :arquivos_a + 2, 'oficina B continua sem órfãos');
+reset role;
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');
 select pg_temp.igual((select count(*) from public.orcamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove orçamentos aprovados');
 select pg_temp.igual((select count(*) from public.os_tarefas where oficina_id = :'ofa') + (select count(*) from public.eventos_atendimento where oficina_id = :'ofa') + (select count(*) from public.pagamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove a OS, a linha do tempo e os pagamentos');
