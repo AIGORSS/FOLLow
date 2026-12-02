@@ -336,9 +336,126 @@ select pg_temp.esperar_erro($$delete from public.fornecedores where nome = 'Dist
 select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc' and tipo = 'peca' and peca_id is null), 1, 'peça excluída do catálogo some da referência, item fica');
 reset role;
 
+-- ===================== Fase 4: ordem de serviço =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select id as at1, token_publico as at1tok from public.atendimentos where numero = 1 \gset
+select pg_temp.igual((select count(*) from public.os_tarefas where atendimento_id = :'at1'), 2, 'aprovação gerou as tarefas dos itens aprovados');
+select pg_temp.igual((select count(*) from public.os_tarefas where atendimento_id = :'at1' and tipo = 'peca' and status = 'pendente'), 1, 'peça aprovada vira tarefa pendente');
+select pg_temp.igual((select count(*) from public.os_tarefas where descricao = 'Alinhamento'), 0, 'item recusado não vira tarefa');
+select pg_temp.igual((select (count(*) >= 4)::int from public.eventos_atendimento where atendimento_id = :'at1' and tipo = 'status'), 1, 'mudanças de status registradas na linha do tempo');
+select id as t_servico from public.os_tarefas where atendimento_id = :'at1' and tipo = 'servico' \gset
+select id as t_peca from public.os_tarefas where atendimento_id = :'at1' and tipo = 'peca' \gset
+
+-- Status pelo Kanban, com comentário
+select public.mudar_status_atendimento(:'at1', 'aguardando_pecas', 'Peça encomendada');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and status = 'aguardando_pecas' and texto = 'Peça encomendada' and autor_id = auth.uid()), 1, 'comentário da mudança de status no histórico');
+select pg_temp.esperar_erro(format($$select public.mudar_status_atendimento(%L, 'entregue')$$, :'at1'), 'Registrar entrega');
+select pg_temp.esperar_erro(format($$update public.atendimentos set status = 'entregue' where id = %L$$, :'at1'), 'Registrar entrega');
+select pg_temp.esperar_erro(format($$update public.atendimentos set garantia_ate = current_date where id = %L$$, :'at1'), 'entrega não podem');
+insert into public.os_tarefas (oficina_id, atendimento_id, descricao) values (public.oficina_atual(), :'at1', 'Lavagem') returning id as t_extra \gset
+select pg_temp.igual((select posicao from public.os_tarefas where id = :'t_extra'), 3, 'tarefa avulsa entra no fim da lista');
+select pg_temp.esperar_erro(format($$update public.os_tarefas set segundos_trabalhados = 999 where id = %L$$, :'t_extra'), 'não pode ser alterado');
+
+-- Mecânico: cronômetro
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$insert into public.os_tarefas (oficina_id, atendimento_id, descricao) values (public.oficina_atual(), %L, 'X')$$, :'at1'), 'row-level security');
+select pg_temp.esperar_erro(format($$select public.iniciar_tarefa(%L)$$, :'t_peca'), 'Peças não têm cronômetro');
+select public.iniciar_tarefa(:'t_servico');
+select pg_temp.igual((select count(*) from public.os_tarefas where id = :'t_servico' and status = 'em_andamento' and mecanico_id = auth.uid() and iniciada_em is not null), 1, 'mecânico inicia a tarefa e fica responsável');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'em_execucao' and mecanico_id = auth.uid()), 1, 'atendimento passa a "em execução" com o mecânico');
+select pg_temp.esperar_erro($$insert into public.os_apontamentos (oficina_id, tarefa_id, mecanico_id) select oficina_id, id, auth.uid() from public.os_tarefas limit 1$$, 'permission denied');
+reset role;
+update public.os_apontamentos set inicio = now() - interval '1 hour' where fim is null;
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select public.iniciar_tarefa(:'t_extra');
+select pg_temp.igual((select count(*) from public.os_tarefas where id = :'t_servico' and status = 'pausada' and segundos_trabalhados between 3590 and 3700), 1, 'iniciar outra tarefa pausa a anterior e soma o tempo');
+select pg_temp.igual((select count(*) from public.os_apontamentos where fim is null), 1, 'só um cronômetro aberto por pessoa');
+select pg_temp.esperar_erro(format($$select public.mudar_status_atendimento(%L, 'pronto')$$, :'at1'), 'Mecânicos só movem');
+select public.mudar_status_atendimento(:'at1', 'controle_qualidade');
+select public.mudar_status_atendimento(:'at1', 'em_execucao');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'em_execucao'), 1, 'mecânico move entre execução e qualidade');
+
+-- Concluir tudo leva ao controle de qualidade; reabrir volta para execução
+select public.concluir_tarefa(:'t_peca');
+select public.concluir_tarefa(:'t_servico');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'em_execucao'), 1, 'com tarefa pendente continua em execução');
+select public.concluir_tarefa(:'t_extra');
+select pg_temp.igual((select count(*) from public.os_apontamentos where fim is null), 0, 'concluir fecha o cronômetro');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'controle_qualidade'), 1, 'todas concluídas: controle de qualidade');
+select public.reabrir_tarefa(:'t_servico');
+select pg_temp.igual((select count(*) from public.os_tarefas where id = :'t_servico' and status = 'pausada' and concluida_em is null), 1, 'tarefa reaberta fica pausada');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'em_execucao'), 1, 'reabrir tarefa volta para execução');
+select public.concluir_tarefa(:'t_servico');
+
+-- Linha do tempo: comentários e fotos
+insert into public.eventos_atendimento (oficina_id, atendimento_id, tipo, texto) values (public.oficina_atual(), :'at1', 'comentario', 'Disco também gasto') returning id as ev_privado \gset
+select pg_temp.esperar_erro(format($$insert into public.eventos_atendimento (oficina_id, atendimento_id, tipo, status) values (public.oficina_atual(), %L, 'status', 'pronto')$$, :'at1'), 'automaticamente');
+select pg_temp.esperar_erro(format($$insert into public.eventos_atendimento (oficina_id, atendimento_id, tipo, foto_path) values (public.oficina_atual(), %L, 'foto', 'x/y.jpg')$$, :'at1'), 'check constraint');
+insert into public.eventos_atendimento (oficina_id, atendimento_id, tipo, foto_path, texto)
+  values (public.oficina_atual(), :'at1', 'foto', public.oficina_atual() || '/servico/' || :'at1' || '/f1.jpg', 'Pastilhas novas') returning id as ev_foto \gset
+insert into storage.objects (bucket_id, name) values ('checklists', public.oficina_atual() || '/servico/' || :'at1' || '/f1.jpg');
+select pg_temp.esperar_erro($$insert into storage.objects (bucket_id, name) values ('checklists', public.oficina_atual() || '/outra/f.jpg')$$, 'row-level security');
+select pg_temp.esperar_erro(format($$update public.eventos_atendimento set texto = 'editado' where id = %L$$, :'ev_privado'), 'visibilidade');
+update public.eventos_atendimento set publico = true where id = :'ev_foto';
+select pg_temp.igual((select count(*) from public.eventos_atendimento where id = :'ev_foto' and publico), 1, 'autor torna a foto visível ao cliente');
+select pg_temp.esperar_erro($$delete from public.eventos_atendimento where tipo = 'status'$$, 'não pode ser excluído');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.eventos_atendimento) + (select count(*) from public.os_tarefas) + (select count(*) from public.os_apontamentos), 0, 'oficina B não vê a OS de A');
+select pg_temp.esperar_erro(format($$select public.iniciar_tarefa(%L)$$, :'t_extra'), 'não encontrada');
+select pg_temp.esperar_erro(format($$select public.mudar_status_atendimento(%L, 'pronto')$$, :'at1'), 'não encontrado');
+
+-- Acompanhamento público
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.acompanhamento_publico(:'at1tok') j) s where j->'atendimento'->>'status' = 'controle_qualidade'), 1, 'cliente vê o status pelo link');
+select pg_temp.igual((select count(*) from jsonb_array_elements(public.acompanhamento_publico(:'at1tok')->'eventos') e where e->>'texto' = 'Disco também gasto'), 0, 'comentário interno não aparece ao cliente');
+select pg_temp.igual((select count(*) from jsonb_array_elements(public.acompanhamento_publico(:'at1tok')->'eventos') e where e->>'tipo' = 'foto'), 1, 'foto visível aparece ao cliente');
+select pg_temp.igual((select count(*) from storage.objects), 1, 'anônimo só acessa a foto marcada como visível');
+select pg_temp.igual((select count(*) from (select public.acompanhamento_publico(gen_random_uuid()) j) s where j is not null), 0, 'token errado não mostra acompanhamento');
+select pg_temp.esperar_erro(format($$select public.iniciar_tarefa(%L)$$, :'t_extra'), 'permission denied');
+select pg_temp.esperar_erro($$select count(*) from public.os_tarefas$$, 'permission denied');
+reset role;
+set role authenticated;
+
+-- Pagamentos e entrega
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$insert into public.pagamentos (oficina_id, atendimento_id, forma, valor) values (public.oficina_atual(), %L, 'pix', 10)$$, :'at1'), 'row-level security');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at1'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.pagamentos (oficina_id, atendimento_id, forma, valor) values (public.oficina_atual(), :'at1', 'pix', 200);
+insert into public.pagamentos (oficina_id, atendimento_id, forma, valor, parcelas) values (public.oficina_atual(), :'at1', 'credito', 181.70, 3);
+select pg_temp.esperar_erro(format($$insert into public.pagamentos (oficina_id, atendimento_id, forma, valor, parcelas) values (public.oficina_atual(), %L, 'debito', 10, 2)$$, :'at1'), 'check constraint');
+select pg_temp.igual((select (sum(valor) * 100)::bigint from public.pagamentos where atendimento_id = :'at1' and registrado_por = auth.uid()), 38170, 'pagamentos registrados');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at1'), 'pronto para retirada');
+select public.mudar_status_atendimento(:'at1', 'pronto');
+insert into public.checklists (oficina_id, atendimento_id, tipo) values (public.oficina_atual(), :'at1', 'saida');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at1'), 'check-list de saída');
+delete from public.checklists where atendimento_id = :'at1' and tipo = 'saida';
+select public.registrar_entrega(:'at1', 'Maria');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'entregue' and entregue_por = auth.uid()
+  and garantia_ate = (now() at time zone 'America/Sao_Paulo')::date + 90), 1, 'entrega registrada com garantia de 90 dias');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and status = 'entregue' and texto = 'Retirado por Maria'), 1, 'entrega na linha do tempo');
+select pg_temp.esperar_erro(format($$select public.mudar_status_atendimento(%L, 'pronto')$$, :'at1'), 'já entregue');
+select pg_temp.esperar_erro(format($$update public.atendimentos set status = 'pronto' where id = %L$$, :'at1'), 'já entregue');
+select pg_temp.esperar_erro(format($$select public.reabrir_tarefa(%L)$$, :'t_extra'), 'encerrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.pagamentos), 0, 'oficina B não vê pagamentos de A');
+
+-- Cancelamento pelo administrador
+reset role;
+select id as at2 from public.atendimentos where numero = 2 \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.mudar_status_atendimento(:'at2', 'cancelado', 'Cliente desistiu');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at2' and status = 'cancelado'), 1, 'admin cancela atendimento');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');
 select pg_temp.igual((select count(*) from public.orcamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove orçamentos aprovados');
+select pg_temp.igual((select count(*) from public.os_tarefas where oficina_id = :'ofa') + (select count(*) from public.eventos_atendimento where oficina_id = :'ofa') + (select count(*) from public.pagamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove a OS, a linha do tempo e os pagamentos');
 
 \echo 'TODOS OS TESTES DE RLS PASSARAM'

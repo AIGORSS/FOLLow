@@ -11,6 +11,14 @@ import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
 import { Compartilhar } from "./compartilhar";
 import { BotaoNovoOrcamento } from "./orcamento/[oid]/acoes";
 import { COR_STATUS_ORCAMENTO, NOMES_STATUS_ORCAMENTO, moeda, type StatusOrcamento } from "@/lib/orcamento";
+import { atrasado, dataHora, type Pagamento } from "@/lib/os";
+import { carregarEventos, carregarPessoas, carregarTarefas } from "@/lib/os-dados";
+import { ListaTarefas, NovaTarefa } from "@/components/os/tarefas";
+import { LinhaTempo, NovoRegistro } from "@/components/os/linha-tempo";
+import { MudarStatus } from "@/components/os/status";
+import { DadosOS, Pagamentos, RegistrarEntrega } from "@/components/os/entrega";
+import { BotoesChecklistSaida, CompartilharLink } from "@/components/os/acoes";
+import { AtualizarTempoReal } from "@/components/os/tempo-real";
 
 export const metadata: Metadata = { title: "Atendimento" };
 
@@ -22,6 +30,7 @@ export default async function DetalheAtendimento({
 }: { params: Promise<{ id: string }>; searchParams: Promise<{ assinado?: string }> }) {
   const { id } = await params;
   const { assinado } = await searchParams;
+  const ehSaida = assinado === "saida";
   const { supabase, perfil } = await exigirPerfil();
 
   const { data: a } = await supabase
@@ -57,15 +66,45 @@ export default async function DetalheAtendimento({
   const temOrcamentoAberto = orcamentos.some((o) => o.status === "rascunho" || o.status === "enviado");
   const temAprovado = orcamentos.some((o) => o.status === "aprovado" || o.status === "aprovado_parcial");
 
+  const editor = podeEditarCadastros(perfil.papel);
+  const encerrado = atendimento.status === "entregue" || atendimento.status === "cancelado";
+  const pessoas = await carregarPessoas(supabase);
+  const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
+  const [{ tarefas, abertos }, eventos, { data: ckSaida }, { data: listaPagamentos }] = await Promise.all([
+    carregarTarefas(supabase, [id]),
+    carregarEventos(supabase, id, nomes),
+    supabase.from("checklists").select("*").eq("atendimento_id", id).eq("tipo", "saida").maybeSingle(),
+    editor
+      ? supabase.from("pagamentos").select("id, forma, valor, parcelas, observacao, recebido_em").eq("atendimento_id", id).order("recebido_em")
+      : Promise.resolve({ data: [] }),
+  ]);
+  const checklistSaida = ckSaida as Checklist | null;
+  const midiaSaida = checklistSaida?.finalizado_em ? await carregarMidia(supabase, checklistSaida.id, checklistSaida.assinatura_path) : null;
+  const pagamentos = (listaPagamentos ?? []) as Pagamento[];
+  const totalAprovado = orcamentos
+    .filter((o) => o.status === "aprovado" || o.status === "aprovado_parcial")
+    .reduce((s, o) => s + Number(o.total_aprovado ?? 0), 0);
+  const saldo = Math.round((totalAprovado - pagamentos.reduce((s, p) => s + Number(p.valor), 0)) * 100) / 100;
+  const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
+  const fase = ["controle_qualidade", "pronto", "entregue"].includes(atendimento.status) || pagamentos.length > 0 || Boolean(checklistSaida);
+
   const v = atendimento.veiculos;
   const c = atendimento.clientes;
   const link = `${await origemAtual()}/c/${atendimento.token_publico}`;
   const tel = somenteDigitos(c?.telefone ?? "");
   const mensagem = `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
     `Segue o check-list de entrada do seu veículo ${v ? formatarPlaca(v.placa) : ""}: ${link}`;
-  const whatsapp = tel.length >= 10
-    ? `https://wa.me/${tel.length <= 11 ? `55${tel}` : tel}?text=${encodeURIComponent(mensagem)}`
+  const wa = (texto: string) => tel.length >= 10
+    ? `https://wa.me/${tel.length <= 11 ? `55${tel}` : tel}?text=${encodeURIComponent(texto)}`
     : null;
+  const whatsapp = wa(mensagem);
+  const linkAcompanhamento = `${await origemAtual()}/a/${atendimento.token_publico}`;
+  const whatsappAcompanhamento = wa(
+    `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
+    `Acompanhe o serviço do seu veículo ${v ? formatarPlaca(v.placa) : ""} por este link: ${linkAcompanhamento}`,
+  );
+  const responsavel = atendimento.mecanico_id ? nomes.get(atendimento.mecanico_id) : null;
+  const emAtraso = atrasado(atendimento.previsao_entrega, atendimento.status);
 
   return (
     <>
@@ -73,10 +112,49 @@ export default async function DetalheAtendimento({
       <Cabecalho
         titulo={`Atendimento nº ${atendimento.numero}`}
         descricao={`Aberto em ${data(atendimento.created_at)}`}
-        acoes={<Etiqueta cor="laranja">{NOMES_STATUS[atendimento.status]}</Etiqueta>}
+        acoes={
+          <>
+            <Etiqueta cor={atendimento.status === "entregue" ? "verde" : atendimento.status === "cancelado" ? "vermelho" : "laranja"}>
+              {NOMES_STATUS[atendimento.status]}
+            </Etiqueta>
+            {tarefas.length > 0 && <BotaoLink href={`/os/${id}`} target="_blank" variante="secundario">Imprimir OS</BotaoLink>}
+          </>
+        }
       />
+      <AtualizarTempoReal oficinaId={atendimento.oficina_id} />
 
-      {assinado && <div className="mb-4"><Alerta tipo="sucesso">Check-list assinado e salvo.</Alerta></div>}
+      {assinado && <div className="mb-4"><Alerta tipo="sucesso">{ehSaida ? "Check-list de saída assinado e salvo." : "Check-list assinado e salvo."}</Alerta></div>}
+
+      <Cartao className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+          <span>Responsável: <strong className="text-slate-900">{responsavel ?? "—"}</strong></span>
+          {atendimento.box && <span>Box: <strong className="text-slate-900">{atendimento.box}</strong></span>}
+          {atendimento.previsao_entrega && (
+            <span className={emAtraso ? "font-semibold text-red-700" : ""}>
+              Previsão: {dataHora(atendimento.previsao_entrega)}{emAtraso && " · atrasado"}
+            </span>
+          )}
+          {atendimento.entregue_em && <span>Entregue em {dataHora(atendimento.entregue_em)}</span>}
+          {atendimento.garantia_ate && <span>Garantia até {new Date(`${atendimento.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</span>}
+        </div>
+        <MudarStatus atendimentoId={id} status={atendimento.status} editor={editor} />
+        {editor && !encerrado && (
+          <details className="mt-4 border-t border-slate-100 pt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Responsável, box e previsão de entrega</summary>
+            <div className="mt-3">
+              <DadosOS atendimentoId={id} mecanicoId={atendimento.mecanico_id} box={atendimento.box} previsao={atendimento.previsao_entrega} pessoas={pessoasTarefa} />
+            </div>
+          </details>
+        )}
+        {editor && atendimento.status !== "cancelado" && (
+          <details className="mt-3 border-t border-slate-100 pt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Link de acompanhamento para o cliente</summary>
+            <div className="mt-3">
+              <CompartilharLink link={linkAcompanhamento} whatsapp={whatsappAcompanhamento} rotuloAbrir="Abrir página do cliente" />
+            </div>
+          </details>
+        )}
+      </Cartao>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Cartao>
@@ -107,8 +185,16 @@ export default async function DetalheAtendimento({
 
       <Cartao className="mb-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Ordem de serviço</h2>
+          {editor && !encerrado && <NovaTarefa atendimentoId={id} pessoas={pessoasTarefa} />}
+        </div>
+        <ListaTarefas tarefas={tarefas} abertos={abertos} usuarioId={perfil.id} editor={editor} encerrado={encerrado} pessoas={pessoasTarefa} />
+      </Cartao>
+
+      <Cartao className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Orçamentos</h2>
-          {podeEditarCadastros(perfil.papel) && !temOrcamentoAberto && (
+          {editor && !encerrado && !temOrcamentoAberto && (
             <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} />
           )}
         </div>
@@ -137,6 +223,52 @@ export default async function DetalheAtendimento({
         )}
       </Cartao>
 
+      {editor && fase && (
+        <Cartao className="mb-6">
+          <h2 className="mb-3 font-semibold">Saída, pagamento e entrega</h2>
+          <div className="flex flex-col gap-5">
+            <section>
+              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Check-list de saída</h3>
+              {checklistSaida?.finalizado_em && midiaSaida ? (
+                <p className="text-sm text-green-700">Assinado por {checklistSaida.assinado_por} em {dataHora(checklistSaida.finalizado_em)} (detalhes abaixo).</p>
+              ) : encerrado ? (
+                <p className="text-sm text-slate-500">Não realizado.</p>
+              ) : (
+                <BotoesChecklistSaida atendimentoId={id} existe={Boolean(checklistSaida)} />
+              )}
+            </section>
+            <section>
+              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
+              <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} encerrado={atendimento.status === "entregue"} />
+            </section>
+            {atendimento.status === "pronto" && (
+              <section>
+                <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Entrega</h3>
+                <RegistrarEntrega
+                  atendimentoId={id}
+                  clienteNome={c?.nome ?? ""}
+                  saldo={saldo}
+                  tarefasAbertas={tarefas.filter((t) => t.status !== "concluida").length}
+                />
+              </section>
+            )}
+          </div>
+        </Cartao>
+      )}
+
+      <Cartao className="mb-6">
+        <h2 className="mb-3 font-semibold">Linha do tempo</h2>
+        {!encerrado && <div className="mb-4"><NovoRegistro atendimentoId={id} oficinaId={atendimento.oficina_id} /></div>}
+        <LinhaTempo eventos={eventos} usuarioId={perfil.id} editor={editor} />
+      </Cartao>
+
+      {checklistSaida?.finalizado_em && midiaSaida && (
+        <div className="mb-6">
+          <h2 className="mb-3 text-lg font-semibold">Check-list de saída</h2>
+          <VisualizacaoChecklist dados={checklistSaida} midia={midiaSaida} />
+        </div>
+      )}
+
       {!checklist ? (
         <Alerta tipo="info">Este atendimento não tem check-list de entrada.</Alerta>
       ) : !finalizado ? (
@@ -146,14 +278,14 @@ export default async function DetalheAtendimento({
             <p className="text-sm text-slate-600">Em preenchimento · ainda não assinado pelo cliente</p>
           </div>
           <BotaoLink href={`/atendimentos/${id}/checklist`}>
-            {podeEditarCadastros(perfil.papel) ? "Continuar check-list" : "Ver rascunho"}
+            {editor ? "Continuar check-list" : "Ver rascunho"}
           </BotaoLink>
         </Cartao>
       ) : (
         <>
           <Cartao className="mb-4">
             <h2 className="mb-3 font-semibold">Enviar check-list ao cliente</h2>
-            {podeEditarCadastros(perfil.papel) ? (
+            {editor ? (
               <Compartilhar
                 link={link}
                 whatsapp={whatsapp}

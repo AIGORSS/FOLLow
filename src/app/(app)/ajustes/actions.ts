@@ -33,13 +33,18 @@ const esquemaOficina = z.object({
     if (!v.trim() || n < 1 || n > 90) { ctx.addIssue({ code: "custom", message: "Entre 1 e 90 dias" }); return z.NEVER; }
     return n;
   }),
+  garantia_dias: z.string().transform((v, ctx) => {
+    const n = Number(v.replace(/\D/g, ""));
+    if (!v.trim() || n < 0 || n > 3650) { ctx.addIssue({ code: "custom", message: "Entre 0 e 3650 dias" }); return z.NEVER; }
+    return n;
+  }),
 });
 
 export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const { supabase, perfil } = await exigirAdmin();
   const valores = lerForm(formData);
   const r = esquemaOficina.safeParse({
-    nome: "", cnpj: "", telefone: "", email: "", endereco: "", margem_pecas: "", validade_orcamento_dias: "", ...valores,
+    nome: "", cnpj: "", telefone: "", email: "", endereco: "", margem_pecas: "", validade_orcamento_dias: "", garantia_dias: "", ...valores,
   });
   if (!r.success) {
     const campos: Record<string, string> = {};

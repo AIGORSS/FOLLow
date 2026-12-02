@@ -150,7 +150,7 @@ export async function finalizarChecklist(
       finalizado_por: perfil.id,
     })
     .eq("id", id)
-    .select("atendimento_id, atendimentos(veiculo_id)")
+    .select("atendimento_id, tipo, atendimentos(veiculo_id)")
     .single();
   if (error) return { erro: mensagemErroBanco(error) };
 
@@ -160,9 +160,9 @@ export async function finalizarChecklist(
     await supabase.from("veiculos").update({ km_atual: r.data.km }).eq("id", veiculoId).or(`km_atual.is.null,km_atual.lt.${r.data.km}`);
   }
 
-  await renovarUrlsPublicas(supabase, id);
+  if (checklist.tipo === "entrada") await renovarUrlsPublicas(supabase, id);
   revalidatePath(`/atendimentos/${checklist.atendimento_id}`);
-  redirect(`/atendimentos/${checklist.atendimento_id}?assinado=1`);
+  redirect(`/atendimentos/${checklist.atendimento_id}?assinado=${checklist.tipo === "saida" ? "saida" : "1"}`);
 }
 
 export async function renovarLink(checklistId: string): Promise<{ erro?: string }> {

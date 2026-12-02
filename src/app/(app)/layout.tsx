@@ -14,7 +14,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           FOL<span className="text-marca-500">Low</span>
         </p>
         <p className="mb-6 truncate px-3 text-xs text-slate-400">{oficina}</p>
-        <NavLateral />
+        <NavLateral papel={perfil.papel} />
         <div className="mt-auto border-t border-slate-800 px-3 pt-4">
           <p className="truncate text-sm font-medium text-white">{perfil.nome}</p>
           <p className="text-xs text-slate-400">{NOMES_PAPEIS[perfil.papel]}</p>
@@ -37,7 +37,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">{children}</main>
-      <NavInferior />
+      <NavInferior papel={perfil.papel} />
     </div>
   );
 }

@@ -91,6 +91,11 @@ export type Atendimento = {
   relato_cliente: string | null;
   token_publico: string;
   created_at: string;
+  mecanico_id: string | null;
+  box: string | null;
+  previsao_entrega: string | null;
+  entregue_em: string | null;
+  garantia_ate: string | null;
 };
 
 export type SituacaoItem = "ok" | "avaria" | "ausente" | null;

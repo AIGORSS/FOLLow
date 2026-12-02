@@ -1,0 +1,120 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { atrasado, dataHora, type Tarefa } from "@/lib/os";
+import { carregarPessoas, carregarTarefas } from "@/lib/os-dados";
+import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
+import { formatarPlaca } from "@/lib/validacao";
+import { Cabecalho, Cartao, Etiqueta, Placa, Vazio } from "@/components/ui";
+import { ListaTarefas } from "@/components/os/tarefas";
+import { MudarStatus } from "@/components/os/status";
+import { AtualizarTempoReal } from "@/components/os/tempo-real";
+
+export const metadata: Metadata = { title: "Minhas OS" };
+
+type Linha = {
+  id: string; numero: number; status: StatusAtendimento; mecanico_id: string | null; box: string | null;
+  previsao_entrega: string | null; relato_cliente: string | null;
+  veiculos: { placa: string; marca: string | null; modelo: string | null; cor: string | null } | null;
+};
+
+export default async function MinhasOS() {
+  const { supabase, perfil } = await exigirPerfil();
+  const { data } = await supabase
+    .from("atendimentos")
+    .select("id, numero, status, mecanico_id, box, previsao_entrega, relato_cliente, veiculos(placa, marca, modelo, cor)")
+    .not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`)
+    .order("previsao_entrega", { ascending: true, nullsFirst: false })
+    .limit(300);
+  const linhas = (data ?? []) as unknown as Linha[];
+  const [pessoas, { tarefas, abertos }] = await Promise.all([
+    carregarPessoas(supabase),
+    carregarTarefas(supabase, linhas.map((l) => l.id)),
+  ]);
+  const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
+  const tarefasDe = (id: string) => tarefas.filter((t) => t.atendimento_id === id);
+  const pendentes = (ts: Tarefa[]) => ts.filter((t) => t.status !== "concluida");
+
+  // Minhas: sou o responsável pelo carro ou por alguma tarefa em aberto.
+  const minhas = linhas.filter((l) =>
+    l.mecanico_id === perfil.id || pendentes(tarefasDe(l.id)).some((t) => t.mecanico_id === perfil.id));
+  // Disponíveis: carros liberados para trabalho com serviço sem responsável.
+  const disponiveis = linhas.filter((l) =>
+    !minhas.includes(l) &&
+    ["em_execucao", "aguardando_pecas", "controle_qualidade"].includes(l.status) &&
+    pendentes(tarefasDe(l.id)).some((t) => t.tipo === "servico" && !t.mecanico_id));
+  const rodando = abertos.find((a) => a.mecanico_id === perfil.id);
+  const tarefaRodando = rodando ? tarefas.find((t) => t.id === rodando.tarefa_id) : null;
+  const carroRodando = tarefaRodando ? linhas.find((l) => l.id === tarefaRodando.atendimento_id) : null;
+
+  const bloco = (l: Linha, apenasMinhas: boolean) => {
+    const ts = tarefasDe(l.id);
+    const visiveis = apenasMinhas && l.mecanico_id !== perfil.id ? ts.filter((t) => t.mecanico_id === perfil.id) : ts;
+    const v = l.veiculos;
+    return (
+      <Cartao key={l.id} className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <Link href={`/atendimentos/${l.id}`} className="flex items-center gap-3 hover:underline">
+            {v && <Placa valor={formatarPlaca(v.placa)} />}
+            <span>
+              <span className="block font-semibold">{[v?.marca, v?.modelo].filter(Boolean).join(" ") || "Veículo"}</span>
+              <span className="text-xs text-slate-500">
+                Nº {l.numero}{v?.cor ? ` · ${v.cor}` : ""}{l.box ? ` · Box ${l.box}` : ""}
+              </span>
+            </span>
+          </Link>
+          <div className="flex flex-col items-end gap-1">
+            <Etiqueta cor="laranja">{NOMES_STATUS[l.status]}</Etiqueta>
+            {l.previsao_entrega && (
+              <span className={`text-xs ${atrasado(l.previsao_entrega, l.status) ? "font-semibold text-red-700" : "text-slate-500"}`}>
+                Entrega: {dataHora(l.previsao_entrega)}
+              </span>
+            )}
+          </div>
+        </div>
+        {l.relato_cliente && <p className="rounded-lg bg-slate-50 p-2 text-sm text-slate-700">“{l.relato_cliente}”</p>}
+        <ListaTarefas
+          tarefas={visiveis}
+          abertos={abertos}
+          usuarioId={perfil.id}
+          editor={false}
+          encerrado={false}
+          pessoas={pessoasTarefa}
+          mostrarProgresso={visiveis.length > 1}
+        />
+        <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <MudarStatus atendimentoId={l.id} status={l.status} editor={podeEditarCadastros(perfil.papel)} />
+          <Link href={`/atendimentos/${l.id}`} className="text-sm font-semibold text-marca-700 hover:underline">
+            Fotos e comentários →
+          </Link>
+        </div>
+      </Cartao>
+    );
+  };
+
+  return (
+    <>
+      <Cabecalho titulo="Minhas OS" descricao="Os carros e tarefas sob sua responsabilidade" />
+      <AtualizarTempoReal oficinaId={perfil.oficina_id} />
+
+      {tarefaRodando && carroRodando && (
+        <div className="mb-4 rounded-xl border border-marca-500 bg-marca-50 px-4 py-3 text-sm" role="status">
+          Cronômetro rodando: <strong>{tarefaRodando.descricao}</strong> · {carroRodando.veiculos ? formatarPlaca(carroRodando.veiculos.placa) : ""}
+        </div>
+      )}
+
+      {minhas.length === 0 ? (
+        <Vazio titulo="Nenhuma OS com você agora">Pegue uma tarefa disponível abaixo ou peça ao atendimento.</Vazio>
+      ) : (
+        <div className="flex flex-col gap-4">{minhas.map((l) => bloco(l, true))}</div>
+      )}
+
+      {disponiveis.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-8 text-lg font-semibold">Disponíveis (sem responsável)</h2>
+          <div className="flex flex-col gap-4">{disponiveis.map((l) => bloco(l, false))}</div>
+        </>
+      )}
+    </>
+  );
+}

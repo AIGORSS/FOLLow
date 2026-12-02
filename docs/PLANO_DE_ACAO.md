@@ -182,13 +182,13 @@ Estimativa para **1–2 desenvolvedores**. Sprints de 2 semanas.
 - [x] Versionamento e orçamento complementar
 
 ### Fase 4 — Ordem de serviço e acompanhamento (Sprints 5–6 · 4 semanas)
-- [ ] Geração de OS a partir do orçamento aprovado
-- [ ] Atribuição de mecânico, tarefas, registro de tempo
-- [ ] Visão do mecânico no celular ("minhas OS")
-- [ ] Kanban em tempo real
-- [ ] Linha do tempo + fotos do serviço
-- [ ] Página pública de acompanhamento para o cliente
-- [ ] Check-list de saída, entrega e registro de pagamento
+- [x] Geração de OS a partir do orçamento aprovado
+- [x] Atribuição de mecânico, tarefas, registro de tempo
+- [x] Visão do mecânico no celular ("minhas OS")
+- [x] Kanban em tempo real
+- [x] Linha do tempo + fotos do serviço
+- [x] Página pública de acompanhamento para o cliente
+- [x] Check-list de saída, entrega e registro de pagamento
 
 ### Fase 5 — Notificações, dashboard e piloto (Sprint 7 · 2 semanas)
 - [ ] Notificações WhatsApp/e-mail nas mudanças de status

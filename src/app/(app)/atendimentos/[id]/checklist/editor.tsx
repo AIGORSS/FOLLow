@@ -146,7 +146,7 @@ export function EditorChecklist({
 
       {erro && <Alerta>{erro}</Alerta>}
 
-      <Secao id="entrada" titulo="Entrada do veículo">
+      <Secao id="entrada" titulo={checklist.tipo === "saida" ? "Saída do veículo" : "Entrada do veículo"}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="km" className="text-sm font-medium text-slate-700">Quilometragem (km)</label>
@@ -348,7 +348,9 @@ export function EditorChecklist({
 
       <Secao id="assinatura" titulo="Assinatura do cliente">
         <p className="mb-3 text-sm text-slate-600">
-          Mostre o check-list ao cliente. Ao assinar, ele concorda com o estado do veículo registrado.
+          {checklist.tipo === "saida"
+            ? "Mostre o check-list ao cliente. Ao assinar, ele confirma que recebeu o veículo no estado registrado."
+            : "Mostre o check-list ao cliente. Ao assinar, ele concorda com o estado do veículo registrado."}
           Depois de assinado, o check-list não pode mais ser alterado.
         </p>
         <div className="mb-3 flex flex-col gap-1.5">

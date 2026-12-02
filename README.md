@@ -12,7 +12,9 @@ Sistema web (PWA) de gerenciamento de oficina mecânica: check-list de entrada, 
 
 **Fase 3 — Orçamento e aprovação** ✅ catálogos de serviços, peças e fornecedores, orçamento com mão de obra e peças (margem automática, desconto, prioridade urgente/recomendado/pode esperar), cotação com vários fornecedores e pedido pelo WhatsApp, salvamento automático, link de aprovação para o cliente com aprovação total, parcial ou recusa (registra nome, data/hora e IP), resposta por telefone, versões e orçamento complementar, impressão/PDF.
 
-Próximo: Fase 4 — ordem de serviço e acompanhamento.
+**Fase 4 — Ordem de serviço e acompanhamento** ✅ OS gerada automaticamente na aprovação (uma tarefa por serviço e por peça a receber), mecânico responsável, box e previsão de entrega, cronômetro por tarefa, tela "Minhas OS" para o mecânico no celular, pátio em Kanban com arrastar e soltar e atualização em tempo real, linha do tempo com comentários e fotos do serviço, página de acompanhamento para o cliente (`/a/<token>`), check-list de saída, pagamentos (dinheiro, PIX, cartão com parcelas, boleto), registro de entrega com garantia e OS para impressão.
+
+Próximo: Fase 5 — notificações, dashboard e piloto.
 
 ## Tecnologia
 
@@ -72,6 +74,12 @@ supabase/
 | Cadastrar/editar clientes e veículos | ✅ | ✅ | — |
 | Abrir atendimento e fazer check-list | ✅ | ✅ | — (só visualiza) |
 | Montar, enviar e registrar resposta de orçamentos | ✅ | ✅ | — (só visualiza) |
+| Iniciar, pausar e concluir tarefas da OS | ✅ | ✅ | ✅ |
+| Mudar status (aguardando peças ↔ em execução ↔ controle de qualidade) | ✅ | ✅ | ✅ |
+| Mudar para qualquer status, atribuir responsável, tarefas avulsas | ✅ | ✅ | — |
+| Comentários e fotos do serviço | ✅ | ✅ | ✅ |
+| Pagamentos, check-list de saída e entrega | ✅ | ✅ | — |
+| Cancelar atendimento com orçamento | ✅ | — | — |
 | Editar catálogos (serviços, peças, fornecedores) | ✅ | ✅ | — |
 | Editar modelos de check-list e dados da oficina | ✅ | — | — |
 | Convidar e gerenciar equipe | ✅ | — | — |
@@ -96,6 +104,22 @@ supabase/
 - O cliente abre `/o/<token>`, desmarca o que não quer fazer e aprova; o total aprovado desconta o desconto de forma proporcional.
   A resposta só pode ser gravada pelas funções do banco, que registram nome, data/hora, IP e navegador.
 - A aprovação muda o status do atendimento: **aguardando peças** se houver peça aprovada, senão **em execução**.
+
+## Ordem de serviço, pátio e entrega
+
+- Ao aprovar o orçamento, cada serviço vira uma **tarefa** e cada peça vira um item **a receber**.
+  O status anda sozinho: peças recebidas → **em execução**; todas as tarefas concluídas → **controle de qualidade**;
+  reabrir uma tarefa volta para **em execução**.
+- O cronômetro é por mecânico: cada um só tem uma tarefa rodando por vez; iniciar outra pausa a anterior.
+  O tempo trabalhado só é gravado pelas funções do banco.
+- **Pátio** (`/patio`): quadro com uma coluna por status. Arraste o cartão (ou use "Mover para" no celular).
+  Atualiza sozinho via Supabase Realtime quando alguém muda um carro ou uma tarefa.
+- **Linha do tempo**: mudanças de status são registradas automaticamente. Comentários e fotos são
+  **internos** por padrão; marque "Mostrar para o cliente" para aparecerem na página de acompanhamento.
+- **Acompanhamento** (`/a/<token>`): o cliente vê a etapa atual, a previsão, os serviços aprovados
+  e o histórico público, sem login. A página se atualiza a cada minuto.
+- **Entrega**: só a partir de "Pronto para retirada" e sem check-list de saída em rascunho.
+  Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina). Depois de entregue, o atendimento fica travado.
 
 ## Como funciona o convite de equipe
 

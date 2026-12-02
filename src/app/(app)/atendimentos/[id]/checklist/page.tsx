@@ -9,10 +9,13 @@ import { Alerta, Cabecalho, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
 import { EditorChecklist } from "./editor";
 
-export const metadata: Metadata = { title: "Check-list de entrada" };
+export const metadata: Metadata = { title: "Check-list" };
 
-export default async function PaginaChecklist({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaChecklist({
+  params, searchParams,
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ tipo?: string }> }) {
   const { id } = await params;
+  const tipo = (await searchParams).tipo === "saida" ? "saida" : "entrada";
   const { supabase, perfil } = await exigirPerfil();
 
   const { data: atendimento } = await supabase
@@ -21,7 +24,7 @@ export default async function PaginaChecklist({ params }: { params: Promise<{ id
     .eq("id", id)
     .maybeSingle();
   if (!atendimento) notFound();
-  const { data } = await supabase.from("checklists").select("*").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle();
+  const { data } = await supabase.from("checklists").select("*").eq("atendimento_id", id).eq("tipo", tipo).maybeSingle();
   if (!data) notFound();
 
   const checklist = data as Checklist;
@@ -38,7 +41,7 @@ export default async function PaginaChecklist({ params }: { params: Promise<{ id
         ← Atendimento nº {atendimento.numero}
       </Link>
       <Cabecalho
-        titulo="Check-list de entrada"
+        titulo={tipo === "saida" ? "Check-list de saída" : "Check-list de entrada"}
         descricao={[cliente?.nome, [veiculo?.marca, veiculo?.modelo].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
         acoes={veiculo && <Placa valor={formatarPlaca(veiculo.placa)} />}
       />

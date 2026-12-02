@@ -7,23 +7,36 @@ import { BuscaPlaca } from "./veiculos/busca-placa";
 export const metadata: Metadata = { title: "Painel" };
 
 const PROXIMAS = [
-  { titulo: "Ordens de serviço e Kanban", fase: "Fase 4" },
+  { titulo: "Avisos automáticos ao cliente (WhatsApp/e-mail)", fase: "Fase 5" },
+  { titulo: "Dashboard com indicadores", fase: "Fase 5" },
 ];
 
 export default async function Painel() {
   const { supabase, perfil } = await exigirPerfil();
   const contar = (t: string) => supabase.from(t).select("*", { count: "exact", head: true });
-  const [abertos, aguardando, clientes, veiculos] = await Promise.all([
-    supabase.from("atendimentos").select("*", { count: "exact", head: true }).not("status", "in", "(entregue,cancelado)"),
+  const atend = () => supabase.from("atendimentos").select("*", { count: "exact", head: true });
+  const agora = new Date().toISOString();
+  const [abertos, aguardando, execucao, prontos, atrasados, minhas] = await Promise.all([
+    atend().not("status", "in", "(entregue,cancelado)"),
     supabase.from("orcamentos").select("*", { count: "exact", head: true }).eq("status", "enviado"),
-    contar("clientes"), contar("veiculos"),
+    atend().in("status", ["aguardando_pecas", "em_execucao", "controle_qualidade"]),
+    atend().eq("status", "pronto"),
+    atend().not("status", "in", "(pronto,entregue,cancelado)").lt("previsao_entrega", agora),
+    supabase.from("os_tarefas").select("*", { count: "exact", head: true }).eq("mecanico_id", perfil.id).neq("status", "concluida"),
   ]);
+  const [clientes, veiculos] = podeEditarCadastros(perfil.papel)
+    ? await Promise.all([contar("clientes"), contar("veiculos")])
+    : [{ count: null }, { count: null }];
 
   const numeros = [
-    { rotulo: "Em aberto", valor: abertos.count ?? 0, href: "/atendimentos" },
-    { rotulo: "Aguardando aprovação", valor: aguardando.count ?? 0, href: "/atendimentos" },
-    { rotulo: "Clientes", valor: clientes.count ?? 0, href: "/clientes" },
-    { rotulo: "Veículos", valor: veiculos.count ?? 0, href: "/veiculos" },
+    { rotulo: "No pátio", valor: abertos.count ?? 0, href: "/patio" },
+    { rotulo: "Aguardando aprovação", valor: aguardando.count ?? 0, href: "/patio" },
+    { rotulo: "Em serviço", valor: execucao.count ?? 0, href: "/patio" },
+    { rotulo: "Prontos p/ retirada", valor: prontos.count ?? 0, href: "/patio" },
+    { rotulo: "Atrasados", valor: atrasados.count ?? 0, href: "/patio", alerta: (atrasados.count ?? 0) > 0 },
+    perfil.papel === "mecanico"
+      ? { rotulo: "Minhas tarefas", valor: minhas.count ?? 0, href: "/minhas" }
+      : { rotulo: "Clientes · veículos", valor: `${clientes.count ?? 0} · ${veiculos.count ?? 0}`, href: "/clientes" },
   ];
 
   return (
@@ -31,7 +44,9 @@ export default async function Painel() {
       <Cabecalho
         titulo={`Olá, ${perfil.nome.split(" ")[0]}`}
         descricao="Resumo da oficina"
-        acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/atendimentos/novo">Novo atendimento</BotaoLink>}
+        acoes={podeEditarCadastros(perfil.papel)
+          ? <BotaoLink href="/atendimentos/novo">Novo atendimento</BotaoLink>
+          : <BotaoLink href="/minhas">Minhas OS</BotaoLink>}
       />
 
       <Cartao className="mb-6">
@@ -39,11 +54,11 @@ export default async function Painel() {
         <BuscaPlaca />
       </Cartao>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {numeros.map((n) => (
-          <Link key={n.rotulo} href={n.href} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-marca-500">
+          <Link key={n.rotulo} href={n.href} className={`rounded-xl border bg-white p-4 shadow-sm hover:border-marca-500 ${"alerta" in n && n.alerta ? "border-red-300" : "border-slate-200"}`}>
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{n.rotulo}</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums">{n.valor}</p>
+            <p className={`mt-1 text-3xl font-bold tabular-nums ${"alerta" in n && n.alerta ? "text-red-700" : ""}`}>{n.valor}</p>
           </Link>
         ))}
       </div>
