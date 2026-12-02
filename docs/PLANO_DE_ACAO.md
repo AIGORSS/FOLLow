@@ -167,11 +167,11 @@ Estimativa para **1–2 desenvolvedores**. Sprints de 2 semanas.
 - [x] Cadastros: clientes, veículos (busca por placa), usuários
 
 ### Fase 2 — Check-list de entrada (Sprint 2 · 2 semanas)
-- [ ] Modelos de check-list configuráveis
-- [ ] Tela de check-list otimizada para celular (botões grandes, uso com uma mão)
-- [ ] Captura e compressão de fotos, upload
-- [ ] Mapa de avarias na silhueta do carro
-- [ ] Assinatura digital + PDF + envio ao cliente
+- [x] Modelos de check-list configuráveis
+- [x] Tela de check-list otimizada para celular (botões grandes, uso com uma mão)
+- [x] Captura e compressão de fotos, upload
+- [x] Mapa de avarias na silhueta do carro
+- [x] Assinatura digital + PDF + envio ao cliente
 
 ### Fase 3 — Orçamento e aprovação (Sprints 3–4 · 4 semanas)
 - [ ] Catálogos de serviços, peças e fornecedores

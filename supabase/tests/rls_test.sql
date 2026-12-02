@@ -104,10 +104,96 @@ select pg_temp.esperar_erro($$insert into public.convites (oficina_id, email) va
 select pg_temp.como('00000000-0000-0000-0000-00000000000b');
 select pg_temp.esperar_erro($$update public.perfis set papel = 'atendente' where id = auth.uid()$$, 'administrador ativo');
 
+-- ===================== Fase 2: check-list =====================
+-- Oficina nova ganhou modelo padrão
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.checklist_modelos where padrao), 1, 'oficina A tem modelo padrão');
+select pg_temp.igual((select jsonb_array_length(itens) from public.checklist_modelos where padrao), 37, 'modelo padrão com 37 itens');
+
+-- Atendimento numerado e consistente
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id, relato_cliente, criado_por)
+  select public.oficina_atual(), v.cliente_id, v.id, 'Barulho no freio', auth.uid() from public.veiculos v;
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id)
+  select public.oficina_atual(), v.cliente_id, v.id from public.veiculos v;
+select pg_temp.igual((select max(numero) from public.atendimentos), 2, 'atendimentos numerados 1, 2');
+
+-- Check-list rascunho
+insert into public.checklists (oficina_id, atendimento_id, km, combustivel, itens)
+  select public.oficina_atual(), id, 45000, 50, '[{"categoria":"Externo","item":"Capô","situacao":"ok"}]'
+  from public.atendimentos where numero = 1;
+select pg_temp.esperar_erro($$update public.checklists set combustivel = 33$$, 'check constraint');
+select pg_temp.esperar_erro($$update public.checklists set finalizado_em = now()$$, 'check constraint');
+
+-- Foto: caminho precisa ser da oficina/checklist
+reset role;
+select id as ck from public.checklists \gset
+select oficina_id as ofa from public.checklists \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.checklist_fotos (oficina_id, checklist_id, path)
+  values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/foto1.jpg');
+select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path) values (%L, %L, 'outra/coisa.jpg')$$, :'ofa', :'ck'), 'check constraint');
+
+-- Storage: só na pasta da própria oficina
+insert into storage.objects (bucket_id, name) values ('checklists', :'ofa' || '/' || :'ck' || '/foto1.jpg');
+select pg_temp.esperar_erro($$insert into storage.objects (bucket_id, name) values ('checklists', '00000000-0000-0000-0000-000000000000/x/y.jpg')$$, 'row-level security');
+
+-- Página pública: antes de assinar, nada
+reset role;
+select token_publico as tok from public.atendimentos where numero = 1 \gset
+set role anon;
+select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j is not null), 0, 'check-list não assinado não aparece publicamente');
+reset role;
+set role authenticated;
+
+-- Finalizar e travar
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.checklists set assinatura_path = :'ofa' || '/' || :'ck' || '/assinatura.png', assinado_por = 'João', finalizado_em = now();
+select pg_temp.esperar_erro($$update public.checklists set km = 1$$, 'assinado não pode');
+select pg_temp.esperar_erro($$delete from public.checklists$$, 'assinado não pode');
+select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path) values (%L, %L, %L)$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/foto2.jpg'), 'assinado não pode');
+update public.checklists set urls_publicas = '{"fotos":[]}', urls_expiram_em = now() + interval '1 day';
+select pg_temp.igual(1, 1, 'URLs públicas podem ser renovadas após assinar');
+
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'veiculo'->>'placa' = 'ABC1D23'), 1, 'anônimo vê check-list assinado pelo token');
+select pg_temp.igual((select count(*) from (select public.checklist_publico(gen_random_uuid()) as j) s where j is not null), 0, 'token errado não retorna nada');
+select pg_temp.esperar_erro($$select count(*) from public.atendimentos$$, 'permission denied');
+reset role;
+set role authenticated;
+
+-- Isolamento: oficina B não vê nada da fase 2 de A
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.atendimentos), 0, 'oficina B não vê atendimentos de A');
+select pg_temp.igual((select count(*) from public.checklists), 0, 'oficina B não vê check-lists de A');
+select pg_temp.igual((select count(*) from public.checklist_fotos), 0, 'oficina B não vê fotos de A');
+select pg_temp.igual((select count(*) from storage.objects where bucket_id = 'checklists'), 0, 'oficina B não vê arquivos de A');
+select pg_temp.igual((select count(*) from public.checklist_modelos), 1, 'oficina B só vê o próprio modelo');
+-- B não abre atendimento com veículo de A
+reset role;
+select id as vei_a, cliente_id as cli_a2 from public.veiculos where placa = 'ABC1D23' \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$insert into public.atendimentos (oficina_id, cliente_id, veiculo_id) values (public.oficina_atual(), %L, %L)$$, :'cli_a2', :'vei_a'), 'não conferem');
+
+-- Mecânico vê atendimentos mas não cria nem edita modelo
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.atendimentos), 2, 'mecânico vê atendimentos');
+select pg_temp.esperar_erro($$insert into public.atendimentos (oficina_id, cliente_id, veiculo_id) select public.oficina_atual(), cliente_id, id from public.veiculos$$, 'row-level security');
+update public.checklist_modelos set nome = 'Hack';
+reset role;
+select pg_temp.igual((select count(*) from public.checklist_modelos where nome = 'Hack'), 0, 'mecânico não altera modelo');
+set role authenticated;
+
 -- Anônimo não lê nada
 reset role;
 set role anon;
 select pg_temp.esperar_erro($$select count(*) from public.clientes$$, 'permission denied');
 reset role;
+
+-- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
+delete from public.oficinas where id = :'ofa';
+select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');
 
 \echo 'TODOS OS TESTES DE RLS PASSARAM'

@@ -1,0 +1,40 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { exigirPerfil } from "@/lib/sessao";
+import { NOMES_PAPEIS } from "@/lib/tipos";
+import { Cabecalho } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Ajustes" };
+
+export default async function PaginaAjustes() {
+  const { perfil, email } = await exigirPerfil();
+  const admin = perfil.papel === "admin";
+  const itens = [
+    { href: "/equipe", titulo: "Equipe", descricao: "Pessoas com acesso, convites e perfis" },
+    ...(admin
+      ? [
+          { href: "/ajustes/oficina", titulo: "Dados da oficina", descricao: "Nome, CNPJ, telefone e endereço que aparecem para o cliente" },
+          { href: "/ajustes/modelos", titulo: "Modelos de check-list", descricao: "Itens verificados na entrada do veículo" },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <Cabecalho titulo="Ajustes" descricao={`${perfil.nome} · ${NOMES_PAPEIS[perfil.papel]} · ${email}`} />
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {itens.map((i) => (
+          <li key={i.href}>
+            <Link href={i.href} className="flex items-center justify-between gap-3 px-4 py-4 hover:bg-slate-50">
+              <div>
+                <p className="font-medium">{i.titulo}</p>
+                <p className="text-sm text-slate-500">{i.descricao}</p>
+              </div>
+              <span aria-hidden className="text-slate-400">›</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

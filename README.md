@@ -8,7 +8,9 @@ Sistema web (PWA) de gerenciamento de oficina mecânica: check-list de entrada, 
 
 **Fase 1 — Fundação** ✅ login e cadastro, criação de oficina, convites de equipe com papéis (administrador, atendente, mecânico), clientes, veículos com busca por placa e isolamento de dados por oficina (Row Level Security).
 
-Próximo: Fase 2 — check-list de entrada.
+**Fase 2 — Check-list de entrada** ✅ atendimentos numerados por oficina, check-list no celular (itens OK/avaria/ausente, km, combustível), mapa de avarias na silhueta do carro, fotos comprimidas no aparelho, assinatura do cliente na tela, salvamento automático, link público para o cliente (WhatsApp) com opção de imprimir/salvar em PDF, modelos de check-list configuráveis e dados da oficina.
+
+Próximo: Fase 3 — orçamento e aprovação.
 
 ## Tecnologia
 
@@ -17,8 +19,9 @@ Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS 4 · Supab
 ## Como rodar
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
-2. Aplique a migração `supabase/migrations/20261202000000_fundacao.sql`
-   (SQL Editor do Supabase, ou `supabase db push` com a CLI).
+2. Aplique as migrações de `supabase/migrations/` em ordem
+   (SQL Editor do Supabase, ou `supabase db push` com a CLI). Elas criam também o
+   bucket privado `checklists` no Storage.
 3. Em **Authentication → URL Configuration**, defina o *Site URL* (ex.: `http://localhost:3000`)
    e adicione `http://localhost:3000/auth/confirm` às *Redirect URLs*.
 4. Mantenha **Confirm email** ligado (Authentication → Providers → Email). Os convites
@@ -47,7 +50,8 @@ npm run dev
 src/
   app/
     (auth)/        entrar, cadastro, ações de login
-    (app)/         área logada: painel, clientes, veículos, equipe
+    (app)/         área logada: painel, atendimentos (check-list), clientes, veículos, ajustes, equipe
+    c/[token]/     página pública do check-list para o cliente (sem login)
     bem-vindo/     criar oficina ou aceitar convite
     auth/confirm/  retorno do link de confirmação de e-mail
   components/      componentes de interface
@@ -64,7 +68,19 @@ supabase/
 |---|:-:|:-:|:-:|
 | Ver clientes e veículos | ✅ | ✅ | ✅ |
 | Cadastrar/editar clientes e veículos | ✅ | ✅ | — |
+| Abrir atendimento e fazer check-list | ✅ | ✅ | — (só visualiza) |
+| Editar modelos de check-list e dados da oficina | ✅ | — | — |
 | Convidar e gerenciar equipe | ✅ | — | — |
+
+## Check-list de entrada
+
+- Depois de **assinado**, o check-list não pode mais ser alterado nem excluído (garantido no banco).
+- Fotos e assinatura ficam em um bucket **privado**. O link enviado ao cliente (`/c/<token>`)
+  mostra as imagens por meio de URLs assinadas válidas por 30 dias; depois disso, use
+  **Renovar link** na tela do atendimento.
+- Para o link público funcionar para clientes, o site precisa estar acessível sem login
+  (domínio de produção; as prévias da Vercel ficam protegidas pela Vercel Authentication).
+  Opcionalmente defina `NEXT_PUBLIC_SITE_URL` com o domínio final.
 
 ## Como funciona o convite de equipe
 

@@ -60,3 +60,93 @@ export type EstadoForm = {
   campos?: Record<string, string>;
   valores?: Record<string, string>;
 };
+
+// ---------------------------------------------------------------- Fase 2
+
+export type StatusAtendimento =
+  | "recebido" | "em_diagnostico" | "aguardando_aprovacao" | "aguardando_pecas"
+  | "em_execucao" | "controle_qualidade" | "pronto" | "entregue" | "cancelado";
+
+export const NOMES_STATUS: Record<StatusAtendimento, string> = {
+  recebido: "Recebido",
+  em_diagnostico: "Em diagnóstico",
+  aguardando_aprovacao: "Aguardando aprovação",
+  aguardando_pecas: "Aguardando peças",
+  em_execucao: "Em execução",
+  controle_qualidade: "Controle de qualidade",
+  pronto: "Pronto para retirada",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
+export const STATUS_ENCERRADOS: StatusAtendimento[] = ["entregue", "cancelado"];
+
+export type Atendimento = {
+  id: string;
+  oficina_id: string;
+  numero: number;
+  cliente_id: string;
+  veiculo_id: string;
+  status: StatusAtendimento;
+  relato_cliente: string | null;
+  token_publico: string;
+  created_at: string;
+};
+
+export type SituacaoItem = "ok" | "avaria" | "ausente" | null;
+
+export type ItemChecklist = {
+  categoria: string;
+  item: string;
+  situacao: SituacaoItem;
+  obs?: string;
+};
+
+export type TipoAvaria = "risco" | "amassado" | "quebrado" | "outro";
+
+export const NOMES_AVARIA: Record<TipoAvaria, string> = {
+  risco: "Risco",
+  amassado: "Amassado",
+  quebrado: "Quebrado/trincado",
+  outro: "Outro",
+};
+
+export type Avaria = { x: number; y: number; tipo: TipoAvaria; descricao: string };
+
+export const NIVEIS_COMBUSTIVEL = [
+  { valor: 0, rotulo: "Reserva" },
+  { valor: 25, rotulo: "1/4" },
+  { valor: 50, rotulo: "1/2" },
+  { valor: 75, rotulo: "3/4" },
+  { valor: 100, rotulo: "Cheio" },
+] as const;
+
+export type Checklist = {
+  id: string;
+  oficina_id: string;
+  atendimento_id: string;
+  tipo: "entrada" | "saida";
+  modelo_nome: string | null;
+  km: number | null;
+  combustivel: number | null;
+  itens: ItemChecklist[];
+  avarias: Avaria[];
+  objetos: string | null;
+  observacoes: string | null;
+  assinatura_path: string | null;
+  assinado_por: string | null;
+  finalizado_em: string | null;
+};
+
+export type ModeloChecklist = {
+  id: string;
+  nome: string;
+  itens: { categoria: string; item: string }[];
+  padrao: boolean;
+};
+
+/** URLs temporárias usadas na visualização (fotos e assinatura). */
+export type MidiaChecklist = {
+  fotos: { id?: string; url: string; legenda?: string | null }[];
+  assinatura: string | null;
+};

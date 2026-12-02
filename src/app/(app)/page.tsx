@@ -7,7 +7,6 @@ import { BuscaPlaca } from "./veiculos/busca-placa";
 export const metadata: Metadata = { title: "Painel" };
 
 const PROXIMAS = [
-  { titulo: "Check-list de entrada", fase: "Fase 2" },
   { titulo: "Orçamentos e aprovação", fase: "Fase 3" },
   { titulo: "Ordens de serviço e Kanban", fase: "Fase 4" },
 ];
@@ -15,14 +14,15 @@ const PROXIMAS = [
 export default async function Painel() {
   const { supabase, perfil } = await exigirPerfil();
   const contar = (t: string) => supabase.from(t).select("*", { count: "exact", head: true });
-  const [clientes, veiculos, equipe] = await Promise.all([
-    contar("clientes"), contar("veiculos"), contar("perfis"),
+  const [abertos, clientes, veiculos] = await Promise.all([
+    supabase.from("atendimentos").select("*", { count: "exact", head: true }).not("status", "in", "(entregue,cancelado)"),
+    contar("clientes"), contar("veiculos"),
   ]);
 
   const numeros = [
+    { rotulo: "Em aberto", valor: abertos.count ?? 0, href: "/atendimentos" },
     { rotulo: "Clientes", valor: clientes.count ?? 0, href: "/clientes" },
     { rotulo: "Veículos", valor: veiculos.count ?? 0, href: "/veiculos" },
-    { rotulo: "Equipe", valor: equipe.count ?? 0, href: "/equipe" },
   ];
 
   return (
@@ -30,7 +30,7 @@ export default async function Painel() {
       <Cabecalho
         titulo={`Olá, ${perfil.nome.split(" ")[0]}`}
         descricao="Resumo da oficina"
-        acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/clientes/novo">Novo cliente</BotaoLink>}
+        acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/atendimentos/novo">Novo atendimento</BotaoLink>}
       />
 
       <Cartao className="mb-6">
