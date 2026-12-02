@@ -159,12 +159,12 @@ Estimativa para **1–2 desenvolvedores**. Sprints de 2 semanas.
 - [ ] Validar o protótipo com as oficinas
 - **Entregável:** protótipo validado + backlog priorizado
 
-### Fase 1 — Fundação (Sprint 1 · 2 semanas)
-- [ ] Repositório, CI (lint, testes), ambientes dev/homologação/produção
-- [ ] Projeto Next.js + Supabase, autenticação e perfis de usuário
-- [ ] Modelo de dados inicial + migrações + Row Level Security
-- [ ] Layout base responsivo, navegação, design system
-- [ ] Cadastros: clientes, veículos (busca por placa), usuários
+### Fase 1 — Fundação (Sprint 1 · 2 semanas) ✅
+- [x] Repositório, CI (lint, testes) — *ambientes de homologação/produção pendentes (dependem do projeto Supabase/Vercel)*
+- [x] Projeto Next.js + Supabase, autenticação e perfis de usuário
+- [x] Modelo de dados inicial + migrações + Row Level Security
+- [x] Layout base responsivo, navegação, design system
+- [x] Cadastros: clientes, veículos (busca por placa), usuários
 
 ### Fase 2 — Check-list de entrada (Sprint 2 · 2 semanas)
 - [ ] Modelos de check-list configuráveis

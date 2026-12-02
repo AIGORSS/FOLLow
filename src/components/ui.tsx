@@ -1,0 +1,133 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+const variantes = {
+  primario: "bg-marca-600 text-white hover:bg-marca-700 disabled:bg-marca-500/60",
+  secundario: "bg-white text-slate-800 border border-slate-300 hover:bg-slate-100",
+  perigo: "bg-white text-red-700 border border-red-300 hover:bg-red-50",
+  fantasma: "text-slate-700 hover:bg-slate-100",
+};
+type Variante = keyof typeof variantes;
+const baseBotao =
+  "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors min-h-11 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600";
+
+export function Botao({
+  variante = "primario", className, ...props
+}: ComponentProps<"button"> & { variante?: Variante }) {
+  return <button className={cx(baseBotao, variantes[variante], className)} {...props} />;
+}
+
+export function BotaoLink({
+  variante = "primario", className, ...props
+}: ComponentProps<typeof Link> & { variante?: Variante }) {
+  return <Link className={cx(baseBotao, variantes[variante], className)} {...props} />;
+}
+
+const baseInput =
+  "w-full rounded-lg border bg-white px-3 py-2.5 text-base sm:text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-marca-500";
+
+type CampoBase = { rotulo: string; erro?: string; dica?: string; className?: string };
+
+function Envolver({ rotulo, erro, dica, id, children, className }: CampoBase & { id: string; children: ReactNode }) {
+  return (
+    <div className={cx("flex flex-col gap-1.5", className)}>
+      <label htmlFor={id} className="text-sm font-medium text-slate-700">{rotulo}</label>
+      {children}
+      {erro ? (
+        <p id={`${id}-erro`} className="text-sm text-red-700">{erro}</p>
+      ) : dica ? (
+        <p className="text-xs text-slate-500">{dica}</p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Campo({ rotulo, erro, dica, className, id, name, ...props }: CampoBase & ComponentProps<"input">) {
+  const campoId = id ?? name ?? rotulo;
+  return (
+    <Envolver rotulo={rotulo} erro={erro} dica={dica} id={campoId} className={className}>
+      <input
+        id={campoId}
+        name={name}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={erro ? `${campoId}-erro` : undefined}
+        className={cx(baseInput, erro ? "border-red-400" : "border-slate-300")}
+        {...props}
+      />
+    </Envolver>
+  );
+}
+
+export function Selecao({ rotulo, erro, dica, className, id, name, children, ...props }: CampoBase & ComponentProps<"select">) {
+  const campoId = id ?? name ?? rotulo;
+  return (
+    <Envolver rotulo={rotulo} erro={erro} dica={dica} id={campoId} className={className}>
+      <select id={campoId} name={name} className={cx(baseInput, erro ? "border-red-400" : "border-slate-300")} {...props}>
+        {children}
+      </select>
+    </Envolver>
+  );
+}
+
+export function AreaTexto({ rotulo, erro, dica, className, id, name, ...props }: CampoBase & ComponentProps<"textarea">) {
+  const campoId = id ?? name ?? rotulo;
+  return (
+    <Envolver rotulo={rotulo} erro={erro} dica={dica} id={campoId} className={className}>
+      <textarea id={campoId} name={name} rows={3} className={cx(baseInput, erro ? "border-red-400" : "border-slate-300")} {...props} />
+    </Envolver>
+  );
+}
+
+export function Cartao({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cx("rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm", className)} {...props} />;
+}
+
+export function Cabecalho({ titulo, descricao, acoes }: { titulo: string; descricao?: string; acoes?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>
+        {descricao && <p className="mt-1 text-sm text-slate-600">{descricao}</p>}
+      </div>
+      {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
+    </div>
+  );
+}
+
+export function Alerta({ tipo = "erro", children }: { tipo?: "erro" | "sucesso" | "info"; children: ReactNode }) {
+  const cores = {
+    erro: "border-red-200 bg-red-50 text-red-800",
+    sucesso: "border-green-200 bg-green-50 text-green-800",
+    info: "border-sky-200 bg-sky-50 text-sky-900",
+  };
+  return <div role={tipo === "erro" ? "alert" : "status"} className={cx("rounded-lg border px-4 py-3 text-sm", cores[tipo])}>{children}</div>;
+}
+
+export function Etiqueta({ children, cor = "cinza" }: { children: ReactNode; cor?: "cinza" | "laranja" | "verde" | "vermelho" }) {
+  const cores = {
+    cinza: "bg-slate-100 text-slate-700",
+    laranja: "bg-marca-100 text-marca-700",
+    verde: "bg-green-100 text-green-800",
+    vermelho: "bg-red-100 text-red-800",
+  };
+  return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", cores[cor])}>{children}</span>;
+}
+
+export function Vazio({ titulo, children }: { titulo: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <p className="font-medium text-slate-800">{titulo}</p>
+      {children && <div className="mt-2 text-sm text-slate-600">{children}</div>}
+    </div>
+  );
+}
+
+export function Placa({ valor }: { valor: string }) {
+  return (
+    <span className="inline-block rounded border-2 border-slate-800 bg-white px-2 py-0.5 font-mono text-sm font-bold tracking-wider">
+      {valor}
+    </span>
+  );
+}

@@ -1,0 +1,59 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const itens = [
+  { href: "/", rotulo: "Painel", icone: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" },
+  { href: "/clientes", rotulo: "Clientes", icone: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
+  { href: "/veiculos", rotulo: "Veículos", icone: "M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h14l2 6v4H3z" },
+  { href: "/equipe", rotulo: "Equipe", icone: "M17 20h5v-2a4 4 0 0 0-5-3.9M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9v-2a6 6 0 0 1 12 0v2" },
+];
+
+function Icone({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
+const ativo = (caminho: string, href: string) =>
+  href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`);
+
+export function NavLateral() {
+  const caminho = usePathname();
+  return (
+    <nav className="flex flex-col gap-1">
+      {itens.map((i) => (
+        <Link
+          key={i.href}
+          href={i.href}
+          aria-current={ativo(caminho, i.href) ? "page" : undefined}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white aria-[current=page]:bg-marca-600 aria-[current=page]:text-white"
+        >
+          <Icone d={i.icone} />
+          {i.rotulo}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function NavInferior() {
+  const caminho = usePathname();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      {itens.map((i) => (
+        <Link
+          key={i.href}
+          href={i.href}
+          aria-current={ativo(caminho, i.href) ? "page" : undefined}
+          className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500 aria-[current=page]:text-marca-600"
+        >
+          <Icone d={i.icone} />
+          {i.rotulo}
+        </Link>
+      ))}
+    </nav>
+  );
+}

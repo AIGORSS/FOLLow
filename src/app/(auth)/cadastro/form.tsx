@@ -1,0 +1,28 @@
+"use client";
+import { useActionState } from "react";
+import { cadastrar } from "../actions";
+import { Alerta, Campo } from "@/components/ui";
+import { BotaoEnviar } from "@/components/botao-enviar";
+
+export function FormCadastro() {
+  const [estado, acao] = useActionState(cadastrar, {});
+  if (estado.sucesso) return <Alerta tipo="sucesso">{estado.sucesso}</Alerta>;
+  const v = estado.valores ?? {};
+  const e = estado.campos ?? {};
+  return (
+    <form action={acao} className="flex flex-col gap-4">
+      {estado.erro && <Alerta>{estado.erro}</Alerta>}
+      <Campo rotulo="Seu nome" name="nome" autoComplete="name" required defaultValue={v.nome} erro={e.nome} />
+      <Campo
+        rotulo="Nome da oficina"
+        name="oficina"
+        defaultValue={v.oficina}
+        erro={e.oficina}
+        dica="Deixe em branco se você recebeu um convite para entrar em uma oficina."
+      />
+      <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" required defaultValue={v.email} erro={e.email} />
+      <Campo rotulo="Senha" name="senha" type="password" autoComplete="new-password" required minLength={8} erro={e.senha} dica="Mínimo de 8 caracteres." />
+      <BotaoEnviar pendente="Criando conta…">Criar conta</BotaoEnviar>
+    </form>
+  );
+}
