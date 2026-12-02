@@ -10,10 +10,13 @@ export default async function PaginaAjustes() {
   const { perfil, email } = await exigirPerfil();
   const admin = perfil.papel === "admin";
   const itens = [
+    { href: "/ajustes/servicos", titulo: "Serviços", descricao: "Mão de obra com valor padrão para os orçamentos" },
+    { href: "/ajustes/pecas", titulo: "Peças", descricao: "Custo, preço de venda e margem" },
+    { href: "/ajustes/fornecedores", titulo: "Fornecedores", descricao: "Contatos para cotação de peças" },
     { href: "/equipe", titulo: "Equipe", descricao: "Pessoas com acesso, convites e perfis" },
     ...(admin
       ? [
-          { href: "/ajustes/oficina", titulo: "Dados da oficina", descricao: "Nome, CNPJ, telefone e endereço que aparecem para o cliente" },
+          { href: "/ajustes/oficina", titulo: "Dados da oficina", descricao: "Nome, contatos, margem de peças e validade dos orçamentos" },
           { href: "/ajustes/modelos", titulo: "Modelos de check-list", descricao: "Itens verificados na entrada do veículo" },
         ]
       : []),

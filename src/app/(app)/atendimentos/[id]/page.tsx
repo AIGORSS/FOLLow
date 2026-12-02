@@ -9,6 +9,8 @@ import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao
 import { Alerta, BotaoLink, Cabecalho, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
 import { Compartilhar } from "./compartilhar";
+import { BotaoNovoOrcamento } from "./orcamento/[oid]/acoes";
+import { COR_STATUS_ORCAMENTO, NOMES_STATUS_ORCAMENTO, moeda, type StatusOrcamento } from "@/lib/orcamento";
 
 export const metadata: Metadata = { title: "Atendimento" };
 
@@ -43,6 +45,17 @@ export default async function DetalheAtendimento({
   const checklist = ck as (Checklist & { urls_expiram_em: string | null }) | null;
   const finalizado = Boolean(checklist?.finalizado_em);
   const midia = checklist && finalizado ? await carregarMidia(supabase, checklist.id, checklist.assinatura_path) : null;
+
+  const { data: listaOrcamentos } = await supabase
+    .from("orcamentos")
+    .select("id, versao, complementar, status, total, total_aprovado, created_at")
+    .eq("atendimento_id", id)
+    .order("versao", { ascending: false });
+  const orcamentos = (listaOrcamentos ?? []) as {
+    id: string; versao: number; complementar: boolean; status: StatusOrcamento; total: number; total_aprovado: number | null; created_at: string;
+  }[];
+  const temOrcamentoAberto = orcamentos.some((o) => o.status === "rascunho" || o.status === "enviado");
+  const temAprovado = orcamentos.some((o) => o.status === "aprovado" || o.status === "aprovado_parcial");
 
   const v = atendimento.veiculos;
   const c = atendimento.clientes;
@@ -91,6 +104,38 @@ export default async function DetalheAtendimento({
           </Cartao>
         )}
       </div>
+
+      <Cartao className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Orçamentos</h2>
+          {podeEditarCadastros(perfil.papel) && !temOrcamentoAberto && (
+            <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} />
+          )}
+        </div>
+        {orcamentos.length === 0 ? (
+          <p className="text-sm text-slate-500">Nenhum orçamento ainda.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {orcamentos.map((o) => (
+              <li key={o.id}>
+                <Link href={`/atendimentos/${id}/orcamento/${o.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-marca-700">
+                  <span className="text-sm">
+                    <span className="font-semibold">Versão {o.versao}</span>
+                    {o.complementar && " · complementar"}
+                    <span className="text-slate-500"> · {data(o.created_at)}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-sm font-semibold tabular-nums">
+                      {moeda(o.total_aprovado != null && o.status !== "recusado" ? o.total_aprovado : o.total)}
+                    </span>
+                    <Etiqueta cor={COR_STATUS_ORCAMENTO[o.status]}>{NOMES_STATUS_ORCAMENTO[o.status]}</Etiqueta>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Cartao>
 
       {!checklist ? (
         <Alerta tipo="info">Este atendimento não tem check-list de entrada.</Alerta>

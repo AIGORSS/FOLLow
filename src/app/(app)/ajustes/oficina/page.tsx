@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { numeroParaTexto } from "@/lib/orcamento";
 import { exigirPerfil } from "@/lib/sessao";
 import { formatarDocumento, formatarTelefone } from "@/lib/validacao";
 import { Cabecalho, Cartao } from "@/components/ui";
@@ -10,10 +11,10 @@ export const metadata: Metadata = { title: "Dados da oficina" };
 export default async function PaginaOficina() {
   const { supabase, perfil } = await exigirPerfil();
   if (perfil.papel !== "admin") redirect("/ajustes");
-  const { data: o } = await supabase.from("oficinas").select("nome, cnpj, telefone, email, endereco").eq("id", perfil.oficina_id).single();
+  const { data: o } = await supabase.from("oficinas").select("nome, cnpj, telefone, email, endereco, margem_pecas, validade_orcamento_dias").eq("id", perfil.oficina_id).single();
   return (
     <>
-      <Cabecalho titulo="Dados da oficina" descricao="Aparecem no check-list enviado ao cliente" />
+      <Cabecalho titulo="Dados da oficina" descricao="Aparecem no check-list e no orçamento enviados ao cliente" />
       <Cartao>
         <FormOficina inicial={{
           nome: o?.nome ?? "",
@@ -21,6 +22,8 @@ export default async function PaginaOficina() {
           telefone: formatarTelefone(o?.telefone),
           email: o?.email ?? "",
           endereco: o?.endereco ?? "",
+          margem_pecas: numeroParaTexto(Number(o?.margem_pecas ?? 30), 0),
+          validade_orcamento_dias: String(o?.validade_orcamento_dias ?? 7),
         }} />
       </Cartao>
     </>

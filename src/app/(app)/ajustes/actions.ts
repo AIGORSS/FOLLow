@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { textoParaItensModelo } from "@/lib/checklist";
+import { lerDecimal } from "@/lib/orcamento";
 import { lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
 import type { EstadoForm } from "@/lib/tipos";
@@ -22,12 +23,24 @@ const esquemaOficina = z.object({
     .refine((v) => !v || (v.length >= 10 && v.length <= 13), "Telefone inválido (inclua o DDD)").transform((v) => v || null),
   email: z.string().trim().refine((v) => !v || z.email().safeParse(v).success, "E-mail inválido").transform((v) => v || null),
   endereco: z.string().trim().max(300).transform((v) => v || null),
+  margem_pecas: z.string().transform((v, ctx) => {
+    const n = lerDecimal(v);
+    if (n == null || n < 0 || n > 1000) { ctx.addIssue({ code: "custom", message: "Margem entre 0 e 1000%" }); return z.NEVER; }
+    return n;
+  }),
+  validade_orcamento_dias: z.string().transform((v, ctx) => {
+    const n = Number(v.replace(/\D/g, ""));
+    if (!v.trim() || n < 1 || n > 90) { ctx.addIssue({ code: "custom", message: "Entre 1 e 90 dias" }); return z.NEVER; }
+    return n;
+  }),
 });
 
 export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const { supabase, perfil } = await exigirAdmin();
   const valores = lerForm(formData);
-  const r = esquemaOficina.safeParse({ nome: "", cnpj: "", telefone: "", email: "", endereco: "", ...valores });
+  const r = esquemaOficina.safeParse({
+    nome: "", cnpj: "", telefone: "", email: "", endereco: "", margem_pecas: "", validade_orcamento_dias: "", ...valores,
+  });
   if (!r.success) {
     const campos: Record<string, string> = {};
     r.error.issues.forEach((i) => { campos[String(i.path[0])] ??= i.message; });

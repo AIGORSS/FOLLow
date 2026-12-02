@@ -19,6 +19,13 @@ export function FormOficina({ inicial }: { inicial: Record<string, string> }) {
         <Campo rotulo="E-mail" name="email" type="email" defaultValue={v.email} erro={e.email} />
         <Campo rotulo="Endereço" name="endereco" defaultValue={v.endereco} erro={e.endereco} />
       </div>
+      <h2 className="mt-2 font-semibold">Orçamentos</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo rotulo="Margem padrão sobre o custo das peças (%)" name="margem_pecas" inputMode="decimal" required
+          defaultValue={v.margem_pecas} erro={e.margem_pecas} dica="Ex.: custo R$ 100 com margem 30% → venda R$ 130" />
+        <Campo rotulo="Validade do orçamento (dias)" name="validade_orcamento_dias" inputMode="numeric" required
+          defaultValue={v.validade_orcamento_dias} erro={e.validade_orcamento_dias} />
+      </div>
       <div className="flex justify-end"><BotaoEnviar>Salvar</BotaoEnviar></div>
     </form>
   );

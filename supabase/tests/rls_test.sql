@@ -192,8 +192,153 @@ set role anon;
 select pg_temp.esperar_erro($$select count(*) from public.clientes$$, 'permission denied');
 reset role;
 
+-- ===================== Fase 3: orçamentos =====================
+reset role;
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.servicos_catalogo (oficina_id, nome, valor) values (public.oficina_atual(), 'Troca de pastilhas', 150);
+insert into public.pecas (oficina_id, codigo, descricao, custo) values (public.oficina_atual(), 'PST-01', 'Pastilha dianteira', 100);
+insert into public.fornecedores (oficina_id, nome, telefone) values
+  (public.oficina_atual(), 'Auto Peças Centro', '1133334444'), (public.oficina_atual(), 'Distribuidora Sul', null);
+select pg_temp.esperar_erro($$insert into public.fornecedores (oficina_id, nome, telefone) values (public.oficina_atual(), 'X', '123')$$, 'check constraint');
+
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.pecas), 1, 'mecânico vê catálogo de peças');
+select pg_temp.esperar_erro($$insert into public.pecas (oficina_id, descricao) values (public.oficina_atual(), 'X')$$, 'row-level security');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.servicos_catalogo) + (select count(*) from public.fornecedores), 0, 'oficina B não vê catálogos de A');
+
+-- Novo orçamento
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.orcamentos (oficina_id, atendimento_id, criado_por)
+  select public.oficina_atual(), id, auth.uid() from public.atendimentos where numero = 1
+  returning id as orc \gset
+select pg_temp.igual((select versao from public.orcamentos where id = :'orc'), 1, 'orçamento versão 1');
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'orc' and validade = current_date + 7), 1, 'validade padrão de 7 dias');
+select pg_temp.igual((select count(*) from public.atendimentos where numero = 1 and status = 'em_diagnostico'), 1, 'atendimento passa a "em diagnóstico"');
+select pg_temp.esperar_erro(format($$insert into public.orcamentos (oficina_id, atendimento_id) select oficina_id, atendimento_id from public.orcamentos where id = %L$$, :'orc'), 'duplicate key');
+select pg_temp.esperar_erro(format($$update public.orcamentos set status = 'enviado' where id = %L$$, :'orc'), 'pelo menos um item');
+
+select public.salvar_orcamento(:'orc', jsonb_build_object(
+  'desconto', 10, 'observacoes', 'Garantia de 90 dias',
+  'itens', jsonb_build_array(
+    jsonb_build_object('tipo', 'servico', 'descricao', 'Troca de pastilhas', 'quantidade', 1, 'preco_unitario', 150, 'prioridade', 'urgente'),
+    jsonb_build_object('tipo', 'peca', 'descricao', 'Pastilha dianteira', 'quantidade', 2, 'custo_unitario', 100,
+      'preco_unitario', 130, 'desconto', 20, 'prioridade', 'urgente',
+      'cotacoes', jsonb_build_array(
+        jsonb_build_object('fornecedor_id', (select id from public.fornecedores where nome = 'Auto Peças Centro'), 'preco', 100, 'prazo_dias', 1, 'escolhida', true),
+        jsonb_build_object('fornecedor_id', (select id from public.fornecedores where nome = 'Distribuidora Sul'), 'preco', 95, 'prazo_dias', 5))),
+    jsonb_build_object('tipo', 'servico', 'descricao', 'Alinhamento', 'quantidade', 1, 'preco_unitario', 80, 'prioridade', 'pode_esperar'))));
+select pg_temp.igual((select (total * 100)::bigint from public.orcamentos where id = :'orc'), 46000, 'total = 150 + 80 + (2×130 − 20) − 10 = 460');
+select pg_temp.igual((select (total_pecas * 100)::bigint from public.orcamentos where id = :'orc'), 24000, 'total de peças com desconto do item');
+select pg_temp.igual((select count(*) from public.cotacoes), 2, 'cotações de dois fornecedores salvas');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{"desconto": 1000, "itens": [{"tipo":"servico","descricao":"X","preco_unitario":10}]}')$$, :'orc'), 'desconto é maior');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{"itens": [{"tipo":"servico","descricao":"X","preco_unitario":10,"desconto":20}]}')$$, :'orc'), 'check constraint');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc'), 3, 'salvamento inválido não altera o rascunho');
+
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{"itens": []}')$$, :'orc'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.orcamentos) + (select count(*) from public.orcamento_itens) + (select count(*) from public.cotacoes), 0, 'oficina B não vê orçamentos de A');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{"itens": []}')$$, :'orc'), 'não encontrado');
+
+-- Enviar e travar
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.orcamentos set status = 'enviado' where id = :'orc';
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'orc' and enviado_em is not null and enviado_por = auth.uid()), 1, 'envio registra data e usuário');
+select pg_temp.igual((select count(*) from public.atendimentos where numero = 1 and status = 'aguardando_aprovacao'), 1, 'atendimento aguardando aprovação');
+select pg_temp.esperar_erro(format($$update public.orcamentos set desconto = 0 where id = %L$$, :'orc'), 'já enviado');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{"itens": []}')$$, :'orc'), 'já enviado');
+select pg_temp.esperar_erro($$update public.orcamento_itens set preco_unitario = 1$$, 'já enviado');
+select pg_temp.esperar_erro($$update public.orcamento_itens set aprovado = true$$, 'já enviado');
+select pg_temp.esperar_erro($$delete from public.cotacoes$$, 'já enviado');
+select pg_temp.esperar_erro(format($$update public.orcamentos set status = 'aprovado' where id = %L$$, :'orc'), 'link de aprovação');
+select pg_temp.esperar_erro(format($$update public.orcamentos set resposta_nome = 'Eu' where id = %L$$, :'orc'), 'não podem ser alterados');
+select pg_temp.esperar_erro(format($$delete from public.orcamentos where id = %L$$, :'orc'), 'rascunho');
+select pg_temp.esperar_erro(format($$select public.responder_orcamento(token_publico, null, 'X') from public.orcamentos where id = %L$$, :'orc'), 'Informe o nome');
+
+-- Cliente responde pelo link (anônimo)
+reset role;
+select token_publico as otok from public.orcamentos where id = :'orc' \gset
+set role anon;
+select pg_temp.igual((select (public.orcamento_publico(:'otok')->'orcamento'->>'total')::numeric * 100)::bigint, 46000, 'anônimo vê orçamento enviado pelo token');
+select pg_temp.igual((select count(*) from jsonb_array_elements(public.orcamento_publico(:'otok')->'itens') e where e ? 'custo_unitario'), 0, 'página pública não expõe custos');
+select pg_temp.igual((select count(*) from (select public.orcamento_publico(gen_random_uuid()) j) s where j is not null), 0, 'token errado não retorna orçamento');
+select pg_temp.esperar_erro($$select count(*) from public.orcamentos$$, 'permission denied');
+select pg_temp.esperar_erro(format($$select public.registrar_resposta(%L, null, 'X', null, null, null, null)$$, :'orc'), 'permission denied');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{}')$$, :'orc'), 'permission denied');
+select public.responder_orcamento(:'otok',
+  array(select (e->>'id')::uuid from jsonb_array_elements(public.orcamento_publico(:'otok')->'itens') e where e->>'prioridade' = 'urgente'),
+  'João da Silva');
+select pg_temp.igual((select count(*) from (select public.orcamento_publico(:'otok') j) s where j->'orcamento'->>'status' = 'aprovado_parcial'), 1, 'aprovação parcial registrada');
+select pg_temp.esperar_erro(format($$select public.responder_orcamento(%L, null, 'João')$$, :'otok'), 'não está aguardando');
+reset role;
+select pg_temp.igual((select (total_aprovado * 100)::bigint from public.orcamentos where id = :'orc'), 38170, 'total aprovado = 390 − desconto proporcional (8,30)');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc' and aprovado), 2, 'itens urgentes aprovados');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc' and aprovado = false), 1, 'item não marcado fica recusado');
+select pg_temp.igual((select count(*) from public.atendimentos where numero = 1 and status = 'aguardando_pecas'), 1, 'aprovação com peça: atendimento aguardando peças');
+set role authenticated;
+
+-- Aprovado não ganha nova versão; complementar sim
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro(format($$select public.nova_versao_orcamento(%L)$$, :'orc'), 'complementar');
+insert into public.orcamentos (oficina_id, atendimento_id)
+  select public.oficina_atual(), id from public.atendimentos where numero = 1
+  returning id as comp \gset
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'comp' and complementar and versao = 2), 1, 'orçamento complementar versão 2');
+select public.salvar_orcamento(:'comp', '{"itens": [{"tipo":"servico","descricao":"Trocar amortecedor","preco_unitario":300}]}');
+update public.orcamentos set status = 'enviado' where id = :'comp';
+
+-- Resposta registrada pela equipe (por telefone)
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.registrar_resposta_orcamento(%L, null, 'João')$$, :'comp'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$select public.registrar_resposta_orcamento(%L, null, 'João')$$, :'comp'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.registrar_resposta_orcamento(:'comp', '{}', 'João (por telefone)', 'Vai fazer depois');
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'comp' and status = 'recusado' and total_aprovado = 0 and respondido_por = auth.uid()), 1, 'recusa registrada pela equipe');
+
+-- Nova versão a partir do recusado; e de um enviado (que vira "substituído")
+select public.nova_versao_orcamento(:'comp') as v3 \gset
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'v3' and versao = 3 and status = 'rascunho' and complementar), 1, 'nova versão 3 em rascunho');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'v3'), 1, 'itens copiados para a nova versão');
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'comp' and status = 'recusado'), 1, 'versão recusada continua no histórico');
+update public.orcamentos set status = 'enviado' where id = :'v3';
+select public.nova_versao_orcamento(:'v3') as v4 \gset
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'v3' and status = 'substituido'), 1, 'versão enviada vira "substituída"');
+select pg_temp.esperar_erro(format($$update public.orcamentos set status = 'enviado' where id = %L$$, :'v3'), 'não permitida');
+delete from public.orcamentos where id = :'v4';
+select pg_temp.igual((select count(*) from public.orcamentos where id = :'v4'), 0, 'rascunho pode ser excluído');
+
+-- Orçamento vencido não pode ser aprovado
+insert into public.orcamentos (oficina_id, atendimento_id)
+  select public.oficina_atual(), id from public.atendimentos where numero = 1
+  returning id as v5, token_publico as v5tok \gset
+select public.salvar_orcamento(:'v5', '{"itens": [{"tipo":"servico","descricao":"Revisão","preco_unitario":100}]}');
+update public.orcamentos set status = 'enviado' where id = :'v5';
+reset role;
+alter table public.orcamentos disable trigger orcamentos_atualizar;
+update public.orcamentos set validade = current_date - 1 where id = :'v5';
+alter table public.orcamentos enable trigger orcamentos_atualizar;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.orcamento_publico(:'v5tok') j) s where (j->'orcamento'->>'vencido')::boolean), 1, 'página pública indica orçamento vencido');
+select pg_temp.esperar_erro(format($$select public.responder_orcamento(%L, null, 'João')$$, :'v5tok'), 'venceu');
+reset role;
+
+-- Excluir peça do catálogo não quebra orçamento enviado
+alter table public.orcamento_itens disable trigger orcamento_itens_protege;
+update public.orcamento_itens i set peca_id = p.id from public.pecas p where i.orcamento_id = :'orc' and i.tipo = 'peca';
+alter table public.orcamento_itens enable trigger orcamento_itens_protege;
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+delete from public.pecas;
+select pg_temp.esperar_erro($$delete from public.fornecedores where nome = 'Distribuidora Sul'$$, 'foreign key');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc' and tipo = 'peca' and peca_id is null), 1, 'peça excluída do catálogo some da referência, item fica');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');
+select pg_temp.igual((select count(*) from public.orcamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove orçamentos aprovados');
 
 \echo 'TODOS OS TESTES DE RLS PASSARAM'

@@ -174,12 +174,12 @@ Estimativa para **1–2 desenvolvedores**. Sprints de 2 semanas.
 - [x] Assinatura digital + PDF + envio ao cliente
 
 ### Fase 3 — Orçamento e aprovação (Sprints 3–4 · 4 semanas)
-- [ ] Catálogos de serviços, peças e fornecedores
-- [ ] Montagem do orçamento (peças + mão de obra, margem, desconto, prioridade)
-- [ ] Cotação com múltiplos fornecedores
-- [ ] PDF do orçamento
-- [ ] Página pública de aprovação (total/parcial/recusa)
-- [ ] Versionamento e orçamento complementar
+- [x] Catálogos de serviços, peças e fornecedores
+- [x] Montagem do orçamento (peças + mão de obra, margem, desconto, prioridade)
+- [x] Cotação com múltiplos fornecedores
+- [x] PDF do orçamento
+- [x] Página pública de aprovação (total/parcial/recusa)
+- [x] Versionamento e orçamento complementar
 
 ### Fase 4 — Ordem de serviço e acompanhamento (Sprints 5–6 · 4 semanas)
 - [ ] Geração de OS a partir do orçamento aprovado
