@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { consultaPlacaConfigurada } from "@/lib/placa-servico";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
@@ -22,7 +23,7 @@ export default async function NovoVeiculo({ searchParams }: { searchParams: Prom
           <Link href="/clientes/novo" className="font-semibold text-marca-700 hover:underline">Novo cliente</Link>
         </Vazio>
       ) : (
-        <Cartao><FormVeiculo clientes={clientes} clienteId={cliente} /></Cartao>
+        <Cartao><FormVeiculo clientes={clientes} clienteId={cliente} consultaPlaca={consultaPlacaConfigurada()} /></Cartao>
       )}
     </>
   );

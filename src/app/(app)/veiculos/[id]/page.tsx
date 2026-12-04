@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { consultaPlacaConfigurada } from "@/lib/placa-servico";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
@@ -58,7 +59,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
         )}
       </Cartao>
       <Cartao>
-        <FormVeiculo veiculo={veiculo} clientes={clientes ?? []} somenteLeitura={!editavel} />
+        <FormVeiculo veiculo={veiculo} clientes={clientes ?? []} somenteLeitura={!editavel} consultaPlaca={consultaPlacaConfigurada()} />
       </Cartao>
       {editavel && <div className="mt-6"><ExcluirVeiculo id={veiculo.id} /></div>}
     </>

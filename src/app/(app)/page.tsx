@@ -1,51 +1,145 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
-import { BuscaPlaca } from "./veiculos/busca-placa";
+import { atrasado } from "@/lib/os";
+import { moeda } from "@/lib/orcamento";
+import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
+import { formatarPlaca, linkWhatsApp } from "@/lib/validacao";
+import { linkWhatsAppMensagem } from "@/lib/notificacoes";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
+import { origemAtual } from "@/lib/origem";
+import { diaCurto, hojeBrasilia, intervalo, serieDiaria } from "@/lib/relatorios";
+import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
+import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { AvisoPendente } from "@/components/os/avisos";
+import { AtualizarTempoReal } from "@/components/os/tempo-real";
+import { ColunasToque } from "@/components/colunas-toque";
+import { BuscaPlaca } from "./veiculos/busca-placa";
+import { PainelPatio, PrecisaAtencao } from "./painel-interativo";
 
 export const metadata: Metadata = { title: "Painel" };
 
+type Linha = {
+  id: string; numero: number; status: StatusAtendimento; previsao_entrega: string | null; mecanico_id: string | null;
+  clientes: { nome: string; telefone: string | null } | null;
+  veiculos: { placa: string; marca: string | null; modelo: string | null } | null;
+};
+
+const previsaoCurta = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+
+const diaDaSemana = (dia: string) =>
+  new Date(`${dia}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", "");
+
 export default async function Painel() {
   const { supabase, perfil } = await exigirPerfil();
-  const contar = (t: string) => supabase.from(t).select("*", { count: "exact", head: true });
-  const atend = () => supabase.from("atendimentos").select("*", { count: "exact", head: true });
-  const agora = new Date().toISOString();
-  const [abertos, aguardando, execucao, prontos, atrasados, minhas] = await Promise.all([
-    atend().not("status", "in", "(entregue,cancelado)"),
-    supabase.from("orcamentos").select("*", { count: "exact", head: true }).eq("status", "enviado"),
-    atend().in("status", ["aguardando_pecas", "em_execucao", "controle_qualidade"]),
-    atend().eq("status", "pronto"),
-    atend().not("status", "in", "(pronto,entregue,cancelado)").lt("previsao_entrega", agora),
+  const editor = podeEditarCadastros(perfil.papel);
+  const agora = new Date().getTime();
+
+  const [{ data: abertos }, minhas] = await Promise.all([
+    supabase
+      .from("atendimentos")
+      .select("id, numero, status, previsao_entrega, mecanico_id, clientes(nome, telefone), veiculos(placa, marca, modelo)")
+      .not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`)
+      .order("numero")
+      .limit(500),
     supabase.from("os_tarefas").select("*", { count: "exact", head: true }).eq("mecanico_id", perfil.id).neq("status", "concluida"),
   ]);
-  const editor = podeEditarCadastros(perfil.papel);
-  const [clientes, veiculos] = editor
-    ? await Promise.all([contar("clientes"), contar("veiculos")])
-    : [{ count: null }, { count: null }];
-  const avisos = editor ? await carregarAvisos(supabase, { limite: 10 }) : [];
+  const linhas = (abertos ?? []) as unknown as Linha[];
+  const carros = linhas.map((l) => ({
+    id: l.id,
+    numero: l.numero,
+    status: l.status,
+    placa: l.veiculos ? formatarPlaca(l.veiculos.placa) : "—",
+    veiculo: [l.veiculos?.marca, l.veiculos?.modelo].filter(Boolean).join(" "),
+    cliente: l.clientes?.nome ?? "",
+    previsao: l.previsao_entrega ? previsaoCurta(l.previsao_entrega) : null,
+    atrasado: atrasado(l.previsao_entrega, l.status, agora),
+    previsaoIso: l.previsao_entrega,
+    mecanicoId: l.mecanico_id,
+    telefone: l.clientes?.telefone ?? null,
+  }));
+  const conta = (f: (c: CarroPainel) => boolean) => carros.filter(f).length;
 
+  // Dados só da equipe do balcão: fila de atenção, avisos, recebimentos e cadastros.
+  const semana = intervalo("7d", hojeBrasilia(new Date(agora)));
+  const ids = carros.map((c) => c.id);
+  const prontos = carros.filter((c) => c.status === "pronto").map((c) => c.id);
+  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem] = editor
+    ? await Promise.all([
+        ids.length
+          ? supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids)
+          : Promise.resolve({ data: [] }),
+        ids.length
+          ? supabase.from("os_tarefas").select("id, atendimento_id, descricao").eq("tipo", "peca").eq("status", "pendente").in("atendimento_id", ids).order("posicao")
+          : Promise.resolve({ data: [] }),
+        prontos.length
+          ? supabase.from("eventos_atendimento").select("atendimento_id, created_at").eq("tipo", "status").eq("status", "pronto").in("atendimento_id", prontos).order("created_at", { ascending: false })
+          : Promise.resolve({ data: [] }),
+        supabase.from("pagamentos").select("valor, recebido_em").gte("recebido_em", new Date(`${semana.inicio}T03:00:00Z`).toISOString()),
+        supabase.from("clientes").select("*", { count: "exact", head: true }),
+        supabase.from("veiculos").select("*", { count: "exact", head: true }),
+        supabase.from("oficinas").select("nome").maybeSingle(),
+        carregarAvisos(supabase, { limite: 10 }),
+        origemAtual(),
+      ])
+    : [];
+
+  const prontoDesde = new Map<string, string>();
+  for (const e of (eventosPronto?.data ?? []) as { atendimento_id: string; created_at: string }[]) {
+    if (!prontoDesde.has(e.atendimento_id)) prontoDesde.set(e.atendimento_id, e.created_at);
+  }
+  const atencao = editor
+    ? itensAtencao({
+        carros,
+        orcamentosEnviados: ((orcamentos?.data ?? []) as { atendimento_id: string; enviado_em: string | null; token_publico: string }[])
+          .filter((o) => o.enviado_em)
+          .map((o) => ({ atendimentoId: o.atendimento_id, enviadoEm: o.enviado_em!, token: o.token_publico })),
+        pecasPendentes: ((pecas?.data ?? []) as { id: string; atendimento_id: string; descricao: string }[])
+          .map((p) => ({ id: p.id, atendimentoId: p.atendimento_id, descricao: p.descricao })),
+        prontoDesde,
+        linkWhats: (tel, texto) => { const b = linkWhatsApp(tel); return b ? linkWhatsAppMensagem(b, texto) : null; },
+        origem: origem ?? "",
+        oficina: oficina?.data?.nome ?? "",
+        agora,
+      })
+    : [];
+
+  const porDia = new Map<string, number>();
+  for (const p of (pagamentos?.data ?? []) as { valor: number; recebido_em: string }[]) {
+    const dia = hojeBrasilia(new Date(p.recebido_em));
+    porDia.set(dia, (porDia.get(dia) ?? 0) + Number(p.valor));
+  }
+  const serie = serieDiaria(semana.inicio, semana.fim, [...porDia].map(([dia, valor]) => ({ dia, valor })));
+  const totalSemana = serie.reduce((s, d) => s + d.valor, 0);
+
+  const atrasados = conta((c) => c.atrasado);
   const numeros = [
-    { rotulo: "No pátio", valor: abertos.count ?? 0, href: "/patio" },
-    { rotulo: "Aguardando aprovação", valor: aguardando.count ?? 0, href: "/patio" },
-    { rotulo: "Em serviço", valor: execucao.count ?? 0, href: "/patio" },
-    { rotulo: "Prontos p/ retirada", valor: prontos.count ?? 0, href: "/patio" },
-    { rotulo: "Atrasados", valor: atrasados.count ?? 0, href: "/patio", alerta: (atrasados.count ?? 0) > 0 },
+    { rotulo: "No pátio", valor: carros.length, filtro: { tipo: "todos" as const } },
+    { rotulo: "Aguardando aprovação", valor: conta((c) => c.status === "aguardando_aprovacao"), filtro: { tipo: "aguardando" as const } },
+    { rotulo: "Em serviço", valor: conta((c) => STATUS_SERVICO.includes(c.status)), filtro: { tipo: "servico" as const } },
+    { rotulo: "Prontos p/ retirada", valor: conta((c) => c.status === "pronto"), filtro: { tipo: "prontos" as const } },
+    { rotulo: "Atrasados", valor: atrasados, filtro: { tipo: "atrasados" as const }, alerta: atrasados > 0 },
     perfil.papel === "mecanico"
       ? { rotulo: "Minhas tarefas", valor: minhas.count ?? 0, href: "/minhas" }
-      : { rotulo: "Clientes · veículos", valor: `${clientes.count ?? 0} · ${veiculos.count ?? 0}`, href: "/clientes" },
+      : { rotulo: "Clientes · veículos", valor: `${clientes?.count ?? 0} · ${veiculos?.count ?? 0}`, href: "/clientes" },
   ];
+  // Sem os dados internos (telefone, ids de mecânico) no navegador.
+  const carrosTela: CarroPainel[] = carros.map(({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }) =>
+    ({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }));
 
   return (
     <>
       <Cabecalho
         titulo={`Olá, ${perfil.nome.split(" ")[0]}`}
-        descricao="Resumo da oficina"
+        descricao="Resumo da oficina · atualiza sozinho"
         acoes={editor
           ? <BotaoLink href="/atendimentos/novo">Novo atendimento</BotaoLink>
           : <BotaoLink href="/minhas">Minhas OS</BotaoLink>}
+      />
+      <AtualizarTempoReal
+        oficinaId={perfil.oficina_id}
+        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos"] : ["atendimentos", "os_tarefas"]}
       />
 
       <Cartao className="mb-6">
@@ -53,29 +147,42 @@ export default async function Painel() {
         <BuscaPlaca />
       </Cartao>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {numeros.map((n) => (
-          <Link key={n.rotulo} href={n.href} className={`rounded-xl border bg-white p-4 shadow-sm hover:border-marca-500 ${"alerta" in n && n.alerta ? "border-red-300" : "border-slate-200"}`}>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{n.rotulo}</p>
-            <p className={`mt-1 text-3xl font-bold tabular-nums ${"alerta" in n && n.alerta ? "text-red-700" : ""}`}>{n.valor}</p>
-          </Link>
-        ))}
-      </div>
+      <PainelPatio carros={carrosTela} numeros={numeros} />
 
       {editor && (
-        <Cartao>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Avisar clientes{avisos.length > 0 && ` (${avisos.length})`}</h2>
-            <Link href="/relatorios" className="text-sm font-medium text-marca-700 hover:underline">Ver indicadores →</Link>
+        <>
+          <PrecisaAtencao itens={atencao} />
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Cartao>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">Avisar clientes{avisos && avisos.length > 0 && ` (${avisos.length})`}</h2>
+              </div>
+              {!avisos?.length ? (
+                <p className="text-sm text-slate-500">Nenhum aviso pendente. Quando um carro mudar de etapa, a mensagem para o cliente aparece aqui.</p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
+                </div>
+              )}
+            </Cartao>
+
+            <Cartao>
+              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold">Recebido nos últimos 7 dias</h2>
+                <Link href="/relatorios" className="text-sm font-medium text-marca-700 hover:underline">Ver indicadores →</Link>
+              </div>
+              <p className="mb-3 text-2xl font-bold tabular-nums">{moeda(totalSemana)}</p>
+              <ColunasToque
+                titulo="Recebido por dia nos últimos 7 dias"
+                dados={serie}
+                rotulos={serie.map((d) => `${diaDaSemana(d.dia)} ${diaCurto(d.dia)}`)}
+                valores={serie.map((d) => moeda(d.valor))}
+                vazio="Nenhum recebimento nos últimos 7 dias."
+              />
+            </Cartao>
           </div>
-          {avisos.length === 0 ? (
-            <p className="text-sm text-slate-500">Nenhum aviso pendente. Quando um carro mudar de etapa, a mensagem para o cliente aparece aqui.</p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
-            </div>
-          )}
-        </Cartao>
+        </>
       )}
     </>
   );
