@@ -1,0 +1,160 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { moeda } from "@/lib/orcamento";
+import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
+import { PERIODOS, diaCurto, duracaoHoras, hojeBrasilia, intervalo, pct, serieDiaria } from "@/lib/relatorios";
+import { Alerta, Cabecalho, Cartao } from "@/components/ui";
+import { Barras, Colunas, Numero } from "@/components/graficos";
+
+export const metadata: Metadata = { title: "Indicadores" };
+
+type Indicadores = {
+  faturamento: number;
+  recebimentos: number;
+  por_forma: { forma: FormaPagamento; valor: number; quantidade: number }[];
+  por_dia: { dia: string; valor: number }[];
+  abertos: number;
+  entregues: number;
+  ticket_medio: number | null;
+  permanencia_horas: number | null;
+  com_previsao: number;
+  no_prazo: number;
+  orcamentos_respondidos: number;
+  orcamentos_aprovados: number;
+  valor_orcado: number;
+  valor_aprovado: number;
+  margem_pecas: number;
+  top_servicos: { descricao: string; quantidade: number; valor: number }[];
+  mecanicos: { nome: string; horas: number; tarefas: number }[];
+};
+
+const dataBr = (dia: string) => dia.split("-").reverse().join("/");
+
+export default async function Relatorios({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
+  const { supabase, perfil } = await exigirPerfil();
+  if (!podeEditarCadastros(perfil.papel)) redirect("/");
+  const { periodo } = await searchParams;
+  const p = intervalo(periodo, hojeBrasilia());
+  const { data, error } = await supabase.rpc("indicadores", { p_inicio: p.inicio, p_fim: p.fim });
+  const ind = data as Indicadores | null;
+
+  const aprovacaoQtd = ind ? pct(ind.orcamentos_aprovados, ind.orcamentos_respondidos) : null;
+  const aprovacaoValor = ind ? pct(Number(ind.valor_aprovado), Number(ind.valor_orcado)) : null;
+  const noPrazo = ind ? pct(ind.no_prazo, ind.com_previsao) : null;
+
+  return (
+    <>
+      <Cabecalho titulo="Indicadores" descricao={`De ${dataBr(p.inicio)} a ${dataBr(p.fim)}`} />
+
+      <nav aria-label="Período" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        {PERIODOS.map((o) => (
+          <Link
+            key={o.chave}
+            href={`/relatorios?periodo=${o.chave}`}
+            aria-current={o.chave === p.chave ? "page" : undefined}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${o.chave === p.chave ? "border-marca-600 bg-marca-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-marca-500"}`}
+          >
+            {o.rotulo}
+          </Link>
+        ))}
+      </nav>
+
+      {error || !ind ? (
+        <Alerta>Não foi possível carregar os indicadores. {error?.message}</Alerta>
+      ) : (
+        <>
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Numero rotulo="Faturamento" valor={moeda(Number(ind.faturamento))} detalhe={`${ind.recebimentos} recebimento(s)`} />
+            <Numero rotulo="Ticket médio" valor={ind.ticket_medio ? moeda(Number(ind.ticket_medio)) : "—"} detalhe="por veículo entregue" />
+            <Numero rotulo="Veículos entregues" valor={ind.entregues} detalhe={`${ind.abertos} atendimento(s) aberto(s)`} />
+            <Numero rotulo="Tempo na oficina" valor={duracaoHoras(ind.permanencia_horas === null ? null : Number(ind.permanencia_horas))} detalhe="média da entrada à entrega" />
+            <Numero
+              rotulo="Aprovação de orçamentos"
+              valor={aprovacaoQtd === null ? "—" : `${aprovacaoQtd}%`}
+              detalhe={ind.orcamentos_respondidos ? `${ind.orcamentos_aprovados} de ${ind.orcamentos_respondidos} respondidos` : "nenhuma resposta no período"}
+            />
+            <Numero
+              rotulo="Valor aprovado"
+              valor={aprovacaoValor === null ? "—" : `${aprovacaoValor}%`}
+              detalhe={ind.orcamentos_respondidos ? `${moeda(Number(ind.valor_aprovado))} de ${moeda(Number(ind.valor_orcado))}` : "do valor orçado"}
+            />
+            <Numero
+              rotulo="Entregas no prazo"
+              valor={noPrazo === null ? "—" : `${noPrazo}%`}
+              detalhe={ind.com_previsao ? `${ind.no_prazo} de ${ind.com_previsao} com previsão` : "sem previsão informada"}
+            />
+            <Numero rotulo="Margem em peças" valor={moeda(Number(ind.margem_pecas))} detalhe="venda − custo das peças aprovadas" />
+          </div>
+
+          <Cartao className="mb-6">
+            <h2 className="mb-1 font-semibold">Recebimentos por dia</h2>
+            <p className="mb-2 text-xs text-slate-500">Passe o mouse sobre uma coluna para ver o valor.</p>
+            <Colunas
+              titulo="Recebimentos por dia"
+              dados={serieDiaria(p.inicio, p.fim, ind.por_dia)}
+              formatar={moeda}
+              rotuloX={diaCurto}
+            />
+          </Cartao>
+
+          <div className="mb-6 grid gap-6 lg:grid-cols-2">
+            <Cartao>
+              <h2 className="mb-4 font-semibold">Serviços mais vendidos</h2>
+              <Barras
+                vazio="Nenhum serviço aprovado no período."
+                itens={ind.top_servicos.map((s) => ({
+                  rotulo: s.descricao,
+                  valor: Number(s.valor),
+                  texto: moeda(Number(s.valor)),
+                  detalhe: `${s.quantidade}×`,
+                }))}
+              />
+            </Cartao>
+            <Cartao>
+              <h2 className="mb-4 font-semibold">Recebido por forma de pagamento</h2>
+              <Barras
+                vazio="Nenhum recebimento no período."
+                itens={ind.por_forma.map((f) => ({
+                  rotulo: NOMES_FORMA[f.forma] ?? f.forma,
+                  valor: Number(f.valor),
+                  texto: moeda(Number(f.valor)),
+                  detalhe: `${f.quantidade}×`,
+                }))}
+              />
+            </Cartao>
+          </div>
+
+          <Cartao>
+            <h2 className="mb-4 font-semibold">Produtividade da equipe</h2>
+            {ind.mecanicos.length === 0 ? (
+              <p className="py-6 text-center text-sm text-slate-500">Nenhum tempo apontado no período.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                      <th className="py-2 pr-4 font-medium">Pessoa</th>
+                      <th className="py-2 pr-4 text-right font-medium">Horas apontadas</th>
+                      <th className="py-2 text-right font-medium">Tarefas concluídas</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {ind.mecanicos.map((m) => (
+                      <tr key={m.nome}>
+                        <td className="py-2 pr-4">{m.nome}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{Number(m.horas).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+                        <td className="py-2 text-right tabular-nums">{m.tarefas}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Cartao>
+        </>
+      )}
+    </>
+  );
+}

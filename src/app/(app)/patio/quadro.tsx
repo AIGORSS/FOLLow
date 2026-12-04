@@ -1,0 +1,127 @@
+"use client";
+import Link from "next/link";
+import { useOptimistic, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { COLUNAS_PATIO, destinosStatus } from "@/lib/os";
+import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
+import { MudarStatus } from "@/components/os/status";
+import { mudarStatus } from "@/app/(app)/atendimentos/os-actions";
+
+export type CartaoPatio = {
+  id: string;
+  numero: number;
+  status: StatusAtendimento;
+  placa: string;
+  veiculo: string;
+  cliente: string;
+  responsavel: string | null;
+  box: string | null;
+  previsao: string | null;
+  atrasado: boolean;
+  concluidas: number;
+  total: number;
+  rodando: boolean;
+};
+
+const CORES: Partial<Record<StatusAtendimento, string>> = {
+  aguardando_aprovacao: "border-t-amber-400",
+  aguardando_pecas: "border-t-violet-400",
+  em_execucao: "border-t-marca-500",
+  controle_qualidade: "border-t-sky-500",
+  pronto: "border-t-green-500",
+};
+
+export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; editor: boolean }) {
+  const router = useRouter();
+  const [, iniciar] = useTransition();
+  const [otimista, mover] = useOptimistic(cartoes, (atual, m: { id: string; status: StatusAtendimento }) =>
+    atual.map((c) => (c.id === m.id ? { ...c, status: m.status } : c)));
+  const [arrastando, setArrastando] = useState<CartaoPatio | null>(null);
+  const [alvo, setAlvo] = useState<StatusAtendimento | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const podeSoltar = (status: StatusAtendimento) =>
+    arrastando !== null && destinosStatus(arrastando.status, editor).includes(status);
+
+  function soltar(status: StatusAtendimento) {
+    const cartao = arrastando;
+    setArrastando(null);
+    setAlvo(null);
+    if (!cartao || !podeSoltar(status)) return;
+    setErro(null);
+    iniciar(async () => {
+      mover({ id: cartao.id, status });
+      const r = await mudarStatus(cartao.id, status);
+      if (r.erro) setErro(`Nº ${cartao.numero}: ${r.erro}`);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div>
+      {erro && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{erro}</p>}
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:-mx-8 md:px-8">
+        {COLUNAS_PATIO.map((status) => {
+          const lista = otimista.filter((c) => c.status === status);
+          const destacada = alvo === status && podeSoltar(status);
+          return (
+            <section
+              key={status}
+              aria-label={NOMES_STATUS[status]}
+              className={`flex w-72 shrink-0 snap-start flex-col rounded-xl border-t-4 bg-slate-100 ${CORES[status] ?? "border-t-slate-300"} ${destacada ? "ring-2 ring-marca-500" : ""}`}
+              onDragOver={(e) => { if (podeSoltar(status)) { e.preventDefault(); setAlvo(status); } }}
+              onDragLeave={() => setAlvo((a) => (a === status ? null : a))}
+              onDrop={(e) => { e.preventDefault(); soltar(status); }}
+            >
+              <h2 className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-slate-700">
+                {NOMES_STATUS[status]}
+                <span className="rounded-full bg-white px-2 text-xs text-slate-600">{lista.length}</span>
+              </h2>
+              <ul className="flex min-h-24 flex-col gap-2 px-2 pb-2">
+                {lista.map((c) => (
+                  <li
+                    key={c.id}
+                    draggable={destinosStatus(c.status, editor).length > 0}
+                    onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setArrastando(c); }}
+                    onDragEnd={() => { setArrastando(null); setAlvo(null); }}
+                    className={`rounded-lg border bg-white p-3 shadow-sm ${c.atrasado ? "border-red-300" : "border-slate-200"} ${arrastando?.id === c.id ? "opacity-50" : ""}`}
+                  >
+                    <Link href={`/atendimentos/${c.id}`} className="block hover:text-marca-700">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded border-2 border-slate-800 px-1.5 font-mono text-xs font-bold tracking-wider">{c.placa}</span>
+                        <span className="text-xs font-semibold text-slate-500">#{c.numero}</span>
+                      </div>
+                      <p className="mt-1.5 truncate text-sm font-medium">{c.veiculo || "Veículo"}</p>
+                      <p className="truncate text-xs text-slate-500">{c.cliente}</p>
+                    </Link>
+                    <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-slate-600">
+                      {c.responsavel && <span>🔧 {c.responsavel}</span>}
+                      {c.box && <span>Box {c.box}</span>}
+                      {c.rodando && <span className="font-semibold text-marca-700">● em andamento</span>}
+                      {c.previsao && (
+                        <span className={c.atrasado ? "font-semibold text-red-700" : ""}>
+                          {c.atrasado ? "Atrasado · " : "Prev. "}{c.previsao}
+                        </span>
+                      )}
+                    </div>
+                    {c.total > 0 && (
+                      <div className="mt-2">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-full bg-green-500" style={{ width: `${Math.round((c.concluidas / c.total) * 100)}%` }} />
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500">{c.concluidas}/{c.total} tarefas</p>
+                      </div>
+                    )}
+                    <div className="mt-2">
+                      <MudarStatus atendimentoId={c.id} status={c.status} editor={editor} compacto />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

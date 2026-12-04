@@ -1,1 +1,170 @@
 # FOLLow
+
+Sistema web (PWA) de gerenciamento de oficina mecânica: check-list de entrada, cotação de serviços, ordens de serviço e acompanhamento do veículo.
+
+- [Plano de ação](docs/PLANO_DE_ACAO.md)
+
+## Status
+
+**Fase 1 — Fundação** ✅ login e cadastro, criação de oficina, convites de equipe com papéis (administrador, atendente, mecânico), clientes, veículos com busca por placa e isolamento de dados por oficina (Row Level Security).
+
+**Fase 2 — Check-list de entrada** ✅ atendimentos numerados por oficina, check-list no celular (itens OK/avaria/ausente, km, combustível), mapa de avarias na silhueta do carro, fotos comprimidas no aparelho, assinatura do cliente na tela, salvamento automático, link público para o cliente (WhatsApp) com opção de imprimir/salvar em PDF, modelos de check-list configuráveis e dados da oficina.
+
+**Fase 3 — Orçamento e aprovação** ✅ catálogos de serviços, peças e fornecedores, orçamento com mão de obra e peças (margem automática, desconto, prioridade urgente/recomendado/pode esperar), cotação com vários fornecedores e pedido pelo WhatsApp, salvamento automático, link de aprovação para o cliente com aprovação total, parcial ou recusa (registra nome, data/hora e IP), resposta por telefone, versões e orçamento complementar, impressão/PDF.
+
+**Fase 4 — Ordem de serviço e acompanhamento** ✅ OS gerada automaticamente na aprovação (uma tarefa por serviço e por peça a receber), mecânico responsável, box e previsão de entrega, cronômetro por tarefa, tela "Minhas OS" para o mecânico no celular, pátio em Kanban com arrastar e soltar e atualização em tempo real, linha do tempo com comentários e fotos do serviço, página de acompanhamento para o cliente (`/a/<token>`), check-list de saída, pagamentos (dinheiro, PIX, cartão com parcelas, boleto), registro de entrega com garantia e OS para impressão.
+
+**Fase 5 — Notificações, indicadores e testes** ✅ avisos ao cliente nas mudanças de status (WhatsApp com 1 clique e e-mail automático opcional), status que geram aviso configuráveis em Ajustes, painel de indicadores (faturamento, ticket médio, aprovação de orçamentos, entregas no prazo, margem em peças, serviços mais vendidos, produtividade da equipe) e teste ponta a ponta do fluxo completo com Playwright.
+
+Próximo: **piloto em uma oficina real** — veja o [guia do piloto](docs/PILOTO.md).
+
+## Tecnologia
+
+Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth) · Zod · Vitest · Playwright
+
+## Como rodar
+
+1. Crie um projeto em [supabase.com](https://supabase.com).
+2. Aplique as migrações de `supabase/migrations/` em ordem
+   (SQL Editor do Supabase, ou `supabase db push` com a CLI). Elas criam também o
+   bucket privado `checklists` no Storage.
+3. Em **Authentication → URL Configuration**, defina o *Site URL* (ex.: `http://localhost:3000`)
+   e adicione `http://localhost:3000/auth/confirm` às *Redirect URLs*.
+4. Mantenha **Confirm email** ligado (Authentication → Providers → Email). Os convites
+   de equipe dependem do e-mail confirmado.
+5. Configure o ambiente e rode:
+
+```bash
+cp .env.example .env.local   # preencha URL e publishable key do projeto
+npm install
+npm run dev
+```
+
+## Scripts
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
+| `npm test` | Testes unitários (validações de CPF, CNPJ, placa, formulários) |
+| `npx playwright test` | Teste ponta a ponta do fluxo completo (veja abaixo) |
+| `npm run test:db` | Sobe um Postgres temporário, aplica as migrações e testa as regras de acesso (RLS). Requer PostgreSQL instalado e usuário não-root |
+
+## Estrutura
+
+```
+src/
+  app/
+    (auth)/        entrar, cadastro, ações de login
+    (app)/         área logada: painel, atendimentos (check-list), clientes, veículos, ajustes, equipe
+    c/[token]/     página pública do check-list para o cliente (sem login)
+    bem-vindo/     criar oficina ou aceitar convite
+    auth/confirm/  retorno do link de confirmação de e-mail
+  components/      componentes de interface
+  lib/             Supabase, sessão, validações, esquemas
+  proxy.ts         renova a sessão e protege as rotas
+supabase/
+  migrations/      esquema do banco + RLS
+  tests/           testes de RLS em Postgres puro
+```
+
+## Permissões
+
+| Ação | Admin | Atendente | Mecânico |
+|---|:-:|:-:|:-:|
+| Ver clientes e veículos | ✅ | ✅ | ✅ |
+| Cadastrar/editar clientes e veículos | ✅ | ✅ | — |
+| Abrir atendimento e fazer check-list | ✅ | ✅ | — (só visualiza) |
+| Montar, enviar e registrar resposta de orçamentos | ✅ | ✅ | — (só visualiza) |
+| Iniciar, pausar e concluir tarefas da OS | ✅ | ✅ | ✅ |
+| Mudar status (aguardando peças ↔ em execução ↔ controle de qualidade) | ✅ | ✅ | ✅ |
+| Mudar para qualquer status, atribuir responsável, tarefas avulsas | ✅ | ✅ | — |
+| Comentários e fotos do serviço | ✅ | ✅ | ✅ |
+| Enviar ou descartar avisos ao cliente pelo WhatsApp | ✅ | ✅ | — |
+| Ver indicadores | ✅ | ✅ | — |
+| Pagamentos, check-list de saída e entrega | ✅ | ✅ | — |
+| Cancelar atendimento com orçamento | ✅ | — | — |
+| Editar catálogos (serviços, peças, fornecedores) | ✅ | ✅ | — |
+| Editar modelos de check-list e dados da oficina | ✅ | — | — |
+| Convidar e gerenciar equipe | ✅ | — | — |
+
+## Check-list de entrada
+
+- Depois de **assinado**, o check-list não pode mais ser alterado nem excluído (garantido no banco).
+- Fotos e assinatura ficam em um bucket **privado**. O link enviado ao cliente (`/c/<token>`)
+  mostra as imagens por meio de URLs assinadas válidas por 30 dias; depois disso, use
+  **Renovar link** na tela do atendimento.
+- Para o link público funcionar para clientes, o site precisa estar acessível sem login
+  (domínio de produção; as prévias da Vercel ficam protegidas pela Vercel Authentication).
+  Opcionalmente defina `NEXT_PUBLIC_SITE_URL` com o domínio final.
+
+## Orçamento e aprovação
+
+- Cada atendimento pode ter várias **versões** de orçamento. Só uma pode estar aberta (rascunho ou enviada) por vez.
+- Depois de **enviado**, o orçamento fica travado no banco. Para mudar, use **Nova versão**: a anterior vira "substituída".
+- Se já houver um orçamento aprovado, o próximo é marcado como **complementar** (serviço extra descoberto durante o reparo).
+- Nas peças, escolher uma **cotação** preenche custo, fornecedor, prazo e o preço com a margem padrão (Ajustes → Oficina).
+  O custo e a margem nunca aparecem para o cliente.
+- O cliente abre `/o/<token>`, desmarca o que não quer fazer e aprova; o total aprovado desconta o desconto de forma proporcional.
+  A resposta só pode ser gravada pelas funções do banco, que registram nome, data/hora, IP e navegador.
+- A aprovação muda o status do atendimento: **aguardando peças** se houver peça aprovada, senão **em execução**.
+
+## Ordem de serviço, pátio e entrega
+
+- Ao aprovar o orçamento, cada serviço vira uma **tarefa** e cada peça vira um item **a receber**.
+  O status anda sozinho: peças recebidas → **em execução**; todas as tarefas concluídas → **controle de qualidade**;
+  reabrir uma tarefa volta para **em execução**.
+- O cronômetro é por mecânico: cada um só tem uma tarefa rodando por vez; iniciar outra pausa a anterior.
+  O tempo trabalhado só é gravado pelas funções do banco.
+- **Pátio** (`/patio`): quadro com uma coluna por status. Arraste o cartão (ou use "Mover para" no celular).
+  Atualiza sozinho via Supabase Realtime quando alguém muda um carro ou uma tarefa.
+- **Linha do tempo**: mudanças de status são registradas automaticamente. Comentários e fotos são
+  **internos** por padrão; marque "Mostrar para o cliente" para aparecerem na página de acompanhamento.
+- **Acompanhamento** (`/a/<token>`): o cliente vê a etapa atual, a previsão, os serviços aprovados
+  e o histórico público, sem login. A página se atualiza a cada minuto.
+- **Entrega**: só a partir de "Pronto para retirada" e sem check-list de saída em rascunho.
+  Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina). Depois de entregue, o atendimento fica travado.
+
+## Avisos ao cliente
+
+- Cada mudança de status marcada em **Ajustes → Oficina → Avisos ao cliente** gera um aviso
+  (padrão: serviço iniciado, pronto para retirada e entrega). O aviso nasce no banco, por gatilho,
+  e uma nova mudança de status descarta o aviso anterior que ainda não foi enviado.
+- **WhatsApp**: os avisos pendentes aparecem no painel ("Avisar clientes") e na tela do atendimento.
+  **Enviar pelo WhatsApp** abre a conversa com a mensagem pronta (etapa, veículo, link de acompanhamento)
+  e marca o aviso como enviado. **Não avisar** descarta.
+- **E-mail** (opcional): defina `RESEND_API_KEY` e `EMAIL_REMETENTE` (domínio verificado no
+  [Resend](https://resend.com)) e ligue a opção em Ajustes. O envio acontece em segundo plano logo depois
+  da mudança de status (e também quando alguém abre o app), sem atrasar a tela. Cada aviso é reservado
+  antes do envio para não duplicar; depois de 3 tentativas sem sucesso ele fica como "falhou" no histórico.
+- O histórico de avisos de cada atendimento aparece logo abaixo do status.
+
+## Indicadores
+
+`/relatorios` (administrador e atendente) mostra, para 7 dias, 30 dias, este mês, o mês passado ou 90 dias:
+faturamento (pelos recebimentos), ticket médio e tempo médio na oficina dos veículos entregues,
+aprovação de orçamentos (quantidade e valor), entregas no prazo, margem em peças, recebimentos por dia,
+serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os dias seguem o horário de Brasília.
+
+## Testes ponta a ponta
+
+O teste em `e2e/` percorre o fluxo inteiro no navegador: cadastro de cliente e veículo, check-list com foto e
+assinatura, orçamento aprovado pelo link público, OS no celular do mecânico, pátio, avisos, entrega,
+pagamento e indicadores. Ele cria uma oficina e duas contas descartáveis (`e2e.*@follow.test`) e apaga tudo no fim.
+
+1. Adicione ao `.env.local` a chave de serviço do projeto (Supabase → Project Settings → API keys → *secret*):
+   `SUPABASE_SERVICE_ROLE_KEY=...` — **nunca** a coloque em variáveis `NEXT_PUBLIC_` nem na Vercel.
+   Use um projeto de testes, não o de produção.
+2. Rode `npx playwright test`. O teste sobe o `npm run dev` sozinho, se ele não estiver rodando.
+
+Variáveis opcionais: `E2E_BASE_URL` (testar outro endereço, ex.: uma prévia), `E2E_MANTER_DADOS=1`
+(não apagar os dados no fim, para inspecionar) e `E2E_SEM_PREPARO=1` (não criar nem apagar nada; usa contas já existentes).
+
+## Como funciona o convite de equipe
+
+1. O administrador convida um e-mail em **Equipe**, escolhendo o perfil.
+2. A pessoa cria a conta em `/cadastro` com esse e-mail, deixando o nome da oficina em branco, e confirma o e-mail.
+3. Ao entrar, ela vê o convite e aceita.
+
+O envio automático do convite por e-mail fica para uma fase seguinte.

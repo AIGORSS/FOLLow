@@ -1,0 +1,42 @@
+"use client";
+import { useActionState } from "react";
+import { atualizarMembro, convidar } from "./actions";
+import { NOMES_PAPEIS, type EstadoForm, type Papel } from "@/lib/tipos";
+import { Alerta, Campo, Selecao } from "@/components/ui";
+import { BotaoEnviar } from "@/components/botao-enviar";
+
+const OPCOES = (Object.keys(NOMES_PAPEIS) as Papel[]).map((p) => (
+  <option key={p} value={p}>{NOMES_PAPEIS[p]}</option>
+));
+
+export function FormConvite() {
+  const [estado, acao] = useActionState(convidar, {});
+  const v = estado.valores ?? {};
+  return (
+    <form action={acao} className="flex flex-col gap-4">
+      {estado.erro && <Alerta>{estado.erro}</Alerta>}
+      {estado.sucesso && <Alerta tipo="sucesso">{estado.sucesso}</Alerta>}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Campo rotulo="E-mail" name="email" type="email" required defaultValue={v.email} erro={estado.campos?.email} />
+        <Campo rotulo="Nome" name="nome" defaultValue={v.nome} />
+        <Selecao rotulo="Perfil" name="papel" defaultValue={v.papel ?? "mecanico"}>{OPCOES}</Selecao>
+      </div>
+      <div className="flex justify-end"><BotaoEnviar pendente="Convidando…">Convidar</BotaoEnviar></div>
+    </form>
+  );
+}
+
+export function FormMembro({ id, papel, ativo }: { id: string; papel: Papel; ativo: boolean }) {
+  const [estado, acao] = useActionState<EstadoForm, FormData>(atualizarMembro.bind(null, id), {});
+  return (
+    <form action={acao} className="flex flex-wrap items-end gap-3">
+      <Selecao rotulo="Perfil" name="papel" defaultValue={papel} className="w-40">{OPCOES}</Selecao>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" name="ativo" defaultChecked={ativo} className="h-4 w-4 accent-marca-600" /> Ativo
+      </label>
+      <BotaoEnviar variante="secundario">Salvar</BotaoEnviar>
+      {estado.erro && <p className="w-full text-sm text-red-700">{estado.erro}</p>}
+      {estado.sucesso && <p className="w-full text-sm text-green-700">{estado.sucesso}</p>}
+    </form>
+  );
+}

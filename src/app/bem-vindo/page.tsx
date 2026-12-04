@@ -1,0 +1,59 @@
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { obterSessao } from "@/lib/sessao";
+import { NOMES_PAPEIS, type Papel } from "@/lib/tipos";
+import { Alerta, Botao, Cartao } from "@/components/ui";
+import { sair } from "../(auth)/actions";
+import { FormAceitarConvite, FormCriarOficina } from "./forms";
+
+export const metadata: Metadata = { title: "Bem-vindo" };
+
+export default async function PaginaBemVindo() {
+  const { supabase, perfil, metadados, email } = await obterSessao();
+  if (perfil?.ativo) redirect("/");
+
+  const { data: convites } = perfil
+    ? { data: null }
+    : await supabase.rpc("convite_pendente");
+  const convite = (convites as { oficina_nome: string; papel: Papel; nome: string | null }[] | null)?.[0];
+
+  return (
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md">
+        <p className="mb-8 text-center text-3xl font-extrabold tracking-tight">
+          FOL<span className="text-marca-600">Low</span>
+        </p>
+        <Cartao>
+          {perfil && !perfil.ativo ? (
+            <>
+              <h1 className="mb-3 text-xl font-bold">Acesso desativado</h1>
+              <Alerta>Seu acesso à oficina foi desativado. Fale com o administrador.</Alerta>
+            </>
+          ) : convite ? (
+            <>
+              <h1 className="text-xl font-bold">Você foi convidado</h1>
+              <p className="mb-4 mt-1 text-sm text-slate-600">
+                Oficina <strong>{convite.oficina_nome}</strong> · perfil {NOMES_PAPEIS[convite.papel]}
+              </p>
+              <FormAceitarConvite nome={convite.nome ?? metadados.nome ?? ""} />
+            </>
+          ) : (
+            <>
+              <h1 className="text-xl font-bold">Cadastre sua oficina</h1>
+              <p className="mb-4 mt-1 text-sm text-slate-600">
+                Você será o administrador e poderá convidar sua equipe depois.
+              </p>
+              <FormCriarOficina nome={metadados.nome ?? ""} oficina={metadados.oficina_nome ?? ""} />
+              <p className="mt-4 text-xs text-slate-500">
+                Recebeu um convite? Peça ao administrador para convidar o e-mail <strong>{email}</strong> e recarregue esta página.
+              </p>
+            </>
+          )}
+          <form action={sair} className="mt-6 border-t border-slate-100 pt-4">
+            <Botao variante="fantasma" className="w-full">Sair</Botao>
+          </form>
+        </Cartao>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,138 @@
+"use client";
+import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { moeda } from "@/lib/orcamento";
+import { NOMES_FORMA, dataHora, isoParaLocal, type FormaPagamento, type Pagamento } from "@/lib/os";
+import type { EstadoForm } from "@/lib/tipos";
+import { Alerta, Campo, Selecao } from "@/components/ui";
+import { BotaoEnviar } from "@/components/botao-enviar";
+import type { Pessoa } from "./tarefas";
+import { useFormLimpo } from "./form-limpo";
+import {
+  excluirPagamento, registrarEntrega, registrarPagamento, salvarDadosOS,
+} from "@/app/(app)/atendimentos/os-actions";
+
+export function DadosOS({
+  atendimentoId, mecanicoId, box, previsao, pessoas,
+}: { atendimentoId: string; mecanicoId: string | null; box: string | null; previsao: string | null; pessoas: Pessoa[] }) {
+  const [estado, acao] = useActionState<EstadoForm, FormData>(salvarDadosOS.bind(null, atendimentoId), {});
+  return (
+    <form action={acao} className="grid gap-3 sm:grid-cols-[1fr_8rem_1fr_auto] sm:items-end">
+      <Selecao rotulo="Mecânico responsável" name="mecanico_id" defaultValue={mecanicoId ?? ""}>
+        <option value="">—</option>
+        {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+      </Selecao>
+      <Campo rotulo="Box / elevador" name="box" maxLength={40} defaultValue={box ?? ""} placeholder="Ex.: 2" />
+      <Campo rotulo="Previsão de entrega" name="previsao_entrega" type="datetime-local" defaultValue={isoParaLocal(previsao)} />
+      <BotaoEnviar variante="secundario">Salvar</BotaoEnviar>
+      {(estado.erro || estado.sucesso) && (
+        <p className={`text-sm sm:col-span-4 ${estado.erro ? "text-red-700" : "text-green-700"}`} aria-live="polite">{estado.erro ?? estado.sucesso}</p>
+      )}
+    </form>
+  );
+}
+
+export function Pagamentos({
+  atendimentoId, pagamentos, totalAprovado, encerrado,
+}: { atendimentoId: string; pagamentos: Pagamento[]; totalAprovado: number; encerrado: boolean }) {
+  const router = useRouter();
+  const [estado, acao] = useFormLimpo(registrarPagamento.bind(null, atendimentoId));
+  const [forma, setForma] = useState<FormaPagamento | "">("");
+  const [envios, setEnvios] = useState(0);
+  if (estado.envios !== envios) { setEnvios(estado.envios); setForma(""); }
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+
+  const pago = pagamentos.reduce((s, p) => s + Number(p.valor), 0);
+  const saldo = Math.round((totalAprovado - pago) * 100) / 100;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Aprovado</dt><dd className="font-semibold tabular-nums">{moeda(totalAprovado)}</dd></div>
+        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Recebido</dt><dd className="font-semibold tabular-nums text-green-700">{moeda(pago)}</dd></div>
+        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">{saldo < 0 ? "Troco / crédito" : "Falta receber"}</dt><dd className={`font-semibold tabular-nums ${saldo > 0 ? "text-marca-700" : ""}`}>{moeda(Math.abs(saldo))}</dd></div>
+      </dl>
+
+      {pagamentos.length > 0 && (
+        <ul className="divide-y divide-slate-100 text-sm">
+          {pagamentos.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 py-2">
+              <span>
+                <span className="font-medium">{NOMES_FORMA[p.forma]}</span>
+                {p.parcelas > 1 && ` em ${p.parcelas}x`}
+                <span className="text-slate-500"> · {dataHora(p.recebido_em)}{p.observacao ? ` · ${p.observacao}` : ""}</span>
+              </span>
+              <span className="flex items-center gap-3">
+                <span className="font-semibold tabular-nums">{moeda(Number(p.valor))}</span>
+                {!encerrado && (
+                  <button
+                    type="button"
+                    disabled={pendente}
+                    className="text-xs font-medium text-red-700 underline"
+                    onClick={() => {
+                      if (!confirm("Excluir este pagamento?")) return;
+                      iniciar(async () => {
+                        const r = await excluirPagamento(p.id);
+                        setErro(r.erro ?? null);
+                        router.refresh();
+                      });
+                    }}
+                  >
+                    Excluir
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {erro && <Alerta>{erro}</Alerta>}
+
+      <form key={estado.envios} action={acao} className="grid gap-3 sm:grid-cols-[1fr_9rem_6rem_auto] sm:items-end">
+        <Selecao rotulo="Forma de pagamento" name="forma" value={forma} onChange={(e) => setForma(e.target.value as FormaPagamento)} required>
+          <option value="">Escolha…</option>
+          {(Object.keys(NOMES_FORMA) as FormaPagamento[]).map((f) => <option key={f} value={f}>{NOMES_FORMA[f]}</option>)}
+        </Selecao>
+        <Campo
+          rotulo="Valor (R$)"
+          name="valor"
+          inputMode="decimal"
+          required
+          defaultValue={estado.sucesso ? (saldo > 0 ? saldo.toFixed(2).replace(".", ",") : "") : estado.valores?.valor ?? (saldo > 0 ? saldo.toFixed(2).replace(".", ",") : "")}
+        />
+        {forma === "credito" ? (
+          <Selecao rotulo="Parcelas" name="parcelas" defaultValue="1">
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}x</option>)}
+          </Selecao>
+        ) : <span className="hidden sm:block" />}
+        <BotaoEnviar variante="secundario" pendente="Registrando…">Registrar pagamento</BotaoEnviar>
+        <Campo rotulo="Observação (opcional)" name="observacao" maxLength={300} className="sm:col-span-4" />
+        {estado.erro && <p className="text-sm text-red-700 sm:col-span-4">{estado.erro}</p>}
+      </form>
+    </div>
+  );
+}
+
+export function RegistrarEntrega({
+  atendimentoId, clienteNome, saldo, tarefasAbertas,
+}: { atendimentoId: string; clienteNome: string; saldo: number; tarefasAbertas: number }) {
+  const [estado, acao] = useActionState<EstadoForm, FormData>(registrarEntrega.bind(null, atendimentoId), {});
+  return (
+    <form
+      action={acao}
+      onSubmit={(e) => {
+        const avisos = [
+          saldo > 0 ? `ainda faltam ${moeda(saldo)} a receber` : null,
+          tarefasAbertas > 0 ? `${tarefasAbertas} tarefa(s) não concluída(s)` : null,
+        ].filter(Boolean);
+        if (avisos.length && !confirm(`Atenção: ${avisos.join(" e ")}. Registrar a entrega mesmo assim?`)) e.preventDefault();
+      }}
+      className="flex flex-col gap-3 sm:flex-row sm:items-end"
+    >
+      <Campo rotulo="Quem retirou o veículo" name="retirado_por" defaultValue={estado.valores?.retirado_por ?? clienteNome} maxLength={120} className="sm:flex-1" />
+      <BotaoEnviar pendente="Registrando…">Registrar entrega</BotaoEnviar>
+      {estado.erro && <p className="text-sm text-red-700">{estado.erro}</p>}
+    </form>
+  );
+}

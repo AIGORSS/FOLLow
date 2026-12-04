@@ -1,0 +1,52 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { Papel, Perfil } from "@/lib/tipos";
+
+/** Usuário logado + perfil (pode não ter perfil ainda). Memoizado por requisição. */
+export const obterSessao = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect("/entrar");
+
+  const userId = data.claims.sub;
+  const { data: perfil } = await supabase
+    .from("perfis")
+    .select("id, oficina_id, nome, email, papel, ativo, oficinas(nome)")
+    .eq("id", userId)
+    .maybeSingle();
+
+  const metadados = (data.claims.user_metadata ?? {}) as Record<string, string>;
+
+  return {
+    supabase,
+    userId,
+    email: (data.claims.email as string | undefined) ?? "",
+    metadados,
+    perfil: perfil as (Perfil & { oficinas: { nome: string } | null }) | null,
+  };
+});
+
+/** Exige usuário com perfil ativo; caso contrário, manda para o onboarding. */
+export async function exigirPerfil() {
+  const sessao = await obterSessao();
+  if (!sessao.perfil || !sessao.perfil.ativo) redirect("/bem-vindo");
+  return { ...sessao, perfil: sessao.perfil };
+}
+
+export const podeEditarCadastros = (papel: Papel) =>
+  papel === "admin" || papel === "atendente";
+
+/** Traduz erros comuns do Postgres/PostgREST para mensagens amigáveis. */
+export function mensagemErroBanco(
+  erro: { code?: string; message: string } | null,
+  contexto: Record<string, string> = {},
+): string {
+  if (!erro) return "Erro desconhecido";
+  if (erro.code === "23505") return contexto.duplicado ?? "Registro já cadastrado.";
+  if (erro.code === "23503") return contexto.vinculado ?? "Registro possui vínculos e não pode ser removido.";
+  if (erro.code === "42501") return "Você não tem permissão para esta ação.";
+  if (erro.code === "23514") return "Algum campo está em formato inválido.";
+  return erro.message;
+}

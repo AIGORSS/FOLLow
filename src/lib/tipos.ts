@@ -1,0 +1,157 @@
+export type Papel = "admin" | "atendente" | "mecanico";
+
+export const NOMES_PAPEIS: Record<Papel, string> = {
+  admin: "Administrador",
+  atendente: "Atendente",
+  mecanico: "Mecânico",
+};
+
+export type Perfil = {
+  id: string;
+  oficina_id: string;
+  nome: string;
+  email: string | null;
+  papel: Papel;
+  ativo: boolean;
+};
+
+export type Cliente = {
+  id: string;
+  oficina_id: string;
+  tipo_pessoa: "PF" | "PJ";
+  nome: string;
+  documento: string | null;
+  telefone: string | null;
+  email: string | null;
+  cep: string | null;
+  endereco: string | null;
+  observacoes: string | null;
+  created_at: string;
+};
+
+export type Veiculo = {
+  id: string;
+  oficina_id: string;
+  cliente_id: string;
+  placa: string;
+  marca: string | null;
+  modelo: string | null;
+  ano: number | null;
+  cor: string | null;
+  chassi: string | null;
+  km_atual: number | null;
+  observacoes: string | null;
+  created_at: string;
+};
+
+export type Convite = {
+  id: string;
+  email: string;
+  nome: string | null;
+  papel: Papel;
+  expira_em: string;
+  aceito_em: string | null;
+};
+
+/** Estado devolvido pelas server actions de formulário. */
+export type EstadoForm = {
+  erro?: string;
+  sucesso?: string;
+  campos?: Record<string, string>;
+  valores?: Record<string, string>;
+};
+
+// ---------------------------------------------------------------- Fase 2
+
+export type StatusAtendimento =
+  | "recebido" | "em_diagnostico" | "aguardando_aprovacao" | "aguardando_pecas"
+  | "em_execucao" | "controle_qualidade" | "pronto" | "entregue" | "cancelado";
+
+export const NOMES_STATUS: Record<StatusAtendimento, string> = {
+  recebido: "Recebido",
+  em_diagnostico: "Em diagnóstico",
+  aguardando_aprovacao: "Aguardando aprovação",
+  aguardando_pecas: "Aguardando peças",
+  em_execucao: "Em execução",
+  controle_qualidade: "Controle de qualidade",
+  pronto: "Pronto para retirada",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
+export const STATUS_ENCERRADOS: StatusAtendimento[] = ["entregue", "cancelado"];
+
+export type Atendimento = {
+  id: string;
+  oficina_id: string;
+  numero: number;
+  cliente_id: string;
+  veiculo_id: string;
+  status: StatusAtendimento;
+  relato_cliente: string | null;
+  token_publico: string;
+  created_at: string;
+  mecanico_id: string | null;
+  box: string | null;
+  previsao_entrega: string | null;
+  entregue_em: string | null;
+  garantia_ate: string | null;
+};
+
+export type SituacaoItem = "ok" | "avaria" | "ausente" | null;
+
+export type ItemChecklist = {
+  categoria: string;
+  item: string;
+  situacao: SituacaoItem;
+  obs?: string;
+};
+
+export type TipoAvaria = "risco" | "amassado" | "quebrado" | "outro";
+
+export const NOMES_AVARIA: Record<TipoAvaria, string> = {
+  risco: "Risco",
+  amassado: "Amassado",
+  quebrado: "Quebrado/trincado",
+  outro: "Outro",
+};
+
+export type Avaria = { x: number; y: number; tipo: TipoAvaria; descricao: string };
+
+export const NIVEIS_COMBUSTIVEL = [
+  { valor: 0, rotulo: "Reserva" },
+  { valor: 25, rotulo: "1/4" },
+  { valor: 50, rotulo: "1/2" },
+  { valor: 75, rotulo: "3/4" },
+  { valor: 100, rotulo: "Cheio" },
+] as const;
+
+export type Checklist = {
+  id: string;
+  oficina_id: string;
+  atendimento_id: string;
+  tipo: "entrada" | "saida";
+  modelo_nome: string | null;
+  km: number | null;
+  combustivel: number | null;
+  itens: ItemChecklist[];
+  avarias: Avaria[];
+  objetos: string | null;
+  observacoes: string | null;
+  assinatura_path: string | null;
+  assinado_por: string | null;
+  finalizado_em: string | null;
+};
+
+export type ModeloChecklist = {
+  id: string;
+  nome: string;
+  itens: { categoria: string; item: string }[];
+  padrao: boolean;
+};
+
+/** URLs temporárias usadas na visualização (fotos e assinatura). */
+export type MidiaChecklist = {
+  fotos: { id?: string; url: string; legenda?: string | null }[];
+  assinatura: string | null;
+};
