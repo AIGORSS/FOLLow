@@ -136,6 +136,20 @@ supabase/
 - **Recebido nos últimos 7 dias**: total da semana e valor de cada dia ao tocar na coluna.
 - Tudo se atualiza sozinho (Supabase Realtime) quando alguém da equipe muda um carro, orçamento, aviso ou pagamento.
 
+## Cadastro de veículo pela placa
+
+- **Sugestões da tabela FIPE (grátis, sempre ligado)**: ao digitar a marca, o campo Modelo passa a sugerir os
+  modelos daquela marca, e o campo Ano os anos do modelo escolhido. Os campos continuam livres. O catálogo vem da
+  API pública da FIPE (fipe.parallelum.com.br) pela rota `/api/fipe`, com cache de 1 dia no servidor.
+- **Botão "Buscar dados" (pago, opcional)**: preenche marca, modelo, ano e cor pela placa usando o serviço
+  [Consulta de Placa](https://consultadeplaca.net) (cobrado por consulta). O botão só aparece quando
+  `CONSULTA_PLACA_API_KEY` está configurada no servidor.
+  - Cada placa consultada fica guardada para a oficina (tabela `consultas_placa`): buscar a mesma placa de novo
+    não gera cobrança. Placa não encontrada é tentada de novo só depois de 30 dias.
+  - Limite de consultas pagas por oficina por dia: `CONSULTA_PLACA_LIMITE_DIA` (padrão 50).
+  - Se a placa tiver registro de roubo ou furto, aparece um alerta.
+  - Só administrador e atendente podem buscar.
+
 ## Avisos ao cliente
 
 - Cada mudança de status marcada em **Ajustes → Oficina → Avisos ao cliente** gera um aviso
