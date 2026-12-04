@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { moeda, totalSelecionado } from "@/lib/orcamento";
+import { moeda, totalItem, totalSelecionado } from "@/lib/orcamento";
 import { Alerta, Botao } from "@/components/ui";
 import { VisualizacaoOrcamento } from "@/components/orcamento/visualizacao";
 import type { OrcamentoPublico } from "./page";
@@ -18,6 +18,21 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
   const [enviando, iniciar] = useTransition();
   const total = totalSelecionado(dados.itens, selecionados, o.desconto);
   const qtd = selecionados.filter(Boolean).length;
+  const confirmacao = useRef<HTMLElement>(null);
+  const somaPrioridade = (ps: string[]) =>
+    dados.itens.reduce((s, i) => s + (ps.includes(i.prioridade) ? totalItem(i) : 0), 0);
+  const agora = somaPrioridade(["urgente", "recomendado"]);
+  const depois = somaPrioridade(["pode_esperar"]);
+  const aprovar = () => {
+    if (nome.trim().length < 2) {
+      confirmacao.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return setErro("Informe seu nome para confirmar.");
+    }
+    responder(dados.itens.filter((_, k) => selecionados[k]).map((i) => i.id));
+  };
+  const rotuloAprovar = enviando ? "Enviando…" : qtd === dados.itens.length
+    ? `Aprovar · ${moeda(total)}`
+    : `Aprovar ${qtd} ${qtd === 1 ? "item" : "itens"} · ${moeda(total)}`;
 
   function responder(aprovados: string[]) {
     setErro(null);
@@ -33,9 +48,25 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-700 print:hidden">
-        Desmarque o que não quiser fazer agora. Os itens estão separados por prioridade.
-      </p>
+      <section aria-label="Resumo do orçamento" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total do orçamento</p>
+        <p className="text-3xl font-bold tabular-nums">{moeda(o.total)}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-lg bg-red-50 px-3 py-2">
+            <p className="text-xs font-semibold text-red-800">Fazer agora</p>
+            <p className="font-semibold tabular-nums">{moeda(agora)}</p>
+            <p className="text-xs text-slate-500">urgente e recomendado</p>
+          </div>
+          <div className="rounded-lg bg-slate-100 px-3 py-2">
+            <p className="text-xs font-semibold text-slate-700">Pode esperar</p>
+            <p className="font-semibold tabular-nums">{moeda(depois)}</p>
+            <p className="text-xs text-slate-500">próxima visita</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-slate-600">
+          Desmarque o que não quiser fazer agora. O valor para aprovar é atualizado na hora.
+        </p>
+      </section>
       <VisualizacaoOrcamento
         itens={dados.itens}
         desconto={o.desconto}
@@ -45,7 +76,7 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
         onAlternar={(k) => setSelecionados((s) => s.map((v, j) => (j === k ? !v : v)))}
       />
 
-      <section className="flex flex-col gap-3 rounded-xl border-2 border-green-600 bg-white p-4 shadow-sm print:hidden">
+      <section ref={confirmacao} className="flex flex-col gap-3 rounded-xl border-2 border-green-600 bg-white p-4 shadow-sm print:hidden">
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Seu nome</span>
           <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name"
@@ -54,11 +85,9 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
         {erro && <Alerta>{erro}</Alerta>}
         {!recusando ? (
           <>
-            <Botao type="button" disabled={enviando || qtd === 0} onClick={() => responder(dados.itens.filter((_, k) => selecionados[k]).map((i) => i.id))}
+            <Botao type="button" disabled={enviando || qtd === 0} onClick={aprovar}
               className="min-h-14 bg-green-600 text-base hover:bg-green-700">
-              {enviando ? "Enviando…" : qtd === dados.itens.length
-                ? `Aprovar orçamento · ${moeda(total)}`
-                : `Aprovar ${qtd} ${qtd === 1 ? "item" : "itens"} · ${moeda(total)}`}
+              {rotuloAprovar}
             </Botao>
             <button type="button" onClick={() => setRecusando(true)} className="text-sm font-medium text-slate-600 underline">
               Não quero fazer nenhum serviço agora
@@ -83,6 +112,15 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
           Ao confirmar, registramos seu nome, a data/hora e o endereço de rede da resposta.
         </p>
       </section>
+
+      {/* No celular, o botão de aprovar fica sempre à mão no rodapé. */}
+      {!recusando && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)] backdrop-blur sm:hidden print:hidden">
+          <Botao type="button" disabled={enviando || qtd === 0} onClick={aprovar} className="min-h-12 w-full bg-green-600 text-base hover:bg-green-700">
+            {qtd === 0 ? "Marque ao menos um item" : rotuloAprovar}
+          </Botao>
+        </div>
+      )}
     </div>
   );
 }

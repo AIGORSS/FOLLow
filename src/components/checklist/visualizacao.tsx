@@ -120,7 +120,7 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
         <Secao titulo="Assinatura do cliente">
           {midia.assinatura && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={midia.assinatura} alt={`Assinatura de ${dados.assinado_por}`} className="h-28 w-auto" />
+            <img src={midia.assinatura} alt={`Assinatura de ${dados.assinado_por}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
           )}
           <p className="mt-1 border-t border-slate-300 pt-1 text-sm">
             {dados.assinado_por} · {dataHora(dados.finalizado_em)}

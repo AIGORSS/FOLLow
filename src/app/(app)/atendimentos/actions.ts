@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { esquemaDadosChecklist, itensDoModelo, type DadosChecklist } from "@/lib/checklist";
-import { lerForm } from "@/lib/esquemas";
+import { esquemaCliente, esquemaVeiculo, lerForm } from "@/lib/esquemas";
+import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
+import { STATUS_ENCERRADOS } from "@/lib/tipos";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
 import type { EstadoForm, ModeloChecklist } from "@/lib/tipos";
 
@@ -17,12 +19,89 @@ async function exigirEditor() {
   return sessao;
 }
 
+export type VeiculoEncontrado = {
+  id: string; placa: string; descricao: string; cliente: string; telefone: string | null;
+  aberto: { id: string; numero: number } | null;
+};
+
+/** Procura o carro pela placa para abrir o atendimento sem precisar escolher numa lista. */
+export async function procurarPlaca(placaDigitada: string): Promise<{ veiculo?: VeiculoEncontrado; erro?: string }> {
+  const { supabase } = await exigirEditor();
+  const placa = normalizarPlaca(placaDigitada ?? "");
+  if (!validarPlaca(placa)) return { erro: "Digite uma placa válida (ABC1234 ou ABC1D23)." };
+  const { data } = await supabase
+    .from("veiculos")
+    .select("id, placa, marca, modelo, ano, cor, clientes(nome, telefone), atendimentos(id, numero, status)")
+    .eq("placa", placa)
+    .maybeSingle();
+  if (!data) return {};
+  const cliente = data.clientes as unknown as { nome: string; telefone: string | null } | null;
+  const atds = (data.atendimentos ?? []) as { id: string; numero: number; status: string }[];
+  const aberto = atds.find((a) => !STATUS_ENCERRADOS.includes(a.status as never)) ?? null;
+  return {
+    veiculo: {
+      id: data.id, placa: formatarPlaca(data.placa),
+      descricao: [data.marca, data.modelo, data.ano, data.cor].filter(Boolean).join(" · "),
+      cliente: cliente?.nome ?? "", telefone: cliente?.telefone ?? null,
+      aberto: aberto ? { id: aberto.id, numero: aberto.numero } : null,
+    },
+  };
+}
+
+/**
+ * Cadastra (se preciso) cliente e veículo na própria tela de novo atendimento.
+ * Devolve o id do veículo ou os erros por campo.
+ */
+async function veiculoDoFormulario(
+  supabase: Awaited<ReturnType<typeof exigirPerfil>>["supabase"],
+  oficinaId: string,
+  valores: Record<string, string>,
+): Promise<{ id?: string; estado?: EstadoForm }> {
+  if (valores.veiculo_id) return { id: valores.veiculo_id };
+  if (!valores.placa) return { estado: { erro: "Digite a placa do veículo.", campos: { placa: "Digite a placa" }, valores } };
+
+  let clienteId = valores.cliente_id || "";
+  let clienteCriado: string | null = null;
+  if (!clienteId) {
+    const rc = esquemaCliente.safeParse({ tipo_pessoa: "PF", nome: valores.cliente_nome, telefone: valores.cliente_telefone });
+    if (!rc.success) {
+      const campos: Record<string, string> = {};
+      for (const i of rc.error.issues) {
+        const k = i.path[0] === "nome" ? "cliente_nome" : i.path[0] === "telefone" ? "cliente_telefone" : String(i.path[0]);
+        campos[k] ??= i.message;
+      }
+      return { estado: { erro: "Corrija os campos destacados.", campos, valores } };
+    }
+    const { data, error } = await supabase.from("clientes").insert({ ...rc.data, oficina_id: oficinaId }).select("id").single();
+    if (error) return { estado: { erro: mensagemErroBanco(error), valores } };
+    clienteId = clienteCriado = data.id;
+  }
+
+  const rv = esquemaVeiculo.safeParse({
+    cliente_id: clienteId, placa: valores.placa, marca: valores.marca, modelo: valores.modelo, ano: valores.ano, cor: valores.cor,
+  });
+  const desfazer = async () => { if (clienteCriado) await supabase.from("clientes").delete().eq("id", clienteCriado); };
+  if (!rv.success) {
+    await desfazer();
+    const campos: Record<string, string> = {};
+    for (const i of rv.error.issues) campos[String(i.path[0])] ??= i.message;
+    return { estado: { erro: "Corrija os campos destacados.", campos, valores } };
+  }
+  const { data: veiculo, error } = await supabase.from("veiculos").insert({ ...rv.data, oficina_id: oficinaId }).select("id").single();
+  if (error) {
+    await desfazer();
+    return { estado: { erro: mensagemErroBanco(error, { duplicado: "Já existe um veículo com esta placa. Busque a placa de novo." }), valores } };
+  }
+  revalidatePath("/veiculos");
+  revalidatePath("/clientes");
+  return { id: veiculo.id };
+}
+
 export async function criarAtendimento(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const { supabase, perfil } = await exigirEditor();
   const valores = lerForm(formData);
   const r = z
     .object({
-      veiculo_id: z.uuid("Selecione o veículo"),
       modelo_id: z.uuid("Selecione o modelo de check-list"),
       relato_cliente: z.string().trim().max(2000).optional(),
     })
@@ -32,9 +111,14 @@ export async function criarAtendimento(_: EstadoForm, formData: FormData): Promi
     r.error.issues.forEach((i) => { campos[String(i.path[0])] ??= i.message; });
     return { erro: "Corrija os campos destacados.", campos, valores };
   }
+  if (valores.veiculo_id && !z.uuid().safeParse(valores.veiculo_id).success) return { erro: "Veículo inválido.", valores };
+  if (valores.cliente_id && !z.uuid().safeParse(valores.cliente_id).success) return { erro: "Cliente inválido.", valores };
+
+  const resolvido = await veiculoDoFormulario(supabase, perfil.oficina_id, valores);
+  if (resolvido.estado) return resolvido.estado;
 
   const [{ data: veiculo }, { data: modelo }] = await Promise.all([
-    supabase.from("veiculos").select("id, cliente_id, km_atual").eq("id", r.data.veiculo_id).maybeSingle(),
+    supabase.from("veiculos").select("id, cliente_id, km_atual").eq("id", resolvido.id!).maybeSingle(),
     supabase.from("checklist_modelos").select("id, nome, itens").eq("id", r.data.modelo_id).maybeSingle(),
   ]);
   if (!veiculo) return { erro: "Veículo não encontrado.", valores };

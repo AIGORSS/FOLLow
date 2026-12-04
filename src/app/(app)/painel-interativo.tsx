@@ -9,6 +9,7 @@ import {
 } from "@/lib/painel";
 import { Alerta, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { acaoTarefa } from "./atendimentos/os-actions";
+import { avisar } from "@/components/toast";
 
 type Numero = { rotulo: string; valor: string | number; filtro?: Filtro; href?: string; alerta?: boolean };
 
@@ -134,6 +135,7 @@ export function PrecisaAtencao({ itens }: { itens: Atencao[] }) {
     iniciar(async () => {
       const r = await acaoTarefa(tarefaId, "concluir");
       if (r.erro) setErro(r.erro);
+      else avisar("Peça marcada como recebida.");
       setOcupado(null);
       router.refresh();
     });

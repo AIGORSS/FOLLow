@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ContatoRapido } from "@/components/contato";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
@@ -12,7 +13,7 @@ type Linha = {
   numero: number;
   status: StatusAtendimento;
   created_at: string;
-  clientes: { nome: string } | null;
+  clientes: { nome: string; telefone: string | null } | null;
   veiculos: { placa: string; marca: string | null; modelo: string | null } | null;
   checklists: { finalizado_em: string | null }[];
 };
@@ -23,7 +24,7 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
 
   let consulta = supabase
     .from("atendimentos")
-    .select("id, numero, status, created_at, clientes(nome), veiculos(placa, marca, modelo), checklists(finalizado_em)")
+    .select("id, numero, status, created_at, clientes(nome, telefone), veiculos(placa, marca, modelo), checklists(finalizado_em)")
     .order("numero", { ascending: false })
     .limit(100);
   if (!todos) consulta = consulta.not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`);
@@ -55,8 +56,8 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
           {lista.map((a) => {
             const assinado = a.checklists.some((c) => c.finalizado_em);
             return (
-              <li key={a.id}>
-                <Link href={`/atendimentos/${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+              <li key={a.id} className="flex items-center gap-2 pr-3 hover:bg-slate-50">
+                <Link href={`/atendimentos/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
                   <span className="w-10 shrink-0 text-sm font-bold text-slate-500">#{a.numero}</span>
                   {a.veiculos && <Placa valor={formatarPlaca(a.veiculos.placa)} />}
                   <div className="min-w-0 flex-1">
@@ -72,6 +73,7 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
                   </div>
                   {!assinado && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 sm:hidden" aria-label="Check-list pendente" />}
                 </Link>
+                <ContatoRapido telefone={a.clientes?.telefone} nome={a.clientes?.nome} />
               </li>
             );
           })}

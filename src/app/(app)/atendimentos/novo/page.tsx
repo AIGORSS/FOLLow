@@ -1,47 +1,40 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { formatarPlaca } from "@/lib/validacao";
-import { Cabecalho, Cartao, Vazio } from "@/components/ui";
+import { formatarTelefone, normalizarPlaca, validarPlaca } from "@/lib/validacao";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { FormNovoAtendimento } from "./form";
+import { procurarPlaca } from "../actions";
 
 export const metadata: Metadata = { title: "Novo atendimento" };
 
-export default async function NovoAtendimento({ searchParams }: { searchParams: Promise<{ veiculo?: string }> }) {
+export default async function NovoAtendimento({ searchParams }: { searchParams: Promise<{ veiculo?: string; placa?: string }> }) {
   const { supabase, perfil } = await exigirPerfil();
   if (!podeEditarCadastros(perfil.papel)) redirect("/atendimentos");
-  const { veiculo } = await searchParams;
+  const { veiculo, placa } = await searchParams;
 
-  const [{ data: veiculos }, { data: modelos }] = await Promise.all([
-    supabase.from("veiculos").select("id, placa, marca, modelo, clientes(nome)").order("placa").limit(2000),
+  const [{ data: modelos }, { data: clientes }, { data: doVeiculo }] = await Promise.all([
     supabase.from("checklist_modelos").select("id, nome, padrao").order("nome"),
+    supabase.from("clientes").select("id, nome, telefone").order("nome").limit(3000),
+    veiculo ? supabase.from("veiculos").select("placa").eq("id", veiculo).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
-  const opcoes = (veiculos ?? []).map((v) => {
-    const cliente = v.clientes as unknown as { nome: string } | null;
-    return {
-      id: v.id as string,
-      rotulo: [formatarPlaca(v.placa), [v.marca, v.modelo].filter(Boolean).join(" "), cliente?.nome].filter(Boolean).join(" — "),
-    };
-  });
+  // Vindo de um veículo (?veiculo=) ou de uma busca (?placa=), a placa já chega preenchida.
+  const placaInicial = normalizarPlaca(doVeiculo?.placa ?? placa ?? "");
+  const inicial = validarPlaca(placaInicial)
+    ? { placa: placaInicial, veiculo: (await procurarPlaca(placaInicial)).veiculo }
+    : undefined;
+  const opcoesClientes = (clientes ?? []).map((c) => ({
+    id: c.id as string,
+    rotulo: [c.nome, formatarTelefone(c.telefone)].filter(Boolean).join(" — "),
+  }));
 
   return (
     <>
-      <Cabecalho titulo="Novo atendimento" descricao="Recepção do veículo: escolha o carro e faça o check-list de entrada" />
-      {opcoes.length === 0 ? (
-        <Vazio titulo="Nenhum veículo cadastrado">
-          <Link href="/clientes/novo" className="font-semibold text-marca-700 hover:underline">Cadastre o cliente e o veículo</Link> primeiro.
-        </Vazio>
-      ) : (
-        <Cartao>
-          <FormNovoAtendimento veiculos={opcoes} modelos={modelos ?? []} veiculoId={veiculo} />
-          <p className="mt-4 text-sm text-slate-600">
-            Carro novo na oficina?{" "}
-            <Link href="/veiculos/novo" className="font-semibold text-marca-700 hover:underline">Cadastrar veículo</Link>
-          </p>
-        </Cartao>
-      )}
+      <Cabecalho titulo="Novo atendimento" descricao="Digite a placa: se o carro já veio antes, os dados aparecem sozinhos" />
+      <Cartao>
+        <FormNovoAtendimento modelos={modelos ?? []} clientes={opcoesClientes} inicial={inicial ? { placa: inicial.placa, veiculo: inicial.veiculo } : undefined} />
+      </Cartao>
     </>
   );
 }

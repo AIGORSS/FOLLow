@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { atrasado } from "@/lib/os";
@@ -14,7 +15,7 @@ import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { AvisoPendente } from "@/components/os/avisos";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { ColunasToque } from "@/components/colunas-toque";
-import { BuscaPlaca } from "./veiculos/busca-placa";
+import { CampoBusca } from "./buscar/campo-busca";
 import { PainelPatio, PrecisaAtencao } from "./painel-interativo";
 
 export const metadata: Metadata = { title: "Painel" };
@@ -33,18 +34,17 @@ const diaDaSemana = (dia: string) =>
 
 export default async function Painel() {
   const { supabase, perfil } = await exigirPerfil();
+  // O mecânico começa pelas próprias OS.
+  if (perfil.papel === "mecanico") redirect("/minhas");
   const editor = podeEditarCadastros(perfil.papel);
   const agora = new Date().getTime();
 
-  const [{ data: abertos }, minhas] = await Promise.all([
-    supabase
-      .from("atendimentos")
-      .select("id, numero, status, previsao_entrega, mecanico_id, clientes(nome, telefone), veiculos(placa, marca, modelo)")
-      .not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`)
-      .order("numero")
-      .limit(500),
-    supabase.from("os_tarefas").select("*", { count: "exact", head: true }).eq("mecanico_id", perfil.id).neq("status", "concluida"),
-  ]);
+  const { data: abertos } = await supabase
+    .from("atendimentos")
+    .select("id, numero, status, previsao_entrega, mecanico_id, clientes(nome, telefone), veiculos(placa, marca, modelo)")
+    .not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`)
+    .order("numero")
+    .limit(500);
   const linhas = (abertos ?? []) as unknown as Linha[];
   const carros = linhas.map((l) => ({
     id: l.id,
@@ -120,9 +120,7 @@ export default async function Painel() {
     { rotulo: "Em serviço", valor: conta((c) => STATUS_SERVICO.includes(c.status)), filtro: { tipo: "servico" as const } },
     { rotulo: "Prontos p/ retirada", valor: conta((c) => c.status === "pronto"), filtro: { tipo: "prontos" as const } },
     { rotulo: "Atrasados", valor: atrasados, filtro: { tipo: "atrasados" as const }, alerta: atrasados > 0 },
-    perfil.papel === "mecanico"
-      ? { rotulo: "Minhas tarefas", valor: minhas.count ?? 0, href: "/minhas" }
-      : { rotulo: "Clientes · veículos", valor: `${clientes?.count ?? 0} · ${veiculos?.count ?? 0}`, href: "/clientes" },
+    { rotulo: "Clientes · veículos", valor: `${clientes?.count ?? 0} · ${veiculos?.count ?? 0}`, href: "/clientes" },
   ];
   // Sem os dados internos (telefone, ids de mecânico) no navegador.
   const carrosTela: CarroPainel[] = carros.map(({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }) =>
@@ -143,8 +141,8 @@ export default async function Painel() {
       />
 
       <Cartao className="mb-6">
-        <h2 className="mb-3 font-semibold">Buscar veículo pela placa</h2>
-        <BuscaPlaca />
+        <h2 className="mb-3 font-semibold">Buscar placa, cliente ou telefone</h2>
+        <CampoBusca />
       </Cartao>
 
       <PainelPatio carros={carrosTela} numeros={numeros} />
