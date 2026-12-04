@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Dados da oficina" };
 export default async function PaginaOficina() {
   const { supabase, perfil } = await exigirPerfil();
   if (perfil.papel !== "admin") redirect("/ajustes");
-  const { data: o } = await supabase.from("oficinas").select("nome, cnpj, telefone, email, endereco, margem_pecas, validade_orcamento_dias, garantia_dias, notificar_status, notificar_email").eq("id", perfil.oficina_id).single();
+  const { data: o } = await supabase.from("oficinas").select("nome, cnpj, telefone, email, endereco, margem_pecas, validade_orcamento_dias, garantia_dias, notificar_status, notificar_email, logo, cor_marca").eq("id", perfil.oficina_id).single();
   return (
     <>
       <Cabecalho titulo="Dados da oficina" descricao="Dados que aparecem para o cliente, regras de orçamento e avisos" />
@@ -28,6 +28,8 @@ export default async function PaginaOficina() {
           garantia_dias: String(o?.garantia_dias ?? 90),
           notificar_status: ((o?.notificar_status as string[] | null) ?? []).join(","),
           notificar_email: o?.notificar_email ? "on" : "",
+          logo: o?.logo ?? "",
+          cor_marca: o?.cor_marca ?? "",
         }} emailConfigurado={emailConfigurado()} />
       </Cartao>
     </>

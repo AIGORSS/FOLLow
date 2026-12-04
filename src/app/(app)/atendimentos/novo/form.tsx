@@ -1,34 +1,149 @@
 "use client";
-import { useActionState } from "react";
-import { criarAtendimento } from "../actions";
-import { AreaTexto, Alerta, Selecao } from "@/components/ui";
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
+import { criarAtendimento, procurarPlaca, type VeiculoEncontrado } from "../actions";
+import { AreaTexto, Alerta, Botao, Campo, Selecao } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
 
-type OpcaoVeiculo = { id: string; rotulo: string };
 type OpcaoModelo = { id: string; nome: string; padrao: boolean };
+type OpcaoCliente = { id: string; rotulo: string };
 
+/**
+ * Novo atendimento em uma tela: digita a placa; se o carro já existe, puxa cliente e veículo;
+ * se não existe, cadastra cliente e veículo ali mesmo.
+ */
 export function FormNovoAtendimento({
-  veiculos, modelos, veiculoId,
-}: { veiculos: OpcaoVeiculo[]; modelos: OpcaoModelo[]; veiculoId?: string }) {
+  modelos, clientes, inicial,
+}: { modelos: OpcaoModelo[]; clientes: OpcaoCliente[]; inicial?: { placa: string; veiculo?: VeiculoEncontrado } }) {
   const [estado, acao] = useActionState(criarAtendimento, {});
   const v = estado.valores ?? {};
   const e = estado.campos ?? {};
+  const [placa, setPlaca] = useState(inicial?.placa ?? v.placa ?? "");
+  // undefined = ainda não buscou; null = placa nova; objeto = carro já cadastrado.
+  const [achado, setAchado] = useState<VeiculoEncontrado | null | undefined>(
+    estado.valores ? (v.veiculo_id ? undefined : v.placa ? null : undefined) : inicial ? (inicial.veiculo ?? null) : undefined,
+  );
+  const [clienteNovo, setClienteNovo] = useState(!v.cliente_id);
+  const [erroBusca, setErroBusca] = useState<string | null>(null);
+  const [buscando, iniciar] = useTransition();
+
+  function buscar(valor = placa) {
+    const p = normalizarPlaca(valor);
+    setErroBusca(null);
+    if (!validarPlaca(p)) { setErroBusca("Digite uma placa válida (ABC1234 ou ABC1D23)."); return; }
+    iniciar(async () => {
+      const r = await procurarPlaca(p);
+      if (r.erro) { setErroBusca(r.erro); return; }
+      setAchado(r.veiculo ?? null);
+    });
+  }
+
   return (
-    <form action={acao} className="flex flex-col gap-4">
+    <form action={acao} className="flex flex-col gap-5">
       {estado.erro && <Alerta>{estado.erro}</Alerta>}
-      <Selecao rotulo="Veículo" name="veiculo_id" required defaultValue={v.veiculo_id ?? veiculoId ?? ""} erro={e.veiculo_id}>
-        <option value="" disabled>Selecione pela placa…</option>
-        {veiculos.map((o) => <option key={o.id} value={o.id}>{o.rotulo}</option>)}
-      </Selecao>
+
+      <section className="flex flex-col gap-2">
+        <label htmlFor="placa" className="text-sm font-medium text-slate-700">Placa do veículo</label>
+        <div className="flex gap-2">
+          <input
+            id="placa"
+            name="placa"
+            value={placa}
+            onChange={(ev) => {
+              const novo = ev.target.value.toUpperCase();
+              setPlaca(novo);
+              setAchado(undefined);
+              if (validarPlaca(normalizarPlaca(novo)) && normalizarPlaca(novo).length === 7) buscar(novo);
+            }}
+            placeholder="ABC1D23"
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoFocus={!inicial?.placa}
+            maxLength={8}
+            aria-invalid={e.placa ? true : undefined}
+            className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-xl uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-marca-500"
+          />
+          <Botao type="button" variante="secundario" onClick={() => buscar()} disabled={buscando} className="min-h-12">
+            {buscando ? "Buscando…" : "Buscar"}
+          </Botao>
+        </div>
+        {(erroBusca || e.placa) && <p className="text-sm text-red-700">{erroBusca ?? e.placa}</p>}
+      </section>
+
+      {achado && (
+        <section className="rounded-xl border border-green-200 bg-green-50 p-4">
+          <input type="hidden" name="veiculo_id" value={achado.id} />
+          <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Veículo encontrado</p>
+          <p className="mt-1 font-semibold">{achado.placa}{achado.descricao && ` · ${achado.descricao}`}</p>
+          <p className="text-sm text-slate-700">Cliente: {achado.cliente}</p>
+          {achado.aberto && (
+            <div className="mt-3">
+              <Alerta tipo="info">
+                Este carro já tem o atendimento nº {achado.aberto.numero} em aberto.{" "}
+                <Link href={`/atendimentos/${achado.aberto.id}`} className="font-semibold underline">Abrir o atendimento existente</Link>
+              </Alerta>
+            </div>
+          )}
+        </section>
+      )}
+
+      {achado === null && (
+        <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div>
+            <p className="font-semibold">Carro novo na oficina</p>
+            <p className="text-sm text-slate-600">Placa {formatarPlaca(normalizarPlaca(placa))} não cadastrada. Preencha abaixo e o cadastro é feito junto.</p>
+          </div>
+
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-2 text-sm font-semibold text-slate-700">Cliente</legend>
+            <div className="flex gap-2" role="radiogroup" aria-label="Tipo de cliente">
+              {[{ novo: true, rotulo: "Cliente novo" }, { novo: false, rotulo: "Já cadastrado" }].map((o) => (
+                <button
+                  key={o.rotulo}
+                  type="button"
+                  role="radio"
+                  aria-checked={clienteNovo === o.novo}
+                  onClick={() => setClienteNovo(o.novo)}
+                  className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 aria-checked:border-marca-600 aria-checked:bg-marca-50 aria-checked:text-marca-700"
+                >
+                  {o.rotulo}
+                </button>
+              ))}
+            </div>
+            {clienteNovo ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Campo rotulo="Nome" name="cliente_nome" required defaultValue={v.cliente_nome} erro={e.cliente_nome} autoComplete="off" />
+                <Campo rotulo="Telefone (WhatsApp)" name="cliente_telefone" inputMode="tel" defaultValue={v.cliente_telefone} erro={e.cliente_telefone} placeholder="(11) 98888-7777" />
+              </div>
+            ) : (
+              <Selecao rotulo="Cliente" name="cliente_id" required defaultValue={v.cliente_id ?? ""} erro={e.cliente_id}>
+                <option value="" disabled>Selecione…</option>
+                {clientes.map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
+              </Selecao>
+            )}
+          </fieldset>
+
+          <fieldset className="grid gap-3 sm:grid-cols-2">
+            <legend className="mb-2 text-sm font-semibold text-slate-700">Veículo</legend>
+            <Campo rotulo="Marca" name="marca" defaultValue={v.marca} erro={e.marca} placeholder="Fiat" />
+            <Campo rotulo="Modelo" name="modelo" defaultValue={v.modelo} erro={e.modelo} placeholder="Uno 1.0" />
+            <Campo rotulo="Ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={v.ano} erro={e.ano} />
+            <Campo rotulo="Cor" name="cor" defaultValue={v.cor} erro={e.cor} />
+          </fieldset>
+        </section>
+      )}
+
       <Selecao rotulo="Modelo de check-list" name="modelo_id" required
         defaultValue={v.modelo_id ?? modelos.find((m) => m.padrao)?.id ?? modelos[0]?.id} erro={e.modelo_id}>
         {modelos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
       </Selecao>
-      <AreaTexto rotulo="O que o cliente relatou" name="relato_cliente" rows={4}
+      <AreaTexto rotulo="O que o cliente relatou" name="relato_cliente" rows={3}
         placeholder="Ex.: barulho ao frear, luz da injeção acesa…" defaultValue={v.relato_cliente} />
       <div className="flex justify-end">
-        <BotaoEnviar pendente="Abrindo…">Abrir atendimento e fazer check-list</BotaoEnviar>
+        <BotaoEnviar pendente="Abrindo…" disabled={achado === undefined}>Abrir atendimento e fazer check-list</BotaoEnviar>
       </div>
+      {achado === undefined && <p className="-mt-3 text-right text-xs text-slate-500">Busque a placa para continuar.</p>}
     </form>
   );
 }

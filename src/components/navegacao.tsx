@@ -1,31 +1,61 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { Papel } from "@/lib/tipos";
 
-type Item = { href: string; rotulo: string; icone: string; extras?: string[]; soLateral?: boolean };
+type Item = { href: string; rotulo: string; icone: string; extras?: string[] };
 
-const todos: Item[] = [
-  { href: "/", rotulo: "Painel", icone: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" },
-  { href: "/minhas", rotulo: "Minhas OS", icone: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" },
-  { href: "/patio", rotulo: "Pátio", icone: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" },
-  { href: "/atendimentos", rotulo: "Atendimentos", icone: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" },
-  { href: "/clientes", rotulo: "Clientes", icone: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
-  { href: "/veiculos", rotulo: "Veículos", icone: "M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h14l2 6v4H3z" },
-  // No celular, os indicadores ficam no painel ("Ver indicadores") para não lotar a barra inferior.
-  { href: "/relatorios", rotulo: "Indicadores", soLateral: true, icone: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
-  { href: "/ajustes", rotulo: "Ajustes", extras: ["/equipe"], icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" },
-];
+const I = {
+  painel: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
+  minhas: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
+  patio: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z",
+  atendimentos: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4",
+  clientes: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0",
+  veiculos: "M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h14l2 6v4H3z",
+  indicadores: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  buscar: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  mais: "M4 6h16M4 12h16M4 18h16",
+  novo: "M12 5v14M5 12h14",
+  ajustes: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+};
 
-/** Mecânico vê as próprias OS; atendimento e administração veem os cadastros. */
-function itensDo(papel: Papel) {
-  const ocultos = papel === "mecanico" ? ["/clientes", "/relatorios", "/ajustes"] : ["/minhas"];
-  return todos.filter((i) => !ocultos.includes(i.href));
+const ITENS: Record<string, Item> = {
+  painel: { href: "/", rotulo: "Painel", icone: I.painel },
+  minhas: { href: "/minhas", rotulo: "Minhas OS", icone: I.minhas },
+  patio: { href: "/patio", rotulo: "Pátio", icone: I.patio },
+  atendimentos: { href: "/atendimentos", rotulo: "Atendimentos", icone: I.atendimentos },
+  clientes: { href: "/clientes", rotulo: "Clientes", icone: I.clientes },
+  veiculos: { href: "/veiculos", rotulo: "Veículos", icone: I.veiculos },
+  buscar: { href: "/buscar", rotulo: "Buscar", icone: I.buscar },
+  indicadores: { href: "/relatorios", rotulo: "Indicadores", icone: I.indicadores },
+  ajustes: { href: "/ajustes", rotulo: "Ajustes", extras: ["/equipe"], icone: I.ajustes },
+};
+
+/**
+ * Menus por perfil. O mecânico começa pelas próprias OS; balcão e administração pelo painel.
+ * No celular, a barra de baixo mostra só o essencial e o resto fica em "Mais".
+ */
+function menus(papel: Papel) {
+  if (papel === "mecanico") {
+    return {
+      lateral: [ITENS.minhas, ITENS.patio, ITENS.buscar, ITENS.atendimentos, ITENS.veiculos],
+      inferior: [ITENS.minhas, ITENS.patio, ITENS.buscar],
+      mais: [ITENS.atendimentos, ITENS.veiculos],
+      novo: false,
+    };
+  }
+  return {
+    lateral: [ITENS.painel, ITENS.patio, ITENS.atendimentos, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.indicadores, ITENS.ajustes],
+    inferior: [ITENS.painel, ITENS.patio, ITENS.atendimentos],
+    mais: [ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.indicadores, ITENS.ajustes],
+    novo: true,
+  };
 }
 
-function Icone({ d }: { d: string }) {
+function Icone({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   );
@@ -38,15 +68,23 @@ const ativo = (caminho: string, item: Item) =>
 
 export function NavLateral({ papel }: { papel: Papel }) {
   const caminho = usePathname();
-  const itens = itensDo(papel);
+  const { lateral, novo } = menus(papel);
   return (
     <nav className="flex flex-col gap-1">
-      {itens.map((i) => (
+      {novo && (
+        <Link
+          href="/atendimentos/novo"
+          className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-marca-700"
+        >
+          <Icone d={I.novo} /> Novo atendimento
+        </Link>
+      )}
+      {lateral.map((i) => (
         <Link
           key={i.href}
           href={i.href}
           aria-current={ativo(caminho, i) ? "page" : undefined}
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white aria-[current=page]:bg-marca-600 aria-[current=page]:text-white"
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#cbd5e1] hover:bg-[#1e293b] hover:text-white aria-[current=page]:bg-[#1e293b] aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#f97316]"
         >
           <Icone d={i.icone} />
           {i.rotulo}
@@ -56,24 +94,98 @@ export function NavLateral({ papel }: { papel: Papel }) {
   );
 }
 
-export function NavInferior({ papel }: { papel: Papel }) {
+const itemBarra =
+  "flex flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center text-[11px] font-medium leading-tight text-slate-500 aria-[current=page]:text-marca-600";
+
+export function NavInferior({
+  papel, nome, papelNome, oficina, sair,
+}: { papel: Papel; nome: string; papelNome: string; oficina: string; sair: () => Promise<void> }) {
   const caminho = usePathname();
-  const itens = itensDo(papel).filter((i) => !i.soLateral);
+  const { inferior, mais, novo } = menus(papel);
+  const [aberto, setAberto] = useState(false);
+  const maisAtivo = mais.some((i) => ativo(caminho, i));
+
+  // Fecha o menu "Mais" ao trocar de tela.
+  const [ultimo, setUltimo] = useState(caminho);
+  if (ultimo !== caminho) { setUltimo(caminho); setAberto(false); }
+
+  useEffect(() => {
+    if (!aberto) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAberto(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [aberto]);
+
+  const colunas = inferior.length + 1 + (novo ? 1 : 0);
+  const antes = novo ? inferior.slice(0, 2) : inferior;
+  const depois = novo ? inferior.slice(2) : [];
+
   return (
-    <nav
-      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }}
-      className="fixed inset-x-0 bottom-0 z-20 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-      {itens.map((i) => (
-        <Link
-          key={i.href}
-          href={i.href}
-          aria-current={ativo(caminho, i) ? "page" : undefined}
-          className="flex flex-col items-center gap-0.5 px-0.5 py-2 text-center text-[10px] font-medium leading-tight sm:text-[11px] text-slate-500 aria-[current=page]:text-marca-600"
+    <>
+      {aberto && (
+        <div className="fixed inset-0 z-30 md:hidden" role="dialog" aria-modal="true" aria-label="Mais opções">
+          <button aria-label="Fechar" className="absolute inset-0 bg-black/40" onClick={() => setAberto(false)} />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] shadow-xl animate-[entrar_.18s_ease-out]">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{nome}</p>
+                <p className="truncate text-xs text-slate-500">{papelNome} · {oficina}</p>
+              </div>
+              <form action={sair}>
+                <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
+              </form>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {mais.map((i) => (
+                <Link
+                  key={i.href}
+                  href={i.href}
+                  aria-current={ativo(caminho, i) ? "page" : undefined}
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 px-2 py-3 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:border-marca-600 aria-[current=page]:text-marca-700"
+                >
+                  <Icone d={i.icone} className="h-6 w-6" />
+                  {i.rotulo}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <nav
+        style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {antes.map((i) => (
+          <Link key={i.href} href={i.href} aria-current={ativo(caminho, i) ? "page" : undefined} className={itemBarra}>
+            <Icone d={i.icone} />
+            {i.rotulo}
+          </Link>
+        ))}
+        {novo && (
+          <Link href="/atendimentos/novo" aria-label="Novo atendimento" className="flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold text-marca-600">
+            <span className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-marca-600 text-white shadow-lg ring-4 ring-slate-50">
+              <Icone d={I.novo} className="h-6 w-6" />
+            </span>
+            Novo
+          </Link>
+        )}
+        {depois.map((i) => (
+          <Link key={i.href} href={i.href} aria-current={ativo(caminho, i) ? "page" : undefined} className={itemBarra}>
+            <Icone d={i.icone} />
+            {i.rotulo}
+          </Link>
+        ))}
+        <button
+          type="button"
+          aria-expanded={aberto}
+          aria-current={maisAtivo ? "page" : undefined}
+          onClick={() => setAberto((a) => !a)}
+          className={itemBarra}
         >
-          <Icone d={i.icone} />
-          {i.rotulo}
-        </Link>
-      ))}
-    </nav>
+          <Icone d={I.mais} />
+          Mais
+        </button>
+      </nav>
+    </>
   );
 }

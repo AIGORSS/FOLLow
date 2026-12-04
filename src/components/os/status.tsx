@@ -5,6 +5,7 @@ import { destinosStatus } from "@/lib/os";
 import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { Botao } from "@/components/ui";
 import { mudarStatus } from "@/app/(app)/atendimentos/os-actions";
+import { avisar } from "@/components/toast";
 
 /** Seletor de status com comentário opcional (vai para a linha do tempo). */
 export function MudarStatus({
@@ -25,7 +26,7 @@ export function MudarStatus({
     iniciar(async () => {
       const r = await mudarStatus(atendimentoId, novo, comentario);
       if (r.erro) setErro(r.erro);
-      else { setDestino(""); setComentario(""); }
+      else { setDestino(""); setComentario(""); avisar(`Movido para ${NOMES_STATUS[novo]}.`); }
       router.refresh();
     });
   }

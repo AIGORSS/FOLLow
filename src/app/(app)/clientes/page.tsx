@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ContatoRapido } from "@/components/contato";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import type { Cliente } from "@/lib/tipos";
@@ -50,8 +51,8 @@ export default async function PaginaClientes({ searchParams }: { searchParams: P
       ) : (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {clientes.map((c) => (
-            <li key={c.id}>
-              <Link href={`/clientes/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+            <li key={c.id} className="flex items-center gap-2 pr-3 hover:bg-slate-50">
+              <Link href={`/clientes/${c.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 pl-4">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{c.nome}</p>
                   <p className="truncate text-sm text-slate-500">
@@ -63,6 +64,7 @@ export default async function PaginaClientes({ searchParams }: { searchParams: P
                   <Etiqueta cor="laranja">{c.veiculos[0]?.count ?? 0} veíc.</Etiqueta>
                 </div>
               </Link>
+              <ContatoRapido telefone={c.telefone} nome={c.nome} />
             </li>
           ))}
         </ul>

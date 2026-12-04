@@ -7,6 +7,7 @@ import {
 } from "@/lib/os";
 import { useFormLimpo } from "./form-limpo";
 import { Alerta, Botao, Campo, Selecao } from "@/components/ui";
+import { avisar } from "@/components/toast";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { acaoTarefa, adicionarTarefa, atribuirTarefa, excluirTarefa } from "@/app/(app)/atendimentos/os-actions";
 
@@ -31,7 +32,7 @@ function useAgora(ativo: boolean) {
 }
 
 export function ListaTarefas({
-  tarefas, abertos, usuarioId, editor, encerrado, pessoas, mostrarProgresso = true,
+  tarefas, abertos, usuarioId, editor, encerrado, pessoas, mostrarProgresso = true, grande = false,
 }: {
   tarefas: Tarefa[];
   abertos: Apontamento[];
@@ -40,7 +41,10 @@ export function ListaTarefas({
   encerrado: boolean;
   pessoas: Pessoa[];
   mostrarProgresso?: boolean;
+  /** Botões grandes (uso na oficina, com luva ou mão suja). */
+  grande?: boolean;
 }) {
+  const tam = grande ? "min-h-14 flex-1 text-base sm:flex-none" : "";
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [ocupada, setOcupada] = useState<string | null>(null);
@@ -49,12 +53,13 @@ export function ListaTarefas({
   const nome = (id: string | null) => pessoas.find((p) => p.id === id)?.nome ?? null;
   const progresso = progressoTarefas(tarefas);
 
-  function executar(id: string, fn: () => Promise<{ erro?: string }>) {
+  function executar(id: string, fn: () => Promise<{ erro?: string }>, ok?: string) {
     setErro(null);
     setOcupada(id);
     iniciar(async () => {
       const r = await fn();
       if (r.erro) setErro(r.erro);
+      else if (ok) avisar(ok);
       router.refresh();
       setOcupada(null);
     });
@@ -88,7 +93,7 @@ export function ListaTarefas({
           return (
             <li key={t.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className={`font-medium ${concluida ? "text-slate-500 line-through" : ""}`}>
+                <p className={`font-medium ${grande ? "text-base" : ""} ${concluida ? "text-slate-500 line-through" : ""}`}>
                   {t.tipo === "peca" && <span className="mr-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-violet-800 no-underline">Peça</span>}
                   {t.descricao}
                   {t.tipo === "peca" && Number(t.quantidade) !== 1 && <span className="text-slate-500"> × {Number(t.quantidade).toLocaleString("pt-BR")}</span>}
@@ -106,14 +111,14 @@ export function ListaTarefas({
                   {!editor && nome(t.mecanico_id) && <span>· {nome(t.mecanico_id)}</span>}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={`flex flex-wrap items-center gap-2 ${grande ? "w-full sm:w-auto" : ""}`}>
                 {editor && !encerrado && t.tipo === "servico" && (
                   <select
                     aria-label={`Responsável por ${t.descricao}`}
                     className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm"
                     value={t.mecanico_id ?? ""}
                     disabled={ocupado}
-                    onChange={(e) => executar(t.id, () => atribuirTarefa(t.id, e.target.value || null))}
+                    onChange={(e) => executar(t.id, () => atribuirTarefa(t.id, e.target.value || null), "Responsável atualizado.")}
                   >
                     <option value="">Sem responsável</option>
                     {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
@@ -121,20 +126,20 @@ export function ListaTarefas({
                 )}
                 {!encerrado && t.tipo === "servico" && !concluida && (
                   meu ? (
-                    <Botao variante="secundario" disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "pausar"))}>Pausar</Botao>
+                    <Botao variante="secundario" className={tam} disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "pausar"), "Tarefa pausada.")}>Pausar</Botao>
                   ) : (
-                    <Botao disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "iniciar"))}>
+                    <Botao className={tam} disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "iniciar"), "Cronômetro iniciado.")}>
                       {t.status === "pendente" ? "Iniciar" : "Continuar"}
                     </Botao>
                   )
                 )}
                 {!encerrado && !concluida && (
-                  <Botao variante="secundario" disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "concluir"))}>
+                  <Botao variante="secundario" className={tam} disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "concluir"), t.tipo === "peca" ? "Peça recebida." : "Tarefa concluída.")}>
                     {t.tipo === "peca" ? "Peça recebida" : "Concluir"}
                   </Botao>
                 )}
                 {!encerrado && concluida && (
-                  <Botao variante="fantasma" disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "reabrir"))}>
+                  <Botao variante="fantasma" className={tam} disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "reabrir"), "Tarefa reaberta.")}>
                     {t.tipo === "peca" ? "Desfazer" : "Reabrir"}
                   </Botao>
                 )}
@@ -144,7 +149,7 @@ export function ListaTarefas({
                     className="text-red-700"
                     disabled={ocupado}
                     aria-label={`Excluir ${t.descricao}`}
-                    onClick={() => { if (confirm("Excluir esta tarefa?")) executar(t.id, () => excluirTarefa(t.id)); }}
+                    onClick={() => { if (confirm("Excluir esta tarefa?")) executar(t.id, () => excluirTarefa(t.id), "Tarefa excluída."); }}
                   >
                     Excluir
                   </Botao>

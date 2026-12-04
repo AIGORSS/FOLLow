@@ -20,7 +20,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 const BOTOES_SITUACAO: { valor: Exclude<SituacaoItem, null>; rotulo: string; ativo: string }[] = [
   { valor: "ok", rotulo: "OK", ativo: "bg-green-600 text-white border-green-600" },
   { valor: "avaria", rotulo: "Avaria", ativo: "bg-marca-600 text-white border-marca-600" },
-  { valor: "ausente", rotulo: "Ausente", ativo: "bg-slate-600 text-white border-slate-600" },
+  { valor: "ausente", rotulo: "Ausente", ativo: "bg-[#475569] text-white border-[#475569]" },
 ];
 
 function Secao({ id, titulo, children, extra }: { id?: string; titulo: string; children: React.ReactNode; extra?: React.ReactNode }) {

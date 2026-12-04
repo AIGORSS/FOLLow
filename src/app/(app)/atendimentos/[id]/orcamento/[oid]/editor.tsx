@@ -413,7 +413,7 @@ export function EditorOrcamento({
                       item.prioridade === p.valor
                         ? p.valor === "urgente" ? "border-red-600 bg-red-600 text-white"
                           : p.valor === "recomendado" ? "border-amber-500 bg-amber-500 text-white"
-                          : "border-slate-600 bg-slate-600 text-white"
+                          : "border-[#475569] bg-[#475569] text-white"
                         : "border-slate-300 bg-white text-slate-600",
                     )}
                   >

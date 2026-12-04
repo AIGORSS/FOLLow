@@ -9,6 +9,7 @@ import { Cabecalho, Cartao, Etiqueta, Placa, Vazio } from "@/components/ui";
 import { ListaTarefas } from "@/components/os/tarefas";
 import { MudarStatus } from "@/components/os/status";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
+import { AcoesMecanico, CronometroAtivo } from "@/components/os/acoes-mecanico";
 
 export const metadata: Metadata = { title: "Minhas OS" };
 
@@ -81,7 +82,15 @@ export default async function MinhasOS() {
           encerrado={false}
           pessoas={pessoasTarefa}
           mostrarProgresso={visiveis.length > 1}
+          grande
         />
+        {apenasMinhas && (
+          <AcoesMecanico
+            atendimentoId={l.id}
+            oficinaId={perfil.oficina_id}
+            legenda={tarefaRodando?.atendimento_id === l.id ? tarefaRodando.descricao : undefined}
+          />
+        )}
         <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <MudarStatus atendimentoId={l.id} status={l.status} editor={podeEditarCadastros(perfil.papel)} />
           <Link href={`/atendimentos/${l.id}`} className="text-sm font-semibold text-marca-700 hover:underline">
@@ -94,13 +103,15 @@ export default async function MinhasOS() {
 
   return (
     <>
-      <Cabecalho titulo="Minhas OS" descricao="Os carros e tarefas sob sua responsabilidade" />
+      <Cabecalho titulo={`Olá, ${perfil.nome.split(" ")[0]}`} descricao="Os carros e tarefas sob sua responsabilidade" />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} />
 
-      {tarefaRodando && carroRodando && (
-        <div className="mb-4 rounded-xl border border-marca-500 bg-marca-50 px-4 py-3 text-sm" role="status">
-          Cronômetro rodando: <strong>{tarefaRodando.descricao}</strong> · {carroRodando.veiculos ? formatarPlaca(carroRodando.veiculos.placa) : ""}
-        </div>
+      {rodando && tarefaRodando && carroRodando && (
+        <CronometroAtivo
+          tarefa={tarefaRodando}
+          aberto={rodando}
+          placa={carroRodando.veiculos ? formatarPlaca(carroRodando.veiculos.placa) : `Nº ${carroRodando.numero}`}
+        />
       )}
 
       {minhas.length === 0 ? (

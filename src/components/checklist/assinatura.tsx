@@ -42,7 +42,7 @@ export function CampoAssinatura({ ref }: { ref: Ref<AssinaturaHandle> }) {
 
   return (
     <div>
-      <div className="relative rounded-lg border-2 border-dashed border-slate-300 bg-white">
+      <div className="relative rounded-lg border-2 border-dashed border-slate-300 bg-[#fff]">
         <canvas
           ref={canvas}
           aria-label="Área para assinatura do cliente"

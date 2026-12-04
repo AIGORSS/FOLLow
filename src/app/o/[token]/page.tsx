@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import { moeda, type Prioridade, type StatusOrcamento, type TipoItem } from "@/lib/orcamento";
 import { formatarDocumento, formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Alerta, Placa } from "@/components/ui";
@@ -47,18 +48,17 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
   const respondido = ["aprovado", "aprovado_parcial", "recusado"].includes(o.status);
   const totais = { servicos: o.total_servicos, pecas: o.total_pecas, total: o.total, aprovado: o.total_aprovado };
   const contato = [formatarTelefone(d.oficina.telefone), d.oficina.email].filter(Boolean).join(" · ");
+  const identidade = await carregarIdentidade(supabase, token);
+  const aberto = o.status === "enviado" && !o.vencido;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 print:max-w-none print:p-0 print:text-[12px]">
-      <header className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xl font-bold">{d.oficina.nome}</p>
-          <p className="text-sm text-slate-600">
-            {[d.oficina.cnpj && `CNPJ ${formatarDocumento(d.oficina.cnpj)}`, contato, d.oficina.endereco].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <BotaoImprimir />
-      </header>
+    <main style={estiloMarca(identidade?.cor)} className={`mx-auto max-w-3xl px-4 py-6 print:max-w-none print:p-0 print:text-[12px] ${aberto ? "pb-28" : "pb-24"}`}>
+      <CabecalhoPublico
+        identidade={identidade}
+        nomeReserva={d.oficina.nome}
+        detalhe={[d.oficina.cnpj && `CNPJ ${formatarDocumento(d.oficina.cnpj)}`, contato, d.oficina.endereco].filter(Boolean).join(" · ")}
+        acoes={<BotaoImprimir />}
+      />
 
       <h1 className="text-2xl font-bold tracking-tight">
         {o.complementar ? "Orçamento complementar" : "Orçamento"} · atendimento nº {d.atendimento.numero}
@@ -98,13 +98,18 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
         </section>
       )}
 
-      {o.status === "enviado" && !o.vencido ? (
+      {aberto ? (
         <Aprovacao token={token} dados={d} />
       ) : (
         <VisualizacaoOrcamento itens={d.itens} desconto={o.desconto} totais={totais} observacoes={o.observacoes} mostrarResposta={respondido} />
       )}
 
       <footer className="mt-8 text-center text-xs text-slate-500">Gerado pelo FOLLow · gerenciamento de oficina</footer>
+      <FalarComOficina
+        telefone={identidade?.telefone ?? d.oficina.telefone}
+        acima={aberto}
+        mensagem={`Olá! Tenho uma dúvida sobre o orçamento do veículo ${formatarPlaca(v.placa)} (atendimento nº ${d.atendimento.numero}): `}
+      />
     </main>
   );
 }

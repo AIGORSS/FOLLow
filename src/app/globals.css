@@ -13,3 +13,78 @@ body {
   background: var(--color-slate-50);
   color: var(--color-slate-900);
 }
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulsar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/*
+ * Modo escuro: segue a configuração do aparelho. Em vez de marcar cada tela com "dark:",
+ * a escala de cinzas (slate) é invertida e os fundos claros/textos coloridos ganham versões escuras.
+ * A barra lateral e os botões coloridos usam cores fixas e não mudam.
+ */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-slate-50: #0b1120;
+    --color-slate-100: #1c2536;
+    --color-slate-200: #263247;
+    --color-slate-300: #3a4860;
+    --color-slate-400: #6b7a92;
+    --color-slate-500: #94a3b8;
+    --color-slate-600: #a9b5c7;
+    --color-slate-700: #c8d1de;
+    --color-slate-800: #e2e8f0;
+    --color-slate-900: #f1f5f9;
+  }
+}
+
+@layer utilities {
+  @media screen and (prefers-color-scheme: dark) {
+    .bg-white { background-color: #111a2b; }
+    .bg-white\/95 { background-color: rgb(17 26 43 / 0.95); }
+    .border-white { border-color: #111a2b; }
+
+    .bg-red-50 { background-color: rgb(127 29 29 / 0.28); }
+    .bg-red-100 { background-color: rgb(127 29 29 / 0.45); }
+    .border-red-200, .border-red-300 { border-color: rgb(248 113 113 / 0.45); }
+    .text-red-700, .text-red-800 { color: #fca5a5; }
+
+    .bg-green-50 { background-color: rgb(20 83 45 / 0.3); }
+    .bg-green-100 { background-color: rgb(20 83 45 / 0.5); }
+    .border-green-200 { border-color: rgb(74 222 128 / 0.4); }
+    .text-green-700, .text-green-800 { color: #86efac; }
+    .text-green-600 { color: #4ade80; }
+
+    .bg-sky-50 { background-color: rgb(12 74 110 / 0.3); }
+    .bg-sky-100 { background-color: rgb(12 74 110 / 0.5); }
+    .border-sky-200 { border-color: rgb(56 189 248 / 0.4); }
+    .text-sky-800, .text-sky-900 { color: #bae6fd; }
+
+    .bg-amber-50 { background-color: rgb(120 53 15 / 0.3); }
+    .bg-amber-100 { background-color: rgb(120 53 15 / 0.5); }
+    .border-amber-200 { border-color: rgb(251 191 36 / 0.4); }
+    .text-amber-800 { color: #fcd34d; }
+
+    .bg-violet-100 { background-color: rgb(76 29 149 / 0.5); }
+    .text-violet-800 { color: #ddd6fe; }
+
+    .bg-marca-50 { background-color: rgb(154 52 18 / 0.25); }
+    .bg-marca-100 { background-color: rgb(154 52 18 / 0.45); }
+    .text-marca-700, .text-marca-600 { color: #fdba74; }
+    .hover\:bg-green-50:hover { background-color: rgb(20 83 45 / 0.3); }
+    .hover\:bg-green-100:hover { background-color: rgb(20 83 45 / 0.5); }
+    .hover\:bg-red-50:hover { background-color: rgb(127 29 29 / 0.28); }
+    .hover\:bg-marca-50:hover, .aria-\[current\=page\]\:bg-marca-50[aria-current="page"] { background-color: rgb(154 52 18 / 0.25); }
+    .hover\:text-marca-700:hover, .aria-\[current\=page\]\:text-marca-700[aria-current="page"], .aria-\[current\=page\]\:text-marca-600[aria-current="page"] { color: #fdba74; }
+    .aria-selected\:text-marca-700[aria-selected="true"], .aria-checked\:text-marca-700[aria-checked="true"] { color: #fdba74; }
+    .aria-checked\:bg-marca-50[aria-checked="true"] { background-color: rgb(154 52 18 / 0.25); }
+    .bg-white\/15 { background-color: rgb(255 255 255 / 0.15); }
+  }
+}
