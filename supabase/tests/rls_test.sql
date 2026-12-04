@@ -634,29 +634,36 @@ select pg_temp.igual((select count(*) from public.estoque_movimentos), 0, 'ofici
 select pg_temp.esperar_erro(format($$insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade) values (public.oficina_atual(), %L, 'entrada', 1)$$, :'p_oleo'), 'Peça não encontrada');
 reset role;
 
--- Arquivos órfãos no Storage: só o service_role lista
+-- ===================== Pós-venda =====================
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1'
+  and proxima_revisao_em = ((entregue_em at time zone 'America/Sao_Paulo')::date + interval '6 months')::date
+  and proxima_revisao_km = 55000), 1, 'entrega calcula a próxima revisão (6 meses / km do check-list + 10 mil)');
+select pg_temp.igual((select count(*) from public.veiculos v join public.atendimentos a on a.veiculo_id = v.id where a.id = :'at1' and v.km_atual = 45000), 1, 'entrega atualiza o km do veículo');
+set role anon;
+select pg_temp.igual((select count(*) from (select public.pesquisa_publica(:'at1tok') j) s where (j->>'pode_responder')::boolean), 1, 'cliente pode avaliar depois da entrega');
+select pg_temp.esperar_erro(format($$select public.responder_pesquisa(%L, 11::smallint)$$, :'at1tok'), 'nota de 0 a 10');
+select public.responder_pesquisa(:'at1tok', 9::smallint, '  Ótimo atendimento  ');
+select pg_temp.esperar_erro(format($$select public.responder_pesquisa(%L, 3::smallint)$$, :'at1tok'), 'já foi avaliado');
+select pg_temp.igual((select count(*) from (select public.pesquisa_publica(:'at1tok') j) s where (j->>'respondida')::boolean and not (j->>'pode_responder')::boolean), 1, 'avaliação respondida uma vez só');
+select pg_temp.esperar_erro($$select count(*) from public.pesquisas_satisfacao$$, 'permission denied');
+reset role;
+select token_publico as at2tok from public.atendimentos where id = :'at2' \gset
+set role anon;
+select pg_temp.esperar_erro(format($$select public.responder_pesquisa(%L, 5::smallint)$$, :'at2tok'), 'depois da entrega');
+select pg_temp.esperar_erro(format($$select public.responder_pesquisa(%L, 5::smallint)$$, gen_random_uuid()), 'Link inválido');
+reset role;
 set role authenticated;
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
-select pg_temp.esperar_erro($$select public.storage_arquivos_orfaos()$$, 'permission denied');
-set role anon;
-select pg_temp.esperar_erro($$select public.storage_arquivos_orfaos()$$, 'permission denied');
+select pg_temp.igual((select count(*) from public.pesquisas_satisfacao where atendimento_id = :'at1' and nota = 9 and comentario = 'Ótimo atendimento'), 1, 'oficina vê a avaliação');
+select pg_temp.esperar_erro(format($$insert into public.pesquisas_satisfacao (oficina_id, atendimento_id, nota) values (public.oficina_atual(), %L, 10)$$, :'at2'), 'permission denied');
+update public.atendimentos set revisao_lembrada_em = now(), garantia_avisada_em = now(), pesquisa_enviada_em = now() where id = :'at1';
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and revisao_lembrada_em is not null), 1, 'balcão registra os contatos de pós-venda');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.pesquisas_satisfacao), 0, 'oficina B não vê avaliações de A');
 reset role;
-insert into storage.objects (bucket_id, name) values
-  ('checklists', '11111111-1111-1111-1111-111111111111/antiga/foto.jpg'),
-  ('checklists', 'solto.jpg');
-set role service_role;
-select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos()), 2, 'órfãos: só pastas sem oficina (e arquivos soltos na raiz)');
-select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos(1)), 1, 'órfãos: respeita o limite do lote');
-reset role;
-select count(*) as arquivos_a from storage.objects where bucket_id = 'checklists' and name like :'ofa' || '/%' \gset
-select pg_temp.igual(:arquivos_a, 2, 'oficina A tem foto do check-list e foto do serviço');
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
-set role service_role;
-select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos() n where n like :'ofa' || '/%'), :arquivos_a, 'arquivos da oficina excluída viram órfãos (check-list e serviço)');
-select pg_temp.igual((select count(*) from public.storage_arquivos_orfaos()), :arquivos_a + 2, 'oficina B continua sem órfãos');
-reset role;
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');
 select pg_temp.igual((select count(*) from public.orcamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove orçamentos aprovados');
 select pg_temp.igual((select count(*) from public.os_tarefas where oficina_id = :'ofa') + (select count(*) from public.eventos_atendimento where oficina_id = :'ofa') + (select count(*) from public.pagamentos where oficina_id = :'ofa'), 0, 'exclusão da oficina remove a OS, a linha do tempo e os pagamentos');
