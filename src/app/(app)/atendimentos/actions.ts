@@ -147,6 +147,15 @@ export async function criarAtendimento(_: EstadoForm, formData: FormData): Promi
   });
   if (erroChecklist) return { erro: mensagemErroBanco(erroChecklist), valores };
 
+  // Chegada de um carro agendado: liga o agendamento ao atendimento.
+  if (valores.agendamento_id && z.uuid().safeParse(valores.agendamento_id).success) {
+    await supabase
+      .from("agendamentos")
+      .update({ status: "chegou", atendimento_id: atendimento.id, cliente_id: veiculo.cliente_id, veiculo_id: veiculo.id })
+      .eq("id", valores.agendamento_id);
+    revalidatePath("/agenda");
+  }
+
   revalidatePath("/atendimentos");
   redirect(`/atendimentos/${atendimento.id}/checklist`);
 }

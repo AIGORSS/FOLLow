@@ -172,6 +172,14 @@ faturamento (pelos recebimentos), ticket médio e tempo médio na oficina dos ve
 aprovação de orçamentos (quantidade e valor), entregas no prazo, margem em peças, recebimentos por dia,
 serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os dias seguem o horário de Brasília.
 
+## Agenda
+
+- **Agenda** (`/agenda`): a semana em faixa de dias com a quantidade de carros por dia, e a lista do dia escolhido. Mecânicos veem a agenda; balcão e administração marcam e alteram.
+- **Novo agendamento:** a placa puxa cliente e veículo já cadastrados. Para cliente novo, bastam nome, telefone e descrição do carro; o cadastro completo é feito quando o carro chega.
+- **Confirmação e lembrete pelo WhatsApp:** cada horário tem um link (`/ag/…`) em que o cliente confirma ou desmarca. "Pedir confirmação" envia esse link; na véspera, o botão vira "Lembrar no WhatsApp". O Painel mostra quantos clientes falta lembrar.
+- **Chegou → abrir atendimento:** abre o novo atendimento já com placa, cliente e serviço preenchidos e liga o agendamento ao atendimento.
+- O cartão é destacado quando dois carros do mesmo mecânico ficam com horários sobrepostos. Também dá para marcar falta, cancelar ou remarcar.
+
 ## Interface
 
 - **Celular primeiro:** menu inferior por perfil. O balcão vê Painel, Pátio, **+ Novo**, Atendimentos e Mais; o mecânico vê Minhas OS, Pátio e Buscar. Em "Mais" ficam o usuário, a oficina, os demais atalhos e o botão Sair.
