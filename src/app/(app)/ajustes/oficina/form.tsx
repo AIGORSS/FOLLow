@@ -73,6 +73,13 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
         <Campo rotulo="Garantia dos serviços (dias)" name="garantia_dias" inputMode="numeric" required
           defaultValue={v.garantia_dias} erro={e.garantia_dias} dica="Contada a partir da entrega. Use 0 para não registrar garantia." />
       </div>
+      <h2 className="mt-2 font-semibold">Pós-venda</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo rotulo="Revisão a cada (meses)" name="revisao_meses" inputMode="numeric" required
+          defaultValue={v.revisao_meses} erro={e.revisao_meses} dica="A próxima revisão é marcada na entrega. Use 0 para não lembrar por data." />
+        <Campo rotulo="Revisão a cada (km)" name="revisao_km" inputMode="numeric" required
+          defaultValue={v.revisao_km} erro={e.revisao_km} dica="Somado ao km do check-list de entrada. Use 0 para não lembrar por km." />
+      </div>
       <h2 className="mt-2 font-semibold">Avisos ao cliente</h2>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm text-slate-600">

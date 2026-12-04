@@ -9,6 +9,7 @@ import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
 import { Recarregar } from "./recarregar";
+import { Avaliacao } from "./avaliacao";
 
 export const metadata: Metadata = {
   title: "Acompanhe seu veículo",
@@ -49,6 +50,10 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
   if (!data) notFound();
   const d = data as Publico;
   const a = d.atendimento;
+  const { data: pesquisa } = a.status === "entregue"
+    ? await supabase.rpc("pesquisa_publica", { p_token: token })
+    : { data: null };
+  const p = pesquisa as { pode_responder: boolean; respondida: boolean; nota: number | null } | null;
 
   const caminhos = d.eventos.map((e) => e.foto_path).filter((p): p is string => Boolean(p));
   const { data: assinadas } = caminhos.length
@@ -72,7 +77,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
 
   return (
     <main style={estiloMarca(identidade?.cor)} className="mx-auto max-w-2xl px-4 py-6 pb-24">
-      <Recarregar segundos={60} />
+      {!["entregue", "cancelado"].includes(a.status) && <Recarregar segundos={60} />}
       <CabecalhoPublico
         identidade={identidade}
         nomeReserva={d.oficina.nome}
@@ -137,6 +142,15 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
         )}
       </section>
 
+      {p && (p.pode_responder || p.respondida) && (
+        <section id="avaliacao" className="mb-6 scroll-mt-4 rounded-xl border-2 border-marca-600 bg-white p-5 shadow-sm">
+          <h2 className="mb-3 text-lg font-semibold">Como foi o atendimento?</h2>
+          {p.respondida
+            ? <p className="text-base text-slate-700">Você deu nota <strong>{p.nota}</strong>. Obrigado pela avaliação!</p>
+            : <Avaliacao token={token} oficina={identidade?.nome ?? d.oficina.nome} />}
+        </section>
+      )}
+
       {servicos.length > 0 && (
         <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="mb-2 font-semibold">Serviços aprovados · {concluidos} de {servicos.length} concluídos</h2>
@@ -182,7 +196,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           </Link>
         )}
       </div>
-      <p className="mt-8 text-center text-xs text-slate-400">Esta página atualiza sozinha · FOLLow</p>
+      <p className="mt-8 text-center text-xs text-slate-400">{["entregue", "cancelado"].includes(a.status) ? "FOLLow" : "Esta página atualiza sozinha · FOLLow"}</p>
       <FalarComOficina
         telefone={identidade?.telefone ?? d.oficina.telefone}
         mensagem={`Olá! Sobre o meu veículo ${formatarPlaca(d.veiculo.placa)} (atendimento nº ${a.numero}): `}

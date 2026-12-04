@@ -187,6 +187,15 @@ serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os di
 - **Pedido ao fornecedor** (`/estoque/pedido`): lista o que está abaixo do mínimo com a quantidade sugerida (até o dobro do mínimo), e monta a mensagem para o WhatsApp do fornecedor.
 - O Painel avisa quantas peças estão abaixo do mínimo.
 
+## Pós-venda
+
+- **Pós-venda** (`/pos-venda`): a lista de quem chamar no WhatsApp, com a mensagem pronta. Cada contato sai da lista quando é enviado ou dispensado.
+  - **Pedir avaliação:** carros entregues nos últimos 30 dias. O cliente dá uma nota de 0 a 10 (e um comentário) no próprio link de acompanhamento (`/a/…#avaliacao`), uma vez só e até 60 dias depois da entrega.
+  - **Lembrar revisão:** a próxima revisão é calculada na entrega, por data (meses) e por km (km do check-list + intervalo), conforme Ajustes → Oficina. O lembrete aparece 15 dias antes, e some se o carro voltar à oficina.
+  - **Garantia vencendo:** garantias que acabam nos próximos 7 dias, para perguntar se está tudo certo.
+- **Avaliações:** NPS, nota média e comentários dos últimos 90 dias.
+- O Painel resume quantos contatos de pós-venda há para fazer.
+
 ## Interface
 
 - **Celular primeiro:** menu inferior por perfil. O balcão vê Painel, Pátio, **+ Novo**, Atendimentos e Mais; o mecânico vê Minhas OS, Pátio e Buscar. Em "Mais" ficam o usuário, a oficina, os demais atalhos e o botão Sair.

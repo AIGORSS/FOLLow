@@ -12,6 +12,7 @@ import { origemAtual } from "@/lib/origem";
 import { diaCurto, hojeBrasilia, intervalo, serieDiaria } from "@/lib/relatorios";
 import { diaDe, horaDe, limitesDoDia, precisaLembrete, somarDias, type StatusAgendamento } from "@/lib/agenda";
 import { abaixoDoMinimo } from "@/lib/estoque";
+import { carregarPosVenda } from "@/lib/pos-venda-dados";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
 import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { AvisoPendente } from "@/components/os/avisos";
@@ -131,6 +132,15 @@ export default async function Painel() {
   const agendaHoje = agendaLinhas.filter((a) => diaDe(a.inicio) === hojeDia && a.status !== "cancelado");
   const lembretesAmanha = agendaLinhas.filter((a) => precisaLembrete(a, new Date(agora))).length;
 
+  const posVenda = editor
+    ? await carregarPosVenda(supabase, { hoje: hojeDia, oficina: oficina?.data?.nome ?? "oficina", origem: origem ?? "" })
+    : [];
+  const contarPv = (t: string) => posVenda.filter((c) => c.tipo === t).length;
+  const resumoPv = [
+    [contarPv("pesquisa"), "avaliação a pedir", "avaliações a pedir"],
+    [contarPv("revisao"), "revisão a lembrar", "revisões a lembrar"],
+    [contarPv("garantia"), "garantia vencendo", "garantias vencendo"],
+  ].filter(([n]) => Number(n) > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
   const pecasRepor = ((estoque?.data ?? []) as { estoque_atual: number; estoque_minimo: number }[]).filter(abaixoDoMinimo).length;
 
   const atrasados = conta((c) => c.atrasado);
@@ -169,6 +179,12 @@ export default async function Painel() {
 
       {editor && (
         <>
+          {resumoPv.length > 0 && (
+            <Link href="/pos-venda" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-900 hover:bg-green-100">
+              <span>💬 Pós-venda: {resumoPv.join(" · ")}</span>
+              <span aria-hidden>Abrir →</span>
+            </Link>
+          )}
           {pecasRepor > 0 && (
             <Link href="/estoque?f=baixo" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 hover:bg-red-100">
               <span>📦 {pecasRepor} {pecasRepor === 1 ? "peça abaixo do estoque mínimo" : "peças abaixo do estoque mínimo"}</span>

@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { hojeBrasilia } from "@/lib/relatorios";
+import { origemAtual } from "@/lib/origem";
+import { calcularNps, detalheContato } from "@/lib/pos-venda";
+import { carregarPosVenda, type ContatoPosVenda, type TipoContato } from "@/lib/pos-venda-dados";
+import { formatarPlaca } from "@/lib/validacao";
+import { Cabecalho, Cartao } from "@/components/ui";
+import { AtualizarTempoReal } from "@/components/os/tempo-real";
+import { CartaoContato } from "./cartao";
+
+export const metadata: Metadata = { title: "Pós-venda" };
+
+const SECOES: { tipo: TipoContato; titulo: string; vazio: string; dica: string }[] = [
+  { tipo: "pesquisa", titulo: "Pedir avaliação", vazio: "Nenhuma entrega recente sem avaliação.", dica: "Carros entregues nos últimos 30 dias. O cliente dá a nota no próprio link de acompanhamento." },
+  { tipo: "revisao", titulo: "Lembrar revisão", vazio: "Nenhuma revisão chegando.", dica: "Revisões previstas para os próximos 15 dias (ou atrasadas), de carros que não voltaram desde então." },
+  { tipo: "garantia", titulo: "Garantia vencendo", vazio: "Nenhuma garantia vence nesta semana.", dica: "Pergunte se está tudo certo antes de a garantia acabar." },
+];
+
+type Avaliacao = {
+  nota: number; comentario: string | null; created_at: string; atendimento_id: string;
+  atendimentos: { numero: number; clientes: { nome: string } | null; veiculos: { placa: string } | null } | null;
+};
+
+const corNota = (n: number) => (n >= 9 ? "bg-green-100 text-green-800" : n >= 7 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800");
+
+export default async function PosVenda() {
+  const { supabase, perfil } = await exigirPerfil();
+  if (!podeEditarCadastros(perfil.papel)) redirect("/");
+  const hoje = hojeBrasilia();
+  const desde = new Date(Date.parse(`${hoje}T03:00:00Z`) - 90 * 86400000).toISOString();
+  const [{ data: oficina }, origem, { data: avaliacoes }] = await Promise.all([
+    supabase.from("oficinas").select("nome").maybeSingle(),
+    origemAtual(),
+    supabase
+      .from("pesquisas_satisfacao")
+      .select("nota, comentario, created_at, atendimento_id, atendimentos(numero, clientes(nome), veiculos(placa))")
+      .gte("created_at", desde)
+      .order("created_at", { ascending: false })
+      .limit(500),
+  ]);
+  const contatos = await carregarPosVenda(supabase, { hoje, oficina: oficina?.nome ?? "oficina", origem });
+  const lista = (avaliacoes ?? []) as unknown as Avaliacao[];
+  const resumo = calcularNps(lista.map((a) => a.nota));
+  const porTipo = (t: TipoContato) => contatos.filter((c) => c.tipo === t).sort((a, b) => (t === "pesquisa" ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data)));
+
+  return (
+    <>
+      <Cabecalho titulo="Pós-venda" descricao="Quem chamar hoje no WhatsApp: avaliação depois da entrega, revisão chegando e garantia vencendo." />
+      <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["atendimentos", "pesquisas_satisfacao"]} />
+
+      <nav aria-label="Seções" className="mb-5 flex flex-wrap gap-2">
+        {SECOES.map((s) => (
+          <a key={s.tipo} href={`#${s.tipo}`} className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50">
+            {s.titulo} <span className="tabular-nums text-slate-500">({porTipo(s.tipo).length})</span>
+          </a>
+        ))}
+        <a href="#avaliacoes" className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50">Avaliações</a>
+      </nav>
+
+      {SECOES.map((s) => {
+        const itens = porTipo(s.tipo);
+        return (
+          <section key={s.tipo} id={s.tipo} className="mb-8 scroll-mt-20">
+            <h2 className="font-semibold">{s.titulo} <span className="text-slate-500">({itens.length})</span></h2>
+            <p className="mb-3 text-sm text-slate-500">{s.dica}</p>
+            {itens.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">{s.vazio}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {itens.map((c: ContatoPosVenda) => <CartaoContato key={`${c.tipo}-${c.atendimentoId}`} c={c} detalhe={detalheContato(c, hoje)} />)}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+
+      <section id="avaliacoes" className="scroll-mt-20">
+        <h2 className="mb-3 font-semibold">Avaliações dos últimos 90 dias</h2>
+        <div className="mb-4 grid grid-cols-3 gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">NPS</p>
+            <p className={`mt-1 text-3xl font-bold tabular-nums ${resumo.total === 0 ? "text-slate-400" : resumo.nps >= 50 ? "text-green-700" : resumo.nps >= 0 ? "text-amber-700" : "text-red-700"}`}>
+              {resumo.total ? resumo.nps : "—"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Nota média</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">{resumo.total ? resumo.media.toLocaleString("pt-BR") : "—"}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Respostas</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">{resumo.total}</p>
+          </div>
+        </div>
+        {resumo.total > 0 && (
+          <p className="mb-3 text-sm text-slate-600">
+            Notas 9–10: {resumo.promotores} · 7–8: {resumo.neutros} · 0–6: {resumo.detratores}.
+            O NPS é a % de notas 9–10 menos a % de notas 0–6 (vai de −100 a 100); acima de 50 é muito bom.
+          </p>
+        )}
+        <Cartao>
+          {lista.length === 0 ? (
+            <p className="text-sm text-slate-500">Nenhuma avaliação ainda. Peça a avaliação aos clientes acima.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {lista.slice(0, 30).map((a) => (
+                <li key={a.atendimento_id} className="flex items-start gap-3 py-3">
+                  <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${corNota(a.nota)}`}>{a.nota}</span>
+                  <div className="min-w-0 text-sm">
+                    <p>
+                      <span className="font-medium">{a.atendimentos?.clientes?.nome ?? "Cliente"}</span>
+                      {a.atendimentos?.veiculos && <span className="ml-1 font-mono text-xs text-slate-500">{formatarPlaca(a.atendimentos.veiculos.placa)}</span>}
+                      <span className="text-slate-500"> · {new Date(a.created_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} · </span>
+                      <Link href={`/atendimentos/${a.atendimento_id}`} className="text-marca-700 hover:underline">OS nº {a.atendimentos?.numero}</Link>
+                    </p>
+                    {a.comentario && <p className="mt-0.5 whitespace-pre-line text-slate-700">“{a.comentario}”</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Cartao>
+      </section>
+    </>
+  );
+}
