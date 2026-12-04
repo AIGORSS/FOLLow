@@ -126,6 +126,16 @@ supabase/
 - **Entrega**: só a partir de "Pronto para retirada" e sem check-list de saída em rascunho.
   Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina). Depois de entregue, o atendimento fica travado.
 
+## Painel
+
+- Os números do topo (no pátio, aguardando aprovação, em serviço, prontos, atrasados) abrem, ali mesmo,
+  a lista dos carros daquele grupo. "Pátio por etapa" faz o mesmo para cada etapa.
+- **Precisa de atenção** (administrador e atendente): carros atrasados, orçamentos enviados há mais de 1 dia
+  sem resposta, carros prontos há mais de 1 dia, peças a receber e carros em serviço sem mecânico. Cada item tem
+  atalhos: chamar o cliente no WhatsApp com a mensagem pronta, marcar a peça como recebida ou abrir o atendimento.
+- **Recebido nos últimos 7 dias**: total da semana e valor de cada dia ao tocar na coluna.
+- Tudo se atualiza sozinho (Supabase Realtime) quando alguém da equipe muda um carro, orçamento, aviso ou pagamento.
+
 ## Avisos ao cliente
 
 - Cada mudança de status marcada em **Ajustes → Oficina → Avisos ao cliente** gera um aviso
