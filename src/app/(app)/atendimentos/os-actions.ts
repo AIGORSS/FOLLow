@@ -44,6 +44,17 @@ export async function acaoTarefa(
   return {};
 }
 
+/** "Recebi" no painel: conclui a tarefa de peça e, se ela é do catálogo, dá entrada no estoque. */
+export async function receberPeca(tarefaId: string): Promise<Resultado> {
+  const r = await acaoTarefa(tarefaId, "concluir");
+  if (r.erro) return r;
+  const { supabase } = await exigirPerfil();
+  const { error } = await supabase.rpc("registrar_peca_recebida", { p_tarefa: tarefaId });
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath("/estoque");
+  return {};
+}
+
 export async function adicionarTarefa(atendimentoId: string, _: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const { supabase, perfil } = await exigirEditor();
   const valores = lerForm(formData);
