@@ -10,6 +10,7 @@ import { linkWhatsAppMensagem } from "@/lib/notificacoes";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
 import { origemAtual } from "@/lib/origem";
 import { diaCurto, hojeBrasilia, intervalo, serieDiaria } from "@/lib/relatorios";
+import { diaDe, horaDe, limitesDoDia, precisaLembrete, somarDias, type StatusAgendamento } from "@/lib/agenda";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
 import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { AvisoPendente } from "@/components/os/avisos";
@@ -65,7 +66,8 @@ export default async function Painel() {
   const semana = intervalo("7d", hojeBrasilia(new Date(agora)));
   const ids = carros.map((c) => c.id);
   const prontos = carros.filter((c) => c.status === "pronto").map((c) => c.id);
-  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem] = editor
+  const hojeDia = hojeBrasilia(new Date(agora));
+  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda] = editor
     ? await Promise.all([
         ids.length
           ? supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids)
@@ -82,6 +84,12 @@ export default async function Painel() {
         supabase.from("oficinas").select("nome").maybeSingle(),
         carregarAvisos(supabase, { limite: 10 }),
         origemAtual(),
+        supabase
+          .from("agendamentos")
+          .select("id, nome, placa, servico, inicio, status, telefone, lembrete_enviado_em, atendimento_id, veiculos(placa)")
+          .gte("inicio", limitesDoDia(hojeDia).de)
+          .lt("inicio", limitesDoDia(somarDias(hojeDia, 1)).ate)
+          .order("inicio"),
       ])
     : [];
 
@@ -113,6 +121,14 @@ export default async function Painel() {
   const serie = serieDiaria(semana.inicio, semana.fim, [...porDia].map(([dia, valor]) => ({ dia, valor })));
   const totalSemana = serie.reduce((s, d) => s + d.valor, 0);
 
+  type LinhaAgenda = {
+    id: string; nome: string; placa: string | null; servico: string; inicio: string; status: StatusAgendamento;
+    telefone: string | null; lembrete_enviado_em: string | null; atendimento_id: string | null; veiculos: { placa: string } | null;
+  };
+  const agendaLinhas = ((agenda?.data ?? []) as unknown as LinhaAgenda[]);
+  const agendaHoje = agendaLinhas.filter((a) => diaDe(a.inicio) === hojeDia && a.status !== "cancelado");
+  const lembretesAmanha = agendaLinhas.filter((a) => precisaLembrete(a, new Date(agora))).length;
+
   const atrasados = conta((c) => c.atrasado);
   const numeros = [
     { rotulo: "No pátio", valor: carros.length, filtro: { tipo: "todos" as const } },
@@ -137,7 +153,7 @@ export default async function Painel() {
       />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
-        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos"] : ["atendimentos", "os_tarefas"]}
+        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos"] : ["atendimentos", "os_tarefas"]}
       />
 
       <Cartao className="mb-6">
@@ -149,6 +165,47 @@ export default async function Painel() {
 
       {editor && (
         <>
+          <Cartao className="mb-6">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Agenda de hoje{agendaHoje.length > 0 && ` (${agendaHoje.length})`}</h2>
+              <Link href="/agenda" className="text-sm font-medium text-marca-700 hover:underline">Abrir agenda →</Link>
+            </div>
+            {lembretesAmanha > 0 && (
+              <Link href={`/agenda?dia=${somarDias(hojeDia, 1)}`} className="mb-3 flex items-center justify-between gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm font-medium text-green-900 hover:bg-green-100">
+                <span>📲 {lembretesAmanha} {lembretesAmanha === 1 ? "cliente para lembrar" : "clientes para lembrar"} do horário</span>
+                <span aria-hidden>→</span>
+              </Link>
+            )}
+            {agendaHoje.length === 0 ? (
+              <p className="text-sm text-slate-500">Nenhum horário marcado para hoje. <Link href="/agenda/novo" className="font-medium text-marca-700 underline">Marcar horário</Link></p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {agendaHoje.map((a) => {
+                  const placa = a.veiculos?.placa ?? a.placa;
+                  return (
+                    <li key={a.id} className="flex items-center gap-3 py-2">
+                      <span className="w-12 shrink-0 font-bold tabular-nums">{horaDe(a.inicio)}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm">
+                        <span className="font-medium">{a.nome}</span>
+                        {placa && <span className="ml-1 font-mono text-xs text-slate-500">{formatarPlaca(placa)}</span>}
+                        <span className="text-slate-500"> · {a.servico}</span>
+                      </span>
+                      {a.atendimento_id ? (
+                        <Link href={`/atendimentos/${a.atendimento_id}`} className="shrink-0 text-xs font-semibold text-sky-700">Chegou ✓</Link>
+                      ) : a.status === "faltou" ? (
+                        <span className="shrink-0 text-xs font-semibold text-red-700">Faltou</span>
+                      ) : (
+                        <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="shrink-0 rounded-lg bg-marca-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-marca-700">
+                          Chegou
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Cartao>
+
           <PrecisaAtencao itens={atencao} />
 
           <div className="grid gap-6 lg:grid-cols-2">

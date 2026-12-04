@@ -564,6 +564,38 @@ select pg_temp.igual((select count(*) from (select public.identidade_publica(gen
 select pg_temp.esperar_erro(format($$select public.solicitar_peca(%L, 'Filtro')$$, :'at_aberto'), 'permission denied');
 reset role;
 
+-- ===================== Agenda =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.agendamentos (oficina_id, cliente_id, veiculo_id, nome, telefone, servico, inicio)
+values (public.oficina_atual(), :'cli_a2', :'vei_a', 'João da Silva', '11988887777', 'Revisão 10 mil km', now() + interval '1 day')
+returning id as ag1, token_publico as agtok \gset
+insert into public.agendamentos (oficina_id, nome, placa, servico, inicio)
+values (public.oficina_atual(), 'Cliente Novo', 'XYZ9A88', 'Barulho na suspensão', now() + interval '2 days');
+select pg_temp.igual((select count(*) from public.agendamentos), 2, 'balcão marca agendamentos (cadastrado e novo)');
+select pg_temp.esperar_erro($$insert into public.agendamentos (oficina_id, nome, servico, inicio, telefone) values (public.oficina_atual(), 'X', 'Y', now(), '12')$$, 'check constraint');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.agendamentos), 2, 'mecânico vê a agenda');
+select pg_temp.esperar_erro($$insert into public.agendamentos (oficina_id, nome, servico, inicio) values (public.oficina_atual(), 'X', 'Y', now())$$, 'row-level security');
+update public.agendamentos set status = 'cancelado';
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.agendamentos where status = 'agendado'), 2, 'mecânico não altera a agenda');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.agendamentos), 0, 'oficina B não vê a agenda de A');
+select pg_temp.esperar_erro(format($$insert into public.agendamentos (oficina_id, cliente_id, nome, servico, inicio) values (public.oficina_atual(), %L, 'X', 'Y', now())$$, :'cli_a2'), 'Cliente não encontrado');
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.agendamento_publico(:'agtok') j) s where j->'agendamento'->>'servico' = 'Revisão 10 mil km' and j->'agendamento'->>'nome' = 'João'), 1, 'cliente vê o agendamento pelo link (só o primeiro nome)');
+select pg_temp.igual((select count(*) from (select public.agendamento_publico(gen_random_uuid()) j) s where j is not null), 0, 'token errado não mostra agendamento');
+select pg_temp.igual((select count(*) from (select public.responder_agendamento(:'agtok', true) r) s where r = 'confirmado'), 1, 'cliente confirma pelo link');
+select pg_temp.esperar_erro($$select * from public.agendamentos$$, 'permission denied');
+reset role;
+select pg_temp.igual((select count(*) from public.agendamentos where id = :'ag1' and confirmado_pelo_cliente and confirmado_em is not null), 1, 'confirmação registrada');
+update public.agendamentos set status = 'chegou' where id = :'ag1';
+set role anon;
+select pg_temp.esperar_erro(format($$select public.responder_agendamento(%L, false)$$, :'agtok'), 'não pode mais ser alterado');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

@@ -13,11 +13,16 @@ type OpcaoCliente = { id: string; rotulo: string };
  * Novo atendimento em uma tela: digita a placa; se o carro já existe, puxa cliente e veículo;
  * se não existe, cadastra cliente e veículo ali mesmo.
  */
+export type DoAgendamento = { id: string; nome: string; telefone: string; veiculo: string; relato: string };
+
 export function FormNovoAtendimento({
-  modelos, clientes, inicial,
-}: { modelos: OpcaoModelo[]; clientes: OpcaoCliente[]; inicial?: { placa: string; veiculo?: VeiculoEncontrado } }) {
+  modelos, clientes, inicial, agendamento,
+}: { modelos: OpcaoModelo[]; clientes: OpcaoCliente[]; inicial?: { placa: string; veiculo?: VeiculoEncontrado }; agendamento?: DoAgendamento }) {
   const [estado, acao] = useActionState(criarAtendimento, {});
-  const v = estado.valores ?? {};
+  // Vindo da agenda, nome, telefone, veículo e serviço já chegam preenchidos.
+  const v = estado.valores ?? (agendamento
+    ? { cliente_nome: agendamento.nome, cliente_telefone: agendamento.telefone, modelo: agendamento.veiculo, relato_cliente: agendamento.relato }
+    : {});
   const e = estado.campos ?? {};
   const [placa, setPlaca] = useState(inicial?.placa ?? v.placa ?? "");
   // undefined = ainda não buscou; null = placa nova; objeto = carro já cadastrado.
@@ -42,6 +47,7 @@ export function FormNovoAtendimento({
   return (
     <form action={acao} className="flex flex-col gap-5">
       {estado.erro && <Alerta>{estado.erro}</Alerta>}
+      {agendamento && <input type="hidden" name="agendamento_id" value={agendamento.id} />}
 
       <section className="flex flex-col gap-2">
         <label htmlFor="placa" className="text-sm font-medium text-slate-700">Placa do veículo</label>
