@@ -523,6 +523,23 @@ set role anon;
 select pg_temp.esperar_erro($$select public.indicadores(current_date - 2, current_date + 2)$$, 'permission denied');
 reset role;
 
+-- ===================== Consulta de placa =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.consultas_placa (oficina_id, placa, encontrado, dados)
+  values (public.oficina_atual(), 'ABC1D23', true, '{"brand":"FIAT"}');
+select pg_temp.igual((select count(*) from public.consultas_placa where consultado_por = auth.uid()), 1, 'balcão guarda a consulta de placa');
+select pg_temp.esperar_erro($$insert into public.consultas_placa (oficina_id, placa, encontrado) values (public.oficina_atual(), 'ABC1D23', false)$$, 'duplicate key');
+select pg_temp.esperar_erro($$insert into public.consultas_placa (oficina_id, placa, encontrado) values (public.oficina_atual(), 'abc-123', false)$$, 'check constraint');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro($$insert into public.consultas_placa (oficina_id, placa, encontrado) values (public.oficina_atual(), 'XYZ9876', false)$$, 'row-level security');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.consultas_placa), 0, 'oficina B não vê consultas de A');
+reset role;
+set role anon;
+select pg_temp.esperar_erro($$select * from public.consultas_placa$$, 'permission denied');
+reset role;
+
 -- Arquivos órfãos no Storage: só o service_role lista
 set role authenticated;
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
