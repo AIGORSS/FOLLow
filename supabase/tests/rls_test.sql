@@ -377,8 +377,23 @@ select public.mudar_status_atendimento(:'at1', 'controle_qualidade');
 select public.mudar_status_atendimento(:'at1', 'em_execucao');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'em_execucao'), 1, 'mecânico move entre execução e qualidade');
 
+-- Estoque: a peça do orçamento passa a ser uma peça do catálogo com controle de estoque
+reset role;
+insert into public.pecas (oficina_id, descricao, custo) select oficina_id, 'Filtro com estoque', 10 from public.atendimentos where id = :'at1' returning id as p_est \gset
+alter table public.orcamento_itens disable trigger orcamento_itens_protege;
+update public.orcamento_itens set peca_id = :'p_est' where id = (select orcamento_item_id from public.os_tarefas where id = :'t_peca');
+alter table public.orcamento_itens enable trigger orcamento_itens_protege;
+set role authenticated;
 -- Concluir tudo leva ao controle de qualidade; reabrir volta para execução
 select public.concluir_tarefa(:'t_peca');
+select pg_temp.igual((select count(*) from public.estoque_movimentos where peca_id = :'p_est'), 0, 'mecânico concluir a peça não mexe no estoque');
+select pg_temp.esperar_erro(format($$select public.registrar_peca_recebida(%L)$$, :'t_peca'), 'Sem permissão');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.registrar_peca_recebida(:'t_peca');
+select public.registrar_peca_recebida(:'t_peca');
+select pg_temp.igual((select count(*) from public.estoque_movimentos m join public.os_tarefas t on t.id = m.os_tarefa_id
+  where m.peca_id = :'p_est' and m.tipo = 'entrada' and m.origem = 'compra_os' and m.quantidade = t.quantidade and m.saldo_apos = t.quantidade), 1, '"Recebi" do balcão põe a peça no estoque (uma vez só)');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
 select public.concluir_tarefa(:'t_servico');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'em_execucao'), 1, 'com tarefa pendente continua em execução');
 select public.concluir_tarefa(:'t_extra');
@@ -434,6 +449,8 @@ insert into public.checklists (oficina_id, atendimento_id, tipo) values (public.
 select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at1'), 'check-list de saída');
 delete from public.checklists where atendimento_id = :'at1' and tipo = 'saida';
 select public.registrar_entrega(:'at1', 'Maria');
+select pg_temp.igual((select count(*) from public.estoque_movimentos where peca_id = :'p_est' and tipo = 'saida' and origem = 'entrega' and saldo_apos = 0), 1, 'entrega dá baixa da peça no estoque');
+select pg_temp.igual((select estoque_atual from public.pecas where id = :'p_est')::int, 0, 'saldo volta a zero (comprada e usada)');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'entregue' and entregue_por = auth.uid()
   and garantia_ate = (now() at time zone 'America/Sao_Paulo')::date + 90), 1, 'entrega registrada com garantia de 90 dias');
 select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and status = 'entregue' and texto = 'Retirado por Maria'), 1, 'entrega na linha do tempo');
@@ -594,6 +611,27 @@ select pg_temp.igual((select count(*) from public.agendamentos where id = :'ag1'
 update public.agendamentos set status = 'chegou' where id = :'ag1';
 set role anon;
 select pg_temp.esperar_erro(format($$select public.responder_agendamento(%L, false)$$, :'agtok'), 'não pode mais ser alterado');
+reset role;
+
+-- ===================== Estoque =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.pecas (oficina_id, descricao, custo, estoque_minimo) values (public.oficina_atual(), 'Óleo 5W30', 30, 4) returning id as p_oleo \gset
+insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade, custo_unitario) values (public.oficina_atual(), :'p_oleo', 'entrada', 10, 35);
+insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade) values (public.oficina_atual(), :'p_oleo', 'saida', -3);
+insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade, observacao) values (public.oficina_atual(), :'p_oleo', 'ajuste', -1, 'Contagem');
+select pg_temp.igual((select (estoque_atual * 100)::int from public.pecas where id = :'p_oleo'), 600, 'entrada, saída e ajuste atualizam o saldo');
+select pg_temp.igual((select (custo * 100)::int from public.pecas where id = :'p_oleo'), 3500, 'entrada com custo atualiza o custo da peça');
+select pg_temp.esperar_erro(format($$insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade) values (public.oficina_atual(), %L, 'entrada', -2)$$, :'p_oleo'), 'check constraint');
+select pg_temp.esperar_erro(format($$insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade, origem) values (public.oficina_atual(), %L, 'entrada', 2, 'entrega')$$, :'p_oleo'), 'row-level security');
+select pg_temp.esperar_erro(format($$update public.estoque_movimentos set quantidade = 99 where peca_id = %L$$, :'p_oleo'), 'permission denied');
+select pg_temp.esperar_erro(format($$delete from public.estoque_movimentos where peca_id = %L$$, :'p_oleo'), 'permission denied');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.estoque_movimentos where peca_id = :'p_oleo'), 3, 'mecânico consulta o estoque');
+select pg_temp.esperar_erro(format($$insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade) values (public.oficina_atual(), %L, 'saida', -1)$$, :'p_oleo'), 'row-level security');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.estoque_movimentos), 0, 'oficina B não vê o estoque de A');
+select pg_temp.esperar_erro(format($$insert into public.estoque_movimentos (oficina_id, peca_id, tipo, quantidade) values (public.oficina_atual(), %L, 'entrada', 1)$$, :'p_oleo'), 'Peça não encontrada');
 reset role;
 
 -- Arquivos órfãos no Storage: só o service_role lista
