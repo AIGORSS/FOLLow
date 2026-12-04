@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { agendarEmails } from "@/lib/notificacoes-email";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { esquemaDadosOrcamento, type DadosOrcamento } from "@/lib/orcamento";
@@ -88,6 +89,7 @@ export async function registrarResposta(
     p_id: id, p_aprovados: r.data.aprovados, p_nome: r.data.nome, p_motivo: r.data.motivo || null,
   });
   if (error) return { erro: mensagemErroBanco(error) };
+  await agendarEmails();
   revalidatePath(rota(atendimentoId));
   revalidatePath(rota(atendimentoId, id));
   return {};

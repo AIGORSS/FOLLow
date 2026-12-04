@@ -6,6 +6,7 @@ import { z } from "zod";
 import { itensDoModelo } from "@/lib/checklist";
 import { lerForm } from "@/lib/esquemas";
 import { localParaIso } from "@/lib/os";
+import { agendarEmails } from "@/lib/notificacoes-email";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
 import type { EstadoForm, ItemChecklist, ModeloChecklist, StatusAtendimento } from "@/lib/tipos";
 
@@ -20,7 +21,8 @@ async function exigirEditor() {
 const uuid = z.uuid();
 
 /** Atualiza as telas que mostram a OS. */
-function revalidar(atendimentoId?: string) {
+async function revalidar(atendimentoId?: string) {
+  await agendarEmails();
   if (atendimentoId) revalidatePath(`/atendimentos/${atendimentoId}`);
   revalidatePath("/patio");
   revalidatePath("/minhas");
@@ -38,7 +40,7 @@ export async function acaoTarefa(
   if (!funcao) return { erro: "Ação inválida." };
   const { error } = await supabase.rpc(funcao, { p_tarefa: tarefaId });
   if (error) return { erro: mensagemErroBanco(error) };
-  revalidar();
+  await revalidar();
   return {};
 }
 
@@ -59,7 +61,7 @@ export async function adicionarTarefa(atendimentoId: string, _: EstadoForm, form
     mecanico_id: r.data.mecanico_id || null,
   });
   if (error) return { erro: mensagemErroBanco(error), valores };
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return { sucesso: "Tarefa adicionada." };
 }
 
@@ -68,7 +70,7 @@ export async function atribuirTarefa(tarefaId: string, mecanicoId: string | null
   if (mecanicoId && !uuid.safeParse(mecanicoId).success) return { erro: "Responsável inválido." };
   const { error } = await supabase.from("os_tarefas").update({ mecanico_id: mecanicoId }).eq("id", tarefaId);
   if (error) return { erro: mensagemErroBanco(error) };
-  revalidar();
+  await revalidar();
   return {};
 }
 
@@ -80,7 +82,7 @@ export async function excluirTarefa(tarefaId: string): Promise<Resultado> {
   if (data.segundos_trabalhados > 0) return { erro: "Esta tarefa já tem tempo registrado." };
   const { error } = await supabase.from("os_tarefas").delete().eq("id", tarefaId);
   if (error) return { erro: mensagemErroBanco(error) };
-  revalidar();
+  await revalidar();
   return {};
 }
 
@@ -93,7 +95,7 @@ export async function mudarStatus(atendimentoId: string, status: StatusAtendimen
     p_id: atendimentoId, p_status: status, p_comentario: comentario?.trim() || null,
   });
   if (error) return { erro: mensagemErroBanco(error) };
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return {};
 }
 
@@ -109,7 +111,7 @@ export async function salvarDadosOS(atendimentoId: string, _: EstadoForm, formDa
     .update({ mecanico_id: valores.mecanico_id || null, box: valores.box?.trim() || null, previsao_entrega: previsao })
     .eq("id", atendimentoId);
   if (error) return { erro: mensagemErroBanco(error), valores };
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return { sucesso: "Dados da OS salvos." };
 }
 
@@ -125,7 +127,7 @@ export async function adicionarComentario(atendimentoId: string, _: EstadoForm, 
     oficina_id: perfil.oficina_id, atendimento_id: atendimentoId, tipo: "comentario", texto, publico: valores.publico === "on",
   });
   if (error) return { erro: mensagemErroBanco(error), valores };
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return { sucesso: "Comentário registrado." };
 }
 
@@ -142,7 +144,7 @@ export async function registrarFotoServico(
     await supabase.storage.from("checklists").remove([path]);
     return { erro: mensagemErroBanco(error) };
   }
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return {};
 }
 
@@ -151,7 +153,7 @@ export async function alternarVisibilidade(eventoId: string, publico: boolean): 
   const { data, error } = await supabase.from("eventos_atendimento").update({ publico }).eq("id", eventoId).select("atendimento_id");
   if (error) return { erro: mensagemErroBanco(error) };
   if (!data?.length) return { erro: "Você só pode alterar os seus registros." };
-  revalidar(data[0].atendimento_id);
+  await revalidar(data[0].atendimento_id);
   return {};
 }
 
@@ -161,7 +163,7 @@ export async function excluirEvento(eventoId: string): Promise<Resultado> {
   if (error) return { erro: mensagemErroBanco(error) };
   if (!data?.length) return { erro: "Você só pode excluir os seus registros." };
   if (data[0].foto_path) await supabase.storage.from("checklists").remove([data[0].foto_path]);
-  revalidar(data[0].atendimento_id);
+  await revalidar(data[0].atendimento_id);
   return {};
 }
 
@@ -190,7 +192,7 @@ export async function registrarPagamento(atendimentoId: string, _: EstadoForm, f
     observacao: r.data.observacao || null,
   });
   if (error) return { erro: mensagemErroBanco(error), valores };
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return { sucesso: "Pagamento registrado." };
 }
 
@@ -198,7 +200,7 @@ export async function excluirPagamento(pagamentoId: string): Promise<Resultado> 
   const { supabase } = await exigirEditor();
   const { data, error } = await supabase.from("pagamentos").delete().eq("id", pagamentoId).select("atendimento_id");
   if (error) return { erro: mensagemErroBanco(error) };
-  if (data?.[0]) revalidar(data[0].atendimento_id);
+  if (data?.[0]) await revalidar(data[0].atendimento_id);
   return {};
 }
 
@@ -209,7 +211,7 @@ export async function registrarEntrega(atendimentoId: string, _: EstadoForm, for
     p_id: atendimentoId, p_retirado_por: (valores.retirado_por ?? "").trim() || null,
   });
   if (error) return { erro: mensagemErroBanco(error), valores };
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
   return { sucesso: "Entrega registrada." };
 }
 
@@ -247,6 +249,17 @@ export async function excluirChecklistSaida(atendimentoId: string): Promise<Resu
   const { error } = await supabase.from("checklists").delete().eq("id", ck.id);
   if (error) return { erro: mensagemErroBanco(error) };
   if (fotos?.length) await supabase.storage.from("checklists").remove(fotos.map((f) => f.path));
-  revalidar(atendimentoId);
+  await revalidar(atendimentoId);
+  return {};
+}
+
+// ------------------------------------------------------------------ Avisos ao cliente
+
+export async function marcarAviso(avisoId: string, situacao: "enviada" | "descartada"): Promise<Resultado> {
+  const { supabase } = await exigirEditor();
+  if (!uuid.safeParse(avisoId).success || !["enviada", "descartada"].includes(situacao)) return { erro: "Aviso inválido." };
+  const { error } = await supabase.rpc("atualizar_notificacao", { p_id: avisoId, p_situacao: situacao });
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath("/", "layout");
   return {};
 }

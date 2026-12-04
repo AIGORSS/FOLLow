@@ -452,6 +452,77 @@ select public.mudar_status_atendimento(:'at2', 'cancelado', 'Cliente desistiu');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at2' and status = 'cancelado'), 1, 'admin cancela atendimento');
 reset role;
 
+-- ===================== Fase 5: notificações =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.notificacoes where atendimento_id = :'at1' and situacao = 'pendente'), 1, 'só o último aviso fica pendente');
+select pg_temp.igual((select count(*) from public.notificacoes where atendimento_id = :'at1' and situacao = 'pendente' and canal = 'whatsapp' and status = 'entregue'), 1, 'aviso de WhatsApp da entrega pendente');
+select pg_temp.igual((select (count(*) >= 3)::int from public.notificacoes where atendimento_id = :'at1' and situacao = 'descartada'), 1, 'avisos desatualizados descartados');
+select pg_temp.igual((select count(*) from public.notificacoes where atendimento_id = :'at1' and canal = 'email'), 0, 'sem e-mail quando a oficina não ativou');
+select pg_temp.igual((select count(*) from public.notificacoes where atendimento_id = :'at2'), 0, 'cancelamento não avisa por padrão');
+select pg_temp.esperar_erro($$insert into public.notificacoes (oficina_id, atendimento_id, canal, status) select oficina_id, id, 'whatsapp', 'pronto' from public.atendimentos limit 1$$, 'permission denied');
+select pg_temp.esperar_erro($$update public.oficinas set notificar_status = '{recebido}'$$, 'check constraint');
+update public.oficinas set notificar_email = true, notificar_status = '{em_execucao,pronto}';
+update public.clientes set email = 'joao@exemplo.com';
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id)
+  select public.oficina_atual(), v.cliente_id, v.id from public.veiculos v returning id as at3 \gset
+select public.mudar_status_atendimento(:'at3', 'em_execucao');
+select pg_temp.igual((select count(*) from public.notificacoes where atendimento_id = :'at3' and situacao = 'pendente'), 2, 'aviso por WhatsApp e e-mail');
+select id as n_wa from public.notificacoes where atendimento_id = :'at3' and canal = 'whatsapp' and situacao = 'pendente' \gset
+
+-- Mecânico processa e-mails, mas não envia WhatsApp
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.atualizar_notificacao(%L, 'enviada')$$, :'n_wa'), 'balcão');
+select id as n_em from public.reservar_emails(5) \gset
+select pg_temp.igual((select count(*) from public.reservar_emails(5)), 0, 'e-mail reservado não é entregue duas vezes');
+select public.atualizar_notificacao(:'n_em', 'enviada');
+select pg_temp.igual((select count(*) from public.notificacoes where id = :'n_em' and situacao = 'enviada' and enviada_por = auth.uid()), 1, 'e-mail marcado como enviado');
+select pg_temp.esperar_erro(format($$select public.atualizar_notificacao(%L, 'falhou')$$, :'n_em'), 'já foi');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.notificacoes), 0, 'oficina B não vê avisos de A');
+select pg_temp.igual((select count(*) from public.reservar_emails(5)), 0, 'oficina B não reserva e-mails de A');
+select pg_temp.esperar_erro(format($$select public.atualizar_notificacao(%L, 'enviada')$$, :'n_wa'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.atualizar_notificacao(:'n_wa', 'enviada');
+select pg_temp.igual((select count(*) from public.notificacoes where id = :'n_wa' and situacao = 'enviada'), 1, 'balcão marca WhatsApp como enviado');
+
+-- E-mail que falha 3 vezes é desistido
+select public.mudar_status_atendimento(:'at3', 'pronto');
+reset role;
+update public.notificacoes set tentativas = 3, reservada_em = now() - interval '10 minutes' where atendimento_id = :'at3' and canal = 'email' and situacao = 'pendente';
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.reservar_emails(5)), 0, 'e-mail esgotado não é reenviado');
+select pg_temp.igual((select count(*) from public.notificacoes where atendimento_id = :'at3' and canal = 'email' and situacao = 'falhou'), 1, 'e-mail marcado como falho após 3 tentativas');
+reset role;
+set role anon;
+select pg_temp.esperar_erro($$select public.reservar_emails(5)$$, 'permission denied');
+reset role;
+
+-- ===================== Fase 5: indicadores =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.indicadores(current_date - 2, current_date + 2) as ind \gset
+select pg_temp.igual((((:'ind')::jsonb->>'faturamento')::numeric * 100)::bigint, 38170, 'faturamento soma os pagamentos do período');
+select pg_temp.igual(((:'ind')::jsonb->>'recebimentos')::int, 2, 'quantidade de recebimentos');
+select pg_temp.igual(((:'ind')::jsonb->>'entregues')::int, 1, 'veículos entregues no período');
+select pg_temp.igual(((:'ind')::jsonb->>'abertos')::int, 3, 'atendimentos abertos no período');
+select pg_temp.igual(jsonb_array_length((:'ind')::jsonb->'por_forma'), 2, 'recebimentos agrupados por forma');
+select pg_temp.igual((select count(*) from jsonb_array_elements((:'ind')::jsonb->'mecanicos') m where m->>'nome' = 'Carlos' and (m->>'tarefas')::int >= 2 and (m->>'horas')::numeric >= 1), 1, 'produtividade do mecânico (horas e tarefas)');
+select pg_temp.igual((select count(*) from jsonb_array_elements((:'ind')::jsonb->'top_servicos') s where s->>'descricao' = 'Alinhamento'), 0, 'serviço recusado fora do ranking');
+select pg_temp.igual((((:'ind')::jsonb->>'ticket_medio')::numeric > 0)::int, 1, 'ticket médio calculado');
+select pg_temp.igual(((public.indicadores(current_date - 400, current_date - 300))->>'faturamento')::numeric::bigint, 0, 'período sem movimento zera os valores');
+select pg_temp.esperar_erro($$select public.indicadores(current_date, current_date - 1)$$, 'Período inválido');
+select pg_temp.esperar_erro($$select public.indicadores(current_date - 500, current_date)$$, 'Período inválido');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro($$select public.indicadores(current_date - 2, current_date + 2)$$, 'Apenas administradores');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual(((public.indicadores(current_date - 2, current_date + 2))->>'faturamento')::numeric::bigint, 0, 'oficina B não vê o faturamento de A');
+reset role;
+set role anon;
+select pg_temp.esperar_erro($$select public.indicadores(current_date - 2, current_date + 2)$$, 'permission denied');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

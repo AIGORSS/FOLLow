@@ -19,6 +19,8 @@ import { MudarStatus } from "@/components/os/status";
 import { DadosOS, Pagamentos, RegistrarEntrega } from "@/components/os/entrega";
 import { BotoesChecklistSaida, CompartilharLink } from "@/components/os/acoes";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
+import { AvisoPendente, HistoricoAvisos } from "@/components/os/avisos";
+import { carregarAvisos } from "@/lib/notificacoes-dados";
 
 export const metadata: Metadata = { title: "Atendimento" };
 
@@ -103,6 +105,8 @@ export default async function DetalheAtendimento({
     `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
     `Acompanhe o serviço do seu veículo ${v ? formatarPlaca(v.placa) : ""} por este link: ${linkAcompanhamento}`,
   );
+  const avisos = editor ? await carregarAvisos(supabase, { atendimentoId: id, limite: 10 }) : [];
+  const avisoPendente = avisos.find((n) => n.canal === "whatsapp" && n.situacao === "pendente");
   const responsavel = atendimento.mecanico_id ? nomes.get(atendimento.mecanico_id) : null;
   const emAtraso = atrasado(atendimento.previsao_entrega, atendimento.status);
 
@@ -138,6 +142,8 @@ export default async function DetalheAtendimento({
           {atendimento.garantia_ate && <span>Garantia até {new Date(`${atendimento.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</span>}
         </div>
         <MudarStatus atendimentoId={id} status={atendimento.status} editor={editor} />
+        {avisoPendente && <div className="mt-3"><AvisoPendente aviso={avisoPendente} /></div>}
+        <HistoricoAvisos avisos={avisos} />
         {editor && !encerrado && (
           <details className="mt-4 border-t border-slate-100 pt-3">
             <summary className="cursor-pointer text-sm font-semibold text-slate-700">Responsável, box e previsão de entrega</summary>

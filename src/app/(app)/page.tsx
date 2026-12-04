@@ -3,13 +3,10 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { BuscaPlaca } from "./veiculos/busca-placa";
+import { carregarAvisos } from "@/lib/notificacoes-dados";
+import { AvisoPendente } from "@/components/os/avisos";
 
 export const metadata: Metadata = { title: "Painel" };
-
-const PROXIMAS = [
-  { titulo: "Avisos automáticos ao cliente (WhatsApp/e-mail)", fase: "Fase 5" },
-  { titulo: "Dashboard com indicadores", fase: "Fase 5" },
-];
 
 export default async function Painel() {
   const { supabase, perfil } = await exigirPerfil();
@@ -24,9 +21,11 @@ export default async function Painel() {
     atend().not("status", "in", "(pronto,entregue,cancelado)").lt("previsao_entrega", agora),
     supabase.from("os_tarefas").select("*", { count: "exact", head: true }).eq("mecanico_id", perfil.id).neq("status", "concluida"),
   ]);
-  const [clientes, veiculos] = podeEditarCadastros(perfil.papel)
+  const editor = podeEditarCadastros(perfil.papel);
+  const [clientes, veiculos] = editor
     ? await Promise.all([contar("clientes"), contar("veiculos")])
     : [{ count: null }, { count: null }];
+  const avisos = editor ? await carregarAvisos(supabase, { limite: 10 }) : [];
 
   const numeros = [
     { rotulo: "No pátio", valor: abertos.count ?? 0, href: "/patio" },
@@ -44,7 +43,7 @@ export default async function Painel() {
       <Cabecalho
         titulo={`Olá, ${perfil.nome.split(" ")[0]}`}
         descricao="Resumo da oficina"
-        acoes={podeEditarCadastros(perfil.papel)
+        acoes={editor
           ? <BotaoLink href="/atendimentos/novo">Novo atendimento</BotaoLink>
           : <BotaoLink href="/minhas">Minhas OS</BotaoLink>}
       />
@@ -63,17 +62,21 @@ export default async function Painel() {
         ))}
       </div>
 
-      <Cartao>
-        <h2 className="mb-3 font-semibold">Próximos módulos</h2>
-        <ul className="divide-y divide-slate-100">
-          {PROXIMAS.map((p) => (
-            <li key={p.titulo} className="flex items-center justify-between py-2.5 text-sm">
-              <span>{p.titulo}</span>
-              <span className="text-xs text-slate-500">{p.fase}</span>
-            </li>
-          ))}
-        </ul>
-      </Cartao>
+      {editor && (
+        <Cartao>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Avisar clientes{avisos.length > 0 && ` (${avisos.length})`}</h2>
+            <Link href="/relatorios" className="text-sm font-medium text-marca-700 hover:underline">Ver indicadores →</Link>
+          </div>
+          {avisos.length === 0 ? (
+            <p className="text-sm text-slate-500">Nenhum aviso pendente. Quando um carro mudar de etapa, a mensagem para o cliente aparece aqui.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
+            </div>
+          )}
+        </Cartao>
+      )}
     </>
   );
 }

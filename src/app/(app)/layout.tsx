@@ -1,10 +1,13 @@
 import { exigirPerfil } from "@/lib/sessao";
+import { agendarEmails } from "@/lib/notificacoes-email";
 import { NOMES_PAPEIS } from "@/lib/tipos";
 import { NavInferior, NavLateral } from "@/components/navegacao";
 import { sair } from "../(auth)/actions";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { perfil } = await exigirPerfil();
+  // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
+  await agendarEmails();
   const oficina = perfil.oficinas?.nome ?? "Oficina";
 
   return (
