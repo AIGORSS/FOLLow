@@ -141,6 +141,11 @@ export default async function Painel() {
     [contarPv("revisao"), "revisão a lembrar", "revisões a lembrar"],
     [contarPv("garantia"), "garantia vencendo", "garantias vencendo"],
   ].filter(([n]) => Number(n) > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
+  const { data: contasHoje } = editor
+    ? await supabase.from("despesas").select("valor").is("pago_em", null).lte("vencimento", hojeDia).limit(500)
+    : { data: null };
+  const contasVencendo = (contasHoje ?? []).length;
+  const valorContas = (contasHoje ?? []).reduce((s, d) => s + Number(d.valor), 0);
   const pecasRepor = ((estoque?.data ?? []) as { estoque_atual: number; estoque_minimo: number }[]).filter(abaixoDoMinimo).length;
 
   const atrasados = conta((c) => c.atrasado);
@@ -167,7 +172,7 @@ export default async function Painel() {
       />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
-        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos"] : ["atendimentos", "os_tarefas"]}
+        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
       />
 
       <Cartao className="mb-6">
@@ -183,6 +188,12 @@ export default async function Painel() {
             <Link href="/pos-venda" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-900 hover:bg-green-100">
               <span>💬 Pós-venda: {resumoPv.join(" · ")}</span>
               <span aria-hidden>Abrir →</span>
+            </Link>
+          )}
+          {contasVencendo > 0 && (
+            <Link href="/financeiro#pagar" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 hover:bg-amber-100">
+              <span>💸 {contasVencendo} {contasVencendo === 1 ? "conta vencida ou vencendo hoje" : "contas vencidas ou vencendo hoje"} · {moeda(valorContas)}</span>
+              <span aria-hidden>Pagar →</span>
             </Link>
           )}
           {pecasRepor > 0 && (

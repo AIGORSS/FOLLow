@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { esquemaConvite, errosDoZod, lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
+import { lerDecimal } from "@/lib/orcamento";
 import type { EstadoForm } from "@/lib/tipos";
 
 async function exigirAdmin() {
@@ -45,8 +46,10 @@ export async function atualizarMembro(id: string, _: EstadoForm, formData: FormD
   const papel = String(formData.get("papel"));
   const ativo = formData.get("ativo") === "on";
   if (!["admin", "atendente", "mecanico"].includes(papel)) return { erro: "Papel inválido." };
+  const comissao = lerDecimal(String(formData.get("comissao_pct") ?? "")) ?? 0;
+  if (comissao < 0 || comissao > 100) return { erro: "A comissão vai de 0 a 100%." };
 
-  const { error } = await supabase.from("perfis").update({ papel, ativo }).eq("id", id);
+  const { error } = await supabase.from("perfis").update({ papel, ativo, comissao_pct: Math.round(comissao * 100) / 100 }).eq("id", id);
   if (error) return { erro: mensagemErroBanco(error) };
   revalidatePath("/equipe");
   return { sucesso: "Salvo." };

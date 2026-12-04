@@ -12,7 +12,7 @@ export default async function PaginaEquipe() {
   const admin = perfil.papel === "admin";
 
   const [{ data: membros }, { data: convites }] = await Promise.all([
-    supabase.from("perfis").select("id, nome, email, papel, ativo").order("nome"),
+    supabase.from("perfis").select("id, nome, email, papel, ativo, comissao_pct").order("nome"),
     admin
       ? supabase.from("convites").select("id, email, nome, papel, expira_em, aceito_em").is("aceito_em", null).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -63,9 +63,10 @@ export default async function PaginaEquipe() {
                 <div className="mt-1 flex gap-2">
                   <Etiqueta cor="laranja">{NOMES_PAPEIS[m.papel]}</Etiqueta>
                   {!m.ativo && <Etiqueta cor="vermelho">Inativo</Etiqueta>}
+                  {Number(m.comissao_pct) > 0 && <Etiqueta>Comissão {Number(m.comissao_pct).toLocaleString("pt-BR")}%</Etiqueta>}
                 </div>
               </div>
-              {admin && m.id !== perfil.id && <FormMembro id={m.id} papel={m.papel} ativo={m.ativo} />}
+              {admin && m.id !== perfil.id && <FormMembro id={m.id} papel={m.papel} ativo={m.ativo} comissao={Number(m.comissao_pct ?? 0)} />}
             </Cartao>
           </li>
         ))}

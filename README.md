@@ -196,6 +196,16 @@ serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os di
 - **Avaliações:** NPS, nota média e comentários dos últimos 90 dias.
 - O Painel resume quantos contatos de pós-venda há para fazer.
 
+## Financeiro
+
+- **Financeiro** (`/financeiro`, admin e atendente), por período (7/30/90 dias, este mês, mês passado):
+  - **Caixa:** entradas (pagamentos recebidos nas OS), saídas (despesas pagas) e resultado. O fluxo dia a dia mostra o saldo acumulado, as entradas por forma de pagamento e as saídas por categoria.
+  - **Contas a pagar:** despesas da oficina (aluguel, fornecedor, salário, imposto…), com vencimento e, para contas fixas, repetição mensal. Vencidas aparecem em vermelho; **Pagar** registra a data e a forma.
+  - **A receber:** atendimentos com orçamento aprovado ainda não quitado, inclusive carros já entregues.
+  - **Comissões** (só admin): % de cada mecânico (definido em **Equipe**) sobre a mão de obra aprovada dos serviços que ele fez, nos carros entregues no período. O mecânico não consegue alterar a própria comissão.
+- **Recibo** (`/recibo/<atendimento>`): para imprimir ou salvar em PDF, com o valor por extenso. Há um link **Recibo** em cada pagamento da aba Entrega.
+- O Painel avisa as contas vencidas ou que vencem hoje.
+
 ## Interface
 
 - **Celular primeiro:** menu inferior por perfil. O balcão vê Painel, Pátio, **+ Novo**, Atendimentos e Mais; o mecânico vê Minhas OS, Pátio e Buscar. Em "Mais" ficam o usuário, a oficina, os demais atalhos e o botão Sair.
