@@ -14,11 +14,13 @@ Sistema web (PWA) de gerenciamento de oficina mecânica: check-list de entrada, 
 
 **Fase 4 — Ordem de serviço e acompanhamento** ✅ OS gerada automaticamente na aprovação (uma tarefa por serviço e por peça a receber), mecânico responsável, box e previsão de entrega, cronômetro por tarefa, tela "Minhas OS" para o mecânico no celular, pátio em Kanban com arrastar e soltar e atualização em tempo real, linha do tempo com comentários e fotos do serviço, página de acompanhamento para o cliente (`/a/<token>`), check-list de saída, pagamentos (dinheiro, PIX, cartão com parcelas, boleto), registro de entrega com garantia e OS para impressão.
 
-Próximo: Fase 5 — notificações, dashboard e piloto.
+**Fase 5 — Notificações, indicadores e testes** ✅ avisos ao cliente nas mudanças de status (WhatsApp com 1 clique e e-mail automático opcional), status que geram aviso configuráveis em Ajustes, painel de indicadores (faturamento, ticket médio, aprovação de orçamentos, entregas no prazo, margem em peças, serviços mais vendidos, produtividade da equipe) e teste ponta a ponta do fluxo completo com Playwright.
+
+Próximo: **piloto em uma oficina real** — veja o [guia do piloto](docs/PILOTO.md).
 
 ## Tecnologia
 
-Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage) · Zod · Vitest
+Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage) · Zod · Vitest · Playwright
 
 ## Como rodar
 
@@ -46,6 +48,7 @@ npm run dev
 | `npm run build` | Build de produção |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm test` | Testes unitários (validações de CPF, CNPJ, placa, formulários) |
+| `npx playwright test` | Teste ponta a ponta do fluxo completo (veja abaixo) |
 | `npm run test:db` | Sobe um Postgres temporário, aplica as migrações e testa as regras de acesso (RLS). Requer PostgreSQL instalado e usuário não-root |
 | `npm run storage:limpar` | Lista os arquivos órfãos do Storage (de oficinas excluídas); com `-- --aplicar`, remove. Requer `SUPABASE_SECRET_KEY` |
 
@@ -79,6 +82,8 @@ supabase/
 | Mudar status (aguardando peças ↔ em execução ↔ controle de qualidade) | ✅ | ✅ | ✅ |
 | Mudar para qualquer status, atribuir responsável, tarefas avulsas | ✅ | ✅ | — |
 | Comentários e fotos do serviço | ✅ | ✅ | ✅ |
+| Enviar ou descartar avisos ao cliente pelo WhatsApp | ✅ | ✅ | — |
+| Ver indicadores | ✅ | ✅ | — |
 | Pagamentos, check-list de saída e entrega | ✅ | ✅ | — |
 | Cancelar atendimento com orçamento | ✅ | — | — |
 | Editar catálogos (serviços, peças, fornecedores) | ✅ | ✅ | — |
@@ -121,6 +126,41 @@ supabase/
   e o histórico público, sem login. A página se atualiza a cada minuto.
 - **Entrega**: só a partir de "Pronto para retirada" e sem check-list de saída em rascunho.
   Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina). Depois de entregue, o atendimento fica travado.
+
+## Avisos ao cliente
+
+- Cada mudança de status marcada em **Ajustes → Oficina → Avisos ao cliente** gera um aviso
+  (padrão: serviço iniciado, pronto para retirada e entrega). O aviso nasce no banco, por gatilho,
+  e uma nova mudança de status descarta o aviso anterior que ainda não foi enviado.
+- **WhatsApp**: os avisos pendentes aparecem no painel ("Avisar clientes") e na tela do atendimento.
+  **Enviar pelo WhatsApp** abre a conversa com a mensagem pronta (etapa, veículo, link de acompanhamento)
+  e marca o aviso como enviado. **Não avisar** descarta.
+- **E-mail** (opcional): defina `RESEND_API_KEY` e `EMAIL_REMETENTE` (domínio verificado no
+  [Resend](https://resend.com)) e ligue a opção em Ajustes. O envio acontece em segundo plano logo depois
+  da mudança de status (e também quando alguém abre o app), sem atrasar a tela. Cada aviso é reservado
+  antes do envio para não duplicar; depois de 3 tentativas sem sucesso ele fica como "falhou" no histórico.
+- O histórico de avisos de cada atendimento aparece logo abaixo do status.
+
+## Indicadores
+
+`/relatorios` (administrador e atendente) mostra, para 7 dias, 30 dias, este mês, o mês passado ou 90 dias:
+faturamento (pelos recebimentos), ticket médio e tempo médio na oficina dos veículos entregues,
+aprovação de orçamentos (quantidade e valor), entregas no prazo, margem em peças, recebimentos por dia,
+serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os dias seguem o horário de Brasília.
+
+## Testes ponta a ponta
+
+O teste em `e2e/` percorre o fluxo inteiro no navegador: cadastro de cliente e veículo, check-list com foto e
+assinatura, orçamento aprovado pelo link público, OS no celular do mecânico, pátio, avisos, entrega,
+pagamento e indicadores. Ele cria uma oficina e duas contas descartáveis (`e2e.*@follow.test`) e apaga tudo no fim.
+
+1. Adicione ao `.env.local` a chave de serviço do projeto (Supabase → Project Settings → API keys → *secret*):
+   `SUPABASE_SERVICE_ROLE_KEY=...` — **nunca** a coloque em variáveis `NEXT_PUBLIC_` nem na Vercel.
+   Use um projeto de testes, não o de produção.
+2. Rode `npx playwright test`. O teste sobe o `npm run dev` sozinho, se ele não estiver rodando.
+
+Variáveis opcionais: `E2E_BASE_URL` (testar outro endereço, ex.: uma prévia), `E2E_MANTER_DADOS=1`
+(não apagar os dados no fim, para inspecionar) e `E2E_SEM_PREPARO=1` (não criar nem apagar nada; usa contas já existentes).
 
 ## Encerrar uma oficina (arquivos no Storage)
 

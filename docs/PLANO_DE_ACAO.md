@@ -191,10 +191,10 @@ Estimativa para **1–2 desenvolvedores**. Sprints de 2 semanas.
 - [x] Check-list de saída, entrega e registro de pagamento
 
 ### Fase 5 — Notificações, dashboard e piloto (Sprint 7 · 2 semanas)
-- [ ] Notificações WhatsApp/e-mail nas mudanças de status
-- [ ] Dashboard com indicadores principais
-- [ ] Testes ponta a ponta dos fluxos críticos
-- [ ] **Piloto em 1 oficina real**, com treinamento e acompanhamento diário
+- [x] Notificações WhatsApp/e-mail nas mudanças de status
+- [x] Dashboard com indicadores principais
+- [x] Testes ponta a ponta dos fluxos críticos
+- [ ] **Piloto em 1 oficina real**, com treinamento e acompanhamento diário (roteiro em [PILOTO.md](PILOTO.md))
 - **Entregável: MVP em produção** (~16 semanas / 4 meses)
 
 ### Fase 6 — Pós-MVP (evolução contínua)

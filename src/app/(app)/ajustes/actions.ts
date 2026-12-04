@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { STATUS_NOTIFICAVEIS } from "@/lib/notificacoes";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { textoParaItensModelo } from "@/lib/checklist";
 import { lerDecimal } from "@/lib/orcamento";
 import { lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
-import type { EstadoForm } from "@/lib/tipos";
+import type { EstadoForm, StatusAtendimento } from "@/lib/tipos";
 import { somenteDigitos, validarCNPJ } from "@/lib/validacao";
 
 async function exigirAdmin() {
@@ -51,7 +52,14 @@ export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<
     r.error.issues.forEach((i) => { campos[String(i.path[0])] ??= i.message; });
     return { erro: "Corrija os campos destacados.", campos, valores };
   }
-  const { error } = await supabase.from("oficinas").update(r.data).eq("id", perfil.oficina_id);
+  const permitidos = new Set(STATUS_NOTIFICAVEIS.map((s) => s.status));
+  const notificar_status = [...new Set(formData.getAll("notificar_status").map(String))].filter((s) => permitidos.has(s as StatusAtendimento));
+  const notificar_email = formData.get("notificar_email") === "on";
+  valores.notificar_status = notificar_status.join(",");
+  valores.notificar_email = notificar_email ? "on" : "";
+  const { error } = await supabase.from("oficinas")
+    .update({ ...r.data, notificar_status, notificar_email })
+    .eq("id", perfil.oficina_id);
   if (error) return { erro: mensagemErroBanco(error), valores };
   revalidatePath("/", "layout");
   return { sucesso: "Dados da oficina salvos.", valores };
