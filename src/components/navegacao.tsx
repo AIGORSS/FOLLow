@@ -18,6 +18,7 @@ const I = {
   mais: "M4 6h16M4 12h16M4 18h16",
   agenda: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
   estoque: "M21 8 12 3 3 8v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8",
+  posvenda: "M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 1 1 21 11.5zM8.5 11.5l2.2 2.2 4.8-4.8",
   novo: "M12 5v14M5 12h14",
   ajustes: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
@@ -28,6 +29,7 @@ const ITENS: Record<string, Item> = {
   patio: { href: "/patio", rotulo: "Pátio", icone: I.patio },
   agenda: { href: "/agenda", rotulo: "Agenda", icone: I.agenda },
   estoque: { href: "/estoque", rotulo: "Estoque", icone: I.estoque },
+  posvenda: { href: "/pos-venda", rotulo: "Pós-venda", icone: I.posvenda },
   atendimentos: { href: "/atendimentos", rotulo: "Atendimentos", icone: I.atendimentos },
   clientes: { href: "/clientes", rotulo: "Clientes", icone: I.clientes },
   veiculos: { href: "/veiculos", rotulo: "Veículos", icone: I.veiculos },
@@ -50,9 +52,9 @@ function menus(papel: Papel) {
     };
   }
   return {
-    lateral: [ITENS.painel, ITENS.agenda, ITENS.patio, ITENS.atendimentos, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.indicadores, ITENS.ajustes],
+    lateral: [ITENS.painel, ITENS.agenda, ITENS.patio, ITENS.atendimentos, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.indicadores, ITENS.ajustes],
     inferior: [ITENS.painel, ITENS.patio, ITENS.atendimentos],
-    mais: [ITENS.agenda, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.indicadores, ITENS.ajustes],
+    mais: [ITENS.agenda, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.indicadores, ITENS.ajustes],
     novo: true,
   };
 }
