@@ -26,11 +26,12 @@ export function FormConvite() {
   );
 }
 
-export function FormMembro({ id, papel, ativo }: { id: string; papel: Papel; ativo: boolean }) {
+export function FormMembro({ id, papel, ativo, comissao }: { id: string; papel: Papel; ativo: boolean; comissao: number }) {
   const [estado, acao] = useActionState<EstadoForm, FormData>(atualizarMembro.bind(null, id), {});
   return (
     <form action={acao} className="flex flex-wrap items-end gap-3">
       <Selecao rotulo="Perfil" name="papel" defaultValue={papel} className="w-40">{OPCOES}</Selecao>
+      <Campo rotulo="Comissão (%)" name="comissao_pct" inputMode="decimal" defaultValue={String(comissao).replace(".", ",")} className="w-28" />
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" name="ativo" defaultChecked={ativo} className="h-4 w-4 accent-marca-600" /> Ativo
       </label>

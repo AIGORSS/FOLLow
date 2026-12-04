@@ -65,6 +65,7 @@ export function Pagamentos({
               </span>
               <span className="flex items-center gap-3">
                 <span className="font-semibold tabular-nums">{moeda(Number(p.valor))}</span>
+                <a href={`/recibo/${atendimentoId}?pagamento=${p.id}`} target="_blank" rel="noreferrer" className="text-xs font-medium text-marca-700 underline">Recibo</a>
                 {!encerrado && (
                   <button
                     type="button"
@@ -86,6 +87,9 @@ export function Pagamentos({
             </li>
           ))}
         </ul>
+      )}
+      {pagamentos.length > 1 && (
+        <a href={`/recibo/${atendimentoId}`} target="_blank" rel="noreferrer" className="self-start text-sm font-medium text-marca-700 underline">Recibo com todos os pagamentos</a>
       )}
       {erro && <Alerta>{erro}</Alerta>}
 

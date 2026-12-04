@@ -14,6 +14,7 @@ const I = {
   clientes: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0",
   veiculos: "M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h14l2 6v4H3z",
   indicadores: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  financeiro: "M3 6h18v12H3zM3 10h18M7 15h3",
   buscar: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   mais: "M4 6h16M4 12h16M4 18h16",
   agenda: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
@@ -34,6 +35,7 @@ const ITENS: Record<string, Item> = {
   clientes: { href: "/clientes", rotulo: "Clientes", icone: I.clientes },
   veiculos: { href: "/veiculos", rotulo: "Veículos", icone: I.veiculos },
   buscar: { href: "/buscar", rotulo: "Buscar", icone: I.buscar },
+  financeiro: { href: "/financeiro", rotulo: "Financeiro", icone: I.financeiro },
   indicadores: { href: "/relatorios", rotulo: "Indicadores", icone: I.indicadores },
   ajustes: { href: "/ajustes", rotulo: "Ajustes", extras: ["/equipe"], icone: I.ajustes },
 };
@@ -52,9 +54,9 @@ function menus(papel: Papel) {
     };
   }
   return {
-    lateral: [ITENS.painel, ITENS.agenda, ITENS.patio, ITENS.atendimentos, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.indicadores, ITENS.ajustes],
+    lateral: [ITENS.painel, ITENS.agenda, ITENS.patio, ITENS.atendimentos, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.financeiro, ITENS.indicadores, ITENS.ajustes],
     inferior: [ITENS.painel, ITENS.patio, ITENS.atendimentos],
-    mais: [ITENS.agenda, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.indicadores, ITENS.ajustes],
+    mais: [ITENS.agenda, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.financeiro, ITENS.indicadores, ITENS.ajustes],
     novo: true,
   };
 }

@@ -13,6 +13,7 @@ export type Perfil = {
   email: string | null;
   papel: Papel;
   ativo: boolean;
+  comissao_pct?: number;
 };
 
 export type Cliente = {

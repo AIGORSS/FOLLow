@@ -662,6 +662,28 @@ select pg_temp.como('00000000-0000-0000-0000-00000000000b');
 select pg_temp.igual((select count(*) from public.pesquisas_satisfacao), 0, 'oficina B não vê avaliações de A');
 reset role;
 
+-- ===================== Financeiro =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.perfis set comissao_pct = 10 where id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.igual((select count(*) from public.comissoes(current_date - 1, current_date + 1)
+  where mecanico_id = '00000000-0000-0000-0000-00000000000c' and servicos >= 1 and base > 0 and valor = round(base * 0.10, 2)), 1, 'comissão de 10% sobre a mão de obra entregue');
+select pg_temp.esperar_erro($$select * from public.comissoes(current_date, current_date - 1)$$, 'Período inválido');
+insert into public.despesas (descricao, categoria, valor, vencimento) values ('Aluguel', 'aluguel', 2500, current_date) returning id as desp \gset
+select pg_temp.esperar_erro($$insert into public.despesas (descricao, valor, vencimento) values ('X', 0, current_date)$$, 'check constraint');
+select pg_temp.esperar_erro(format($$update public.despesas set forma = 'pix' where id = %L$$, :'desp'), 'check constraint');
+update public.despesas set pago_em = current_date, forma = 'pix' where id = :'desp';
+select pg_temp.igual((select count(*) from public.despesas where id = :'desp' and pago_em = current_date), 1, 'balcão registra e paga uma despesa');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.despesas), 0, 'mecânico não vê as despesas');
+select pg_temp.esperar_erro($$update public.perfis set comissao_pct = 50 where id = auth.uid()$$, 'Só o administrador');
+select pg_temp.igual((select count(*) from public.comissoes(current_date - 1, current_date + 1)), 1, 'mecânico vê só a própria comissão');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.despesas), 0, 'oficina B não vê despesas de A');
+select pg_temp.igual((select count(*) from public.comissoes(current_date - 1, current_date + 1) where base > 0), 0, 'oficina B não vê comissões de A');
+select pg_temp.esperar_erro(format($$insert into public.despesas (oficina_id, descricao, valor, vencimento) values (%L, 'X', 1, current_date)$$, :'ofa'), 'row-level security');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');
