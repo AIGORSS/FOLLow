@@ -6,6 +6,7 @@ import { COLUNAS_PATIO, destinosStatus } from "@/lib/os";
 import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { MudarStatus } from "@/components/os/status";
 import { mudarStatus } from "@/app/(app)/atendimentos/os-actions";
+import { avisar } from "@/components/toast";
 
 export type CartaoPatio = {
   id: string;
@@ -53,6 +54,7 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
       mover({ id: cartao.id, status });
       const r = await mudarStatus(cartao.id, status);
       if (r.erro) setErro(`Nº ${cartao.numero}: ${r.erro}`);
+      else avisar(`${cartao.placa} movido para ${NOMES_STATUS[status]}.`);
       router.refresh();
     });
   }
@@ -60,15 +62,33 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
   return (
     <div>
       {erro && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{erro}</p>}
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:-mx-8 md:px-8">
+      {/* No celular: atalhos para cada etapa (as colunas ficam lado a lado e rolam para o lado). */}
+      <nav aria-label="Ir para a etapa" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 md:hidden">
+        {COLUNAS_PATIO.map((status) => {
+          const n = otimista.filter((c) => c.status === status).length;
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => document.getElementById(`coluna-${status}`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
+              className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium ${n ? "border-slate-300 bg-white text-slate-800" : "border-slate-200 text-slate-400"}`}
+            >
+              {NOMES_STATUS[status]}
+              <span className={`rounded-full px-1.5 text-xs font-semibold ${n ? "bg-marca-600 text-white" : "bg-slate-100 text-slate-500"}`}>{n}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 md:-mx-8 md:snap-none md:px-8">
         {COLUNAS_PATIO.map((status) => {
           const lista = otimista.filter((c) => c.status === status);
           const destacada = alvo === status && podeSoltar(status);
           return (
             <section
               key={status}
+              id={`coluna-${status}`}
               aria-label={NOMES_STATUS[status]}
-              className={`flex w-72 shrink-0 snap-start flex-col rounded-xl border-t-4 bg-slate-100 ${CORES[status] ?? "border-t-slate-300"} ${destacada ? "ring-2 ring-marca-500" : ""}`}
+              className={`flex w-[85vw] max-w-80 shrink-0 scroll-ml-4 sm:w-72 snap-start flex-col rounded-xl border-t-4 bg-slate-100 ${CORES[status] ?? "border-t-slate-300"} ${destacada ? "ring-2 ring-marca-500" : ""}`}
               onDragOver={(e) => { if (podeSoltar(status)) { e.preventDefault(); setAlvo(status); } }}
               onDragLeave={() => setAlvo((a) => (a === status ? null : a))}
               onDrop={(e) => { e.preventDefault(); soltar(status); }}

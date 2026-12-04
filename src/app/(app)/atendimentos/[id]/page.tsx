@@ -6,7 +6,7 @@ import { origemAtual } from "@/lib/origem";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { NOMES_STATUS, type Atendimento, type Checklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
-import { Alerta, BotaoLink, Cabecalho, Cartao, Etiqueta, Placa } from "@/components/ui";
+import { Alerta, BotaoLink, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
 import { Compartilhar } from "./compartilhar";
 import { BotaoNovoOrcamento } from "./orcamento/[oid]/acoes";
@@ -20,6 +20,9 @@ import { DadosOS, Pagamentos, RegistrarEntrega } from "@/components/os/entrega";
 import { BotoesChecklistSaida, CompartilharLink } from "@/components/os/acoes";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { AvisoPendente, HistoricoAvisos } from "@/components/os/avisos";
+import { AbasAtendimento, type DefAba } from "@/components/abas";
+import { ContatoRapido } from "@/components/contato";
+import { proximoPasso } from "@/lib/proximo-passo";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
 
 export const metadata: Metadata = { title: "Atendimento" };
@@ -29,9 +32,9 @@ const data = (iso: string) =>
 
 export default async function DetalheAtendimento({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ assinado?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ assinado?: string; aba?: string }> }) {
   const { id } = await params;
-  const { assinado } = await searchParams;
+  const { assinado, aba } = await searchParams;
   const ehSaida = assinado === "saida";
   const { supabase, perfil } = await exigirPerfil();
 
@@ -110,26 +113,24 @@ export default async function DetalheAtendimento({
   const responsavel = atendimento.mecanico_id ? nomes.get(atendimento.mecanico_id) : null;
   const emAtraso = atrasado(atendimento.previsao_entrega, atendimento.status);
 
-  return (
+  const servicos = tarefas.filter((t) => t.tipo === "servico");
+  const pecasPendentes = tarefas.filter((t) => t.tipo === "peca" && t.status !== "concluida").length;
+  const passo = proximoPasso({
+    id,
+    status: atendimento.status,
+    editor,
+    checklist: !checklist ? "nenhum" : finalizado ? "assinado" : "rascunho",
+    orcamentos: orcamentos.map((o) => ({ id: o.id, status: o.status })),
+    tarefasServico: { total: servicos.length, abertas: servicos.filter((t) => t.status !== "concluida").length },
+    pecasPendentes,
+    saldo,
+    checklistSaida: !checklistSaida ? "nenhum" : checklistSaida.finalizado_em ? "assinado" : "rascunho",
+    temResponsavel: Boolean(atendimento.mecanico_id) || servicos.some((t) => t.mecanico_id),
+  });
+
+  const resumo = (
     <>
-      <Link href="/atendimentos" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Atendimentos</Link>
-      <Cabecalho
-        titulo={`Atendimento nº ${atendimento.numero}`}
-        descricao={`Aberto em ${data(atendimento.created_at)}`}
-        acoes={
-          <>
-            <Etiqueta cor={atendimento.status === "entregue" ? "verde" : atendimento.status === "cancelado" ? "vermelho" : "laranja"}>
-              {NOMES_STATUS[atendimento.status]}
-            </Etiqueta>
-            {tarefas.length > 0 && <BotaoLink href={`/os/${id}`} target="_blank" variante="secundario">Imprimir OS</BotaoLink>}
-          </>
-        }
-      />
-      <AtualizarTempoReal oficinaId={atendimento.oficina_id} />
-
-      {assinado && <div className="mb-4"><Alerta tipo="sucesso">{ehSaida ? "Check-list de saída assinado e salvo." : "Check-list assinado e salvo."}</Alerta></div>}
-
-      <Cartao className="mb-6">
+      <Cartao className="mb-4">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
           <span>Responsável: <strong className="text-slate-900">{responsavel ?? "—"}</strong></span>
           {atendimento.box && <span>Box: <strong className="text-slate-900">{atendimento.box}</strong></span>}
@@ -140,6 +141,7 @@ export default async function DetalheAtendimento({
           )}
           {atendimento.entregue_em && <span>Entregue em {dataHora(atendimento.entregue_em)}</span>}
           {atendimento.garantia_ate && <span>Garantia até {new Date(`${atendimento.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</span>}
+          <span>Aberto em {data(atendimento.created_at)}</span>
         </div>
         <MudarStatus atendimentoId={id} status={atendimento.status} editor={editor} />
         {avisoPendente && <div className="mt-3"><AvisoPendente aviso={avisoPendente} /></div>}
@@ -161,120 +163,12 @@ export default async function DetalheAtendimento({
           </details>
         )}
       </Cartao>
-
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <Cartao>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Veículo</h2>
-          {v && (
-            <Link href={`/veiculos/${v.id}`} className="flex items-center gap-3 hover:underline">
-              <Placa valor={formatarPlaca(v.placa)} />
-              <span className="text-sm">{[v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}</span>
-            </Link>
-          )}
-        </Cartao>
-        <Cartao>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Cliente</h2>
-          {c && (
-            <Link href={`/clientes/${c.id}`} className="hover:underline">
-              <p className="font-medium">{c.nome}</p>
-              <p className="text-sm text-slate-500">{formatarTelefone(c.telefone) || "Sem telefone"}</p>
-            </Link>
-          )}
-        </Cartao>
-        {atendimento.relato_cliente && (
-          <Cartao className="sm:col-span-2">
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">O que o cliente relatou</h2>
-            <p className="whitespace-pre-line text-sm">{atendimento.relato_cliente}</p>
-          </Cartao>
-        )}
-      </div>
-
-      <Cartao className="mb-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Ordem de serviço</h2>
-          {editor && !encerrado && <NovaTarefa atendimentoId={id} pessoas={pessoasTarefa} />}
-        </div>
-        <ListaTarefas tarefas={tarefas} abertos={abertos} usuarioId={perfil.id} editor={editor} encerrado={encerrado} pessoas={pessoasTarefa} />
-      </Cartao>
-
-      <Cartao className="mb-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Orçamentos</h2>
-          {editor && !encerrado && !temOrcamentoAberto && (
-            <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} />
-          )}
-        </div>
-        {orcamentos.length === 0 ? (
-          <p className="text-sm text-slate-500">Nenhum orçamento ainda.</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {orcamentos.map((o) => (
-              <li key={o.id}>
-                <Link href={`/atendimentos/${id}/orcamento/${o.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-marca-700">
-                  <span className="text-sm">
-                    <span className="font-semibold">Versão {o.versao}</span>
-                    {o.complementar && " · complementar"}
-                    <span className="text-slate-500"> · {data(o.created_at)}</span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="text-sm font-semibold tabular-nums">
-                      {moeda(o.total_aprovado != null && o.status !== "recusado" ? o.total_aprovado : o.total)}
-                    </span>
-                    <Etiqueta cor={COR_STATUS_ORCAMENTO[o.status]}>{NOMES_STATUS_ORCAMENTO[o.status]}</Etiqueta>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Cartao>
-
-      {editor && fase && (
-        <Cartao className="mb-6">
-          <h2 className="mb-3 font-semibold">Saída, pagamento e entrega</h2>
-          <div className="flex flex-col gap-5">
-            <section>
-              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Check-list de saída</h3>
-              {checklistSaida?.finalizado_em && midiaSaida ? (
-                <p className="text-sm text-green-700">Assinado por {checklistSaida.assinado_por} em {dataHora(checklistSaida.finalizado_em)} (detalhes abaixo).</p>
-              ) : encerrado ? (
-                <p className="text-sm text-slate-500">Não realizado.</p>
-              ) : (
-                <BotoesChecklistSaida atendimentoId={id} existe={Boolean(checklistSaida)} />
-              )}
-            </section>
-            <section>
-              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
-              <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} encerrado={atendimento.status === "entregue"} />
-            </section>
-            {atendimento.status === "pronto" && (
-              <section>
-                <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Entrega</h3>
-                <RegistrarEntrega
-                  atendimentoId={id}
-                  clienteNome={c?.nome ?? ""}
-                  saldo={saldo}
-                  tarefasAbertas={tarefas.filter((t) => t.status !== "concluida").length}
-                />
-              </section>
-            )}
-          </div>
+      {atendimento.relato_cliente && (
+        <Cartao className="mb-4">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">O que o cliente relatou</h2>
+          <p className="whitespace-pre-line text-sm">{atendimento.relato_cliente}</p>
         </Cartao>
       )}
-
-      <Cartao className="mb-6">
-        <h2 className="mb-3 font-semibold">Linha do tempo</h2>
-        {!encerrado && <div className="mb-4"><NovoRegistro atendimentoId={id} oficinaId={atendimento.oficina_id} /></div>}
-        <LinhaTempo eventos={eventos} usuarioId={perfil.id} editor={editor} />
-      </Cartao>
-
-      {checklistSaida?.finalizado_em && midiaSaida && (
-        <div className="mb-6">
-          <h2 className="mb-3 text-lg font-semibold">Check-list de saída</h2>
-          <VisualizacaoChecklist dados={checklistSaida} midia={midiaSaida} />
-        </div>
-      )}
-
       {!checklist ? (
         <Alerta tipo="info">Este atendimento não tem check-list de entrada.</Alerta>
       ) : !finalizado ? (
@@ -288,23 +182,165 @@ export default async function DetalheAtendimento({
           </BotaoLink>
         </Cartao>
       ) : (
-        <>
-          <Cartao className="mb-4">
-            <h2 className="mb-3 font-semibold">Enviar check-list ao cliente</h2>
-            {editor ? (
-              <Compartilhar
-                link={link}
-                whatsapp={whatsapp}
-                checklistId={checklist.id}
-                expirado={!checklist.urls_expiram_em || new Date(checklist.urls_expiram_em) < new Date()}
-              />
-            ) : (
-              <BotaoLink href={link} target="_blank" variante="secundario">Abrir página do cliente</BotaoLink>
-            )}
-          </Cartao>
-          <VisualizacaoChecklist dados={checklist} midia={midia!} />
-        </>
+        <Cartao>
+          <h2 className="mb-3 font-semibold">Check-list de entrada · enviar ao cliente</h2>
+          {editor ? (
+            <Compartilhar
+              link={link}
+              whatsapp={whatsapp}
+              checklistId={checklist.id}
+              expirado={!checklist.urls_expiram_em || new Date(checklist.urls_expiram_em) < new Date()}
+            />
+          ) : (
+            <BotaoLink href={link} target="_blank" variante="secundario">Abrir página do cliente</BotaoLink>
+          )}
+          <p className="mt-3 text-sm text-slate-500">O check-list completo, com fotos e assinatura, está na aba Histórico.</p>
+        </Cartao>
       )}
+    </>
+  );
+
+  const abaOrcamento = (
+    <Cartao>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Orçamentos</h2>
+        {editor && !encerrado && !temOrcamentoAberto && (
+          <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} />
+        )}
+      </div>
+      {orcamentos.length === 0 ? (
+        <p className="text-sm text-slate-500">Nenhum orçamento ainda.</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {orcamentos.map((o) => (
+            <li key={o.id}>
+              <Link href={`/atendimentos/${id}/orcamento/${o.id}`} className="flex items-center justify-between gap-3 py-3 hover:text-marca-700">
+                <span className="text-sm">
+                  <span className="font-semibold">Versão {o.versao}</span>
+                  {o.complementar && " · complementar"}
+                  <span className="text-slate-500"> · {data(o.created_at)}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="text-sm font-semibold tabular-nums">
+                    {moeda(o.total_aprovado != null && o.status !== "recusado" ? o.total_aprovado : o.total)}
+                  </span>
+                  <Etiqueta cor={COR_STATUS_ORCAMENTO[o.status]}>{NOMES_STATUS_ORCAMENTO[o.status]}</Etiqueta>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
+  );
+
+  const abaServico = (
+    <Cartao>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Ordem de serviço</h2>
+        <div className="flex flex-wrap gap-2">
+          {tarefas.length > 0 && <BotaoLink href={`/os/${id}`} target="_blank" variante="secundario">Imprimir OS</BotaoLink>}
+          {editor && !encerrado && <NovaTarefa atendimentoId={id} pessoas={pessoasTarefa} />}
+        </div>
+      </div>
+      <ListaTarefas tarefas={tarefas} abertos={abertos} usuarioId={perfil.id} editor={editor} encerrado={encerrado} pessoas={pessoasTarefa} />
+    </Cartao>
+  );
+
+  const abaEntrega = (
+    <Cartao>
+      <h2 className="mb-3 font-semibold">Saída, pagamento e entrega</h2>
+      {!fase ? (
+        <p className="text-sm text-slate-500">Esta parte é liberada quando o carro chega ao controle de qualidade ou fica pronto. Pagamentos antecipados também podem ser lançados aqui.</p>
+      ) : null}
+      <div className={`flex flex-col gap-5 ${fase ? "" : "mt-4"}`}>
+        {fase && (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Check-list de saída</h3>
+            {checklistSaida?.finalizado_em && midiaSaida ? (
+              <p className="text-sm text-green-700">Assinado por {checklistSaida.assinado_por} em {dataHora(checklistSaida.finalizado_em)} (detalhes na aba Histórico).</p>
+            ) : encerrado ? (
+              <p className="text-sm text-slate-500">Não realizado.</p>
+            ) : (
+              <BotoesChecklistSaida atendimentoId={id} existe={Boolean(checklistSaida)} />
+            )}
+          </section>
+        )}
+        <section>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
+          <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} encerrado={atendimento.status === "entregue"} />
+        </section>
+        {atendimento.status === "pronto" && (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Entrega</h3>
+            <RegistrarEntrega
+              atendimentoId={id}
+              clienteNome={c?.nome ?? ""}
+              saldo={saldo}
+              tarefasAbertas={tarefas.filter((t) => t.status !== "concluida").length}
+            />
+          </section>
+        )}
+      </div>
+    </Cartao>
+  );
+
+  const abaHistorico = (
+    <>
+      <Cartao className="mb-6">
+        <h2 className="mb-3 font-semibold">Linha do tempo</h2>
+        {!encerrado && <div className="mb-4"><NovoRegistro atendimentoId={id} oficinaId={atendimento.oficina_id} /></div>}
+        <LinhaTempo eventos={eventos} usuarioId={perfil.id} editor={editor} />
+      </Cartao>
+      {checklistSaida?.finalizado_em && midiaSaida && (
+        <div className="mb-6">
+          <h2 className="mb-3 text-lg font-semibold">Check-list de saída</h2>
+          <VisualizacaoChecklist dados={checklistSaida} midia={midiaSaida} />
+        </div>
+      )}
+      {checklist && finalizado && midia && (
+        <div className="mb-6">
+          <h2 className="mb-3 text-lg font-semibold">Check-list de entrada</h2>
+          <VisualizacaoChecklist dados={checklist} midia={midia} />
+        </div>
+      )}
+    </>
+  );
+
+  const abas: DefAba[] = [
+    { id: "resumo", rotulo: "Resumo", conteudo: resumo },
+    { id: "orcamento", rotulo: "Orçamento", contador: orcamentos.length, conteudo: abaOrcamento },
+    { id: "servico", rotulo: "Serviço", contador: tarefas.length ? `${tarefas.filter((t) => t.status === "concluida").length}/${tarefas.length}` : undefined, conteudo: abaServico },
+    ...(editor ? [{ id: "entrega" as const, rotulo: "Entrega", conteudo: abaEntrega }] : []),
+    { id: "historico", rotulo: "Histórico", contador: eventos.length, conteudo: abaHistorico },
+  ];
+
+  return (
+    <>
+      <Link href="/atendimentos" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Atendimentos</Link>
+      <AtualizarTempoReal oficinaId={atendimento.oficina_id} />
+
+      <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">Nº {atendimento.numero}</h1>
+            {v && <Link href={`/veiculos/${v.id}`} className="hover:opacity-80"><Placa valor={formatarPlaca(v.placa)} /></Link>}
+            <Etiqueta cor={atendimento.status === "entregue" ? "verde" : atendimento.status === "cancelado" ? "vermelho" : emAtraso ? "vermelho" : "laranja"}>
+              {NOMES_STATUS[atendimento.status]}{emAtraso && " · atrasado"}
+            </Etiqueta>
+          </div>
+          <p className="mt-1 truncate text-sm text-slate-600">
+            {v && [v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}
+            {c && <> · <Link href={`/clientes/${c.id}`} className="font-medium text-slate-800 hover:underline">{c.nome}</Link></>}
+            {c?.telefone && <span className="text-slate-500"> · {formatarTelefone(c.telefone)}</span>}
+          </p>
+        </div>
+        {c && <ContatoRapido telefone={c.telefone} nome={c.nome} />}
+      </header>
+
+      {assinado && <div className="mb-4"><Alerta tipo="sucesso">{ehSaida ? "Check-list de saída assinado e salvo." : "Check-list assinado e salvo."}</Alerta></div>}
+
+      <AbasAtendimento abas={abas} inicial={aba ?? (assinado ? "historico" : undefined)} passo={passo} />
     </>
   );
 }

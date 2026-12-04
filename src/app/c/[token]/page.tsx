@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import type { Avaria, ItemChecklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Alerta, Placa } from "@/components/ui";
@@ -34,18 +35,16 @@ export default async function ChecklistPublico({ params }: { params: Promise<{ t
   if (!data) notFound();
   const d = data as Publico;
   const v = d.veiculo;
+  const identidade = await carregarIdentidade(supabase, token);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 print:max-w-none print:p-0 print:text-[12px]">
-      <header className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xl font-bold">{d.oficina.nome}</p>
-          <p className="text-sm text-slate-600">
-            {[formatarTelefone(d.oficina.telefone), d.oficina.endereco].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <BotaoImprimir />
-      </header>
+    <main style={estiloMarca(identidade?.cor)} className="mx-auto max-w-3xl px-4 py-6 pb-24 print:max-w-none print:p-0 print:text-[12px]">
+      <CabecalhoPublico
+        identidade={identidade}
+        nomeReserva={d.oficina.nome}
+        detalhe={[formatarTelefone(d.oficina.telefone), d.oficina.endereco].filter(Boolean).join(" · ")}
+        acoes={<BotaoImprimir />}
+      />
 
       <h1 className="text-2xl font-bold tracking-tight">Check-list de entrada · nº {d.atendimento.numero}</h1>
       <div className="mb-6 mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
@@ -73,6 +72,7 @@ export default async function ChecklistPublico({ params }: { params: Promise<{ t
       />
 
       <footer className="mt-8 text-center text-xs text-slate-400">Gerado pelo FOLLow · gerenciamento de oficina</footer>
+      <FalarComOficina telefone={identidade?.telefone ?? d.oficina.telefone} mensagem={`Olá! Sobre o check-list do veículo ${formatarPlaca(v.placa)} (atendimento nº ${d.atendimento.numero}): `} />
     </main>
   );
 }

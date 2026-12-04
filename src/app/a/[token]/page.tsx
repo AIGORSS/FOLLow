@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import { ETAPAS_CLIENTE, dataHora, etapaCliente } from "@/lib/os";
 import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
-import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
+import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
 import { Recarregar } from "./recarregar";
 
@@ -58,15 +59,25 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
   const etapa = etapaCliente(a.status);
   const servicos = d.tarefas.filter((t) => t.tipo === "servico");
   const concluidos = servicos.filter((t) => t.status === "concluida").length;
-  const tel = somenteDigitos(d.oficina.telefone ?? "");
+  const identidade = await carregarIdentidade(supabase, token);
+  // Quando cada etapa começou (primeiro registro de status daquela etapa).
+  const inicioEtapa = ETAPAS_CLIENTE.map((e, i) => {
+    if (i === 0) return a.criado_em;
+    const datas = d.eventos
+      .filter((ev) => ev.tipo === "status" && ev.status && e.status.includes(ev.status))
+      .map((ev) => ev.criado_em)
+      .sort();
+    return datas[0] ?? null;
+  });
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6">
+    <main style={estiloMarca(identidade?.cor)} className="mx-auto max-w-2xl px-4 py-6 pb-24">
       <Recarregar segundos={60} />
-      <header className="mb-6 border-b border-slate-200 pb-4">
-        <p className="text-xl font-bold">{d.oficina.nome}</p>
-        <p className="text-sm text-slate-600">{[formatarTelefone(d.oficina.telefone), d.oficina.endereco].filter(Boolean).join(" · ")}</p>
-      </header>
+      <CabecalhoPublico
+        identidade={identidade}
+        nomeReserva={d.oficina.nome}
+        detalhe={[formatarTelefone(d.oficina.telefone), d.oficina.endereco].filter(Boolean).join(" · ")}
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Placa valor={formatarPlaca(d.veiculo.placa)} />
@@ -78,9 +89,6 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Situação atual</p>
         <h1 className="mt-1 text-2xl font-bold">{NOMES_STATUS[a.status]}</h1>
         <p className="mt-1 text-slate-700">{MENSAGENS[a.status]}</p>
-        {a.previsao_entrega && !["entregue", "cancelado"].includes(a.status) && (
-          <p className="mt-2 text-sm">Previsão de entrega: <strong>{dataHora(a.previsao_entrega)}</strong></p>
-        )}
         {a.garantia_ate && (
           <p className="mt-2 text-sm">Garantia do serviço até <strong>{new Date(`${a.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</strong></p>
         )}
@@ -90,14 +98,41 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           </Link>
         )}
 
+        {a.previsao_entrega && !["entregue", "cancelado"].includes(a.status) && (
+          <div className="mt-4 rounded-lg bg-marca-50 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-marca-700">Previsão de entrega</p>
+            <p className="text-xl font-bold">{dataHora(a.previsao_entrega)}</p>
+          </div>
+        )}
+
         {etapa >= 0 && (
-          <ol className="mt-5 grid grid-cols-6 gap-1" aria-label="Etapas do serviço">
-            {ETAPAS_CLIENTE.map((e, i) => (
-              <li key={e.rotulo} className="min-w-0 break-words" aria-current={i === etapa ? "step" : undefined}>
-                <div className={`h-2 rounded-full ${i <= etapa ? "bg-marca-600" : "bg-slate-200"}`} />
-                <p className={`mt-1 text-[11px] leading-tight ${i === etapa ? "font-semibold text-slate-900" : "text-slate-500"}`}>{e.rotulo}</p>
-              </li>
-            ))}
+          <ol className="mt-6 flex flex-col" aria-label="Etapas do serviço">
+            {ETAPAS_CLIENTE.map((e, i) => {
+              const feita = i < etapa || a.status === "entregue";
+              const atual = i === etapa && a.status !== "entregue";
+              return (
+                <li key={e.rotulo} className="relative flex gap-3 pb-5 last:pb-0" aria-current={atual ? "step" : undefined}>
+                  {i < ETAPAS_CLIENTE.length - 1 && (
+                    <span aria-hidden className={`absolute left-[15px] top-8 h-[calc(100%-2rem)] w-0.5 ${i < etapa ? "bg-marca-600" : "bg-slate-200"}`} />
+                  )}
+                  <span
+                    aria-hidden
+                    className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                      feita ? "bg-marca-600 text-white" : atual ? "bg-white text-marca-700 ring-4 ring-marca-600" : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    {feita ? "✓" : i + 1}
+                    {atual && <span className="absolute inset-0 rounded-full ring-4 ring-marca-600 animate-[pulsar_1.6s_ease-in-out_infinite]" />}
+                  </span>
+                  <div className="min-w-0 pt-1">
+                    <p className={`leading-tight ${atual ? "font-bold" : feita ? "font-medium" : "text-slate-500"}`}>
+                      {e.rotulo}{atual && <span className="ml-2 rounded-full bg-marca-600 px-2 py-0.5 text-xs font-semibold text-white">agora</span>}
+                    </p>
+                    {(feita || atual) && inicioEtapa[i] && <p className="text-xs text-slate-500">{dataHora(inicioEtapa[i]!)}</p>}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>
@@ -146,14 +181,12 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
             Check-list de entrada
           </Link>
         )}
-        {tel.length >= 10 && (
-          <a href={`https://wa.me/${tel.length <= 11 ? `55${tel}` : tel}`} target="_blank" rel="noopener noreferrer"
-            className="rounded-lg bg-green-600 px-4 py-2.5 font-medium text-white hover:bg-green-700">
-            Falar com a oficina
-          </a>
-        )}
       </div>
       <p className="mt-8 text-center text-xs text-slate-400">Esta página atualiza sozinha · FOLLow</p>
+      <FalarComOficina
+        telefone={identidade?.telefone ?? d.oficina.telefone}
+        mensagem={`Olá! Sobre o meu veículo ${formatarPlaca(d.veiculo.placa)} (atendimento nº ${a.numero}): `}
+      />
     </main>
   );
 }

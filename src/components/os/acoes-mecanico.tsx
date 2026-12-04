@@ -1,0 +1,143 @@
+"use client";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { comprimirImagem } from "@/lib/imagem";
+import { relogio, segundosAtuais, type Apontamento, type Tarefa } from "@/lib/os";
+import { createClient } from "@/lib/supabase/client";
+import { Alerta, Botao } from "@/components/ui";
+import { avisar } from "@/components/toast";
+import { acaoTarefa, registrarFotoServico, solicitarPeca } from "@/app/(app)/atendimentos/os-actions";
+
+const grande = "min-h-14 w-full text-base";
+
+/** Faixa fixa com o cronômetro da tarefa em andamento e botões grandes de pausar/concluir. */
+export function CronometroAtivo({
+  tarefa, aberto, placa,
+}: { tarefa: Pick<Tarefa, "id" | "descricao" | "segundos_trabalhados">; aberto: Apontamento; placa: string }) {
+  const router = useRouter();
+  const [agora, setAgora] = useState(() => Date.now());
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  function executar(acao: "pausar" | "concluir") {
+    setErro(null);
+    iniciar(async () => {
+      const r = await acaoTarefa(tarefa.id, acao);
+      if (r.erro) setErro(r.erro);
+      else avisar(acao === "pausar" ? "Tarefa pausada." : "Tarefa concluída.");
+      router.refresh();
+    });
+  }
+
+  return (
+    <section aria-label="Tarefa em andamento" className="mb-5 rounded-2xl border-2 border-marca-500 bg-marca-50 p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-marca-700">Em andamento · {placa}</p>
+      <p className="mt-1 text-lg font-semibold">{tarefa.descricao}</p>
+      <p className="my-2 font-mono text-4xl font-bold tabular-nums" aria-live="off">
+        {relogio(segundosAtuais(tarefa, [aberto], agora))}
+      </p>
+      {erro && <div className="mb-2"><Alerta>{erro}</Alerta></div>}
+      <div className="grid grid-cols-2 gap-3">
+        <Botao variante="secundario" className={grande} disabled={pendente} onClick={() => executar("pausar")}>⏸ Pausar</Botao>
+        <Botao className={`${grande} bg-green-700 hover:bg-green-800`} disabled={pendente} onClick={() => executar("concluir")}>✓ Concluir</Botao>
+      </div>
+    </section>
+  );
+}
+
+/** Atalhos do mecânico em cada carro: foto rápida e pedido de peça. */
+export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimentoId: string; oficinaId: string; legenda?: string }) {
+  const router = useRouter();
+  const [enviando, setEnviando] = useState(false);
+  const [pedindo, setPedindo] = useState(false);
+  const [descricao, setDescricao] = useState("");
+  const [qtd, setQtd] = useState("1");
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+
+  async function enviarFoto(arquivo: File | undefined) {
+    if (!arquivo) return;
+    setErro(null);
+    setEnviando(true);
+    try {
+      const blob = await comprimirImagem(arquivo);
+      const path = `${oficinaId}/servico/${atendimentoId}/${crypto.randomUUID()}.jpg`;
+      const { error } = await createClient().storage.from("checklists").upload(path, blob, { contentType: "image/jpeg" });
+      if (error) throw new Error(error.message);
+      const r = await registrarFotoServico(atendimentoId, path, legenda ?? "", false);
+      if (r.erro) throw new Error(r.erro);
+      avisar("Foto registrada na linha do tempo.");
+      router.refresh();
+    } catch (e) {
+      setErro(`Não foi possível enviar a foto: ${(e as Error).message}`);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function pedir(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    iniciar(async () => {
+      const r = await solicitarPeca(atendimentoId, descricao, Number(qtd.replace(",", ".")) || 1);
+      if (r.erro) { setErro(r.erro); return; }
+      avisar("Pedido de peça enviado ao balcão.");
+      setDescricao("");
+      setQtd("1");
+      setPedindo(false);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {erro && <Alerta>{erro}</Alerta>}
+      <div className="grid grid-cols-2 gap-2">
+        <label className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-600 ${grande} ${enviando ? "opacity-60" : ""}`}>
+          {enviando ? "Enviando…" : "📷 Foto"}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            disabled={enviando}
+            onChange={(e) => { void enviarFoto(e.target.files?.[0]); e.target.value = ""; }}
+          />
+        </label>
+        <Botao variante="secundario" className={`${grande} whitespace-nowrap px-2`} aria-expanded={pedindo} onClick={() => setPedindo((p) => !p)}>
+          🔩 Pedir peça
+        </Botao>
+      </div>
+      {pedindo && (
+        <form onSubmit={pedir} className="grid grid-cols-[1fr_5rem] gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <label className="sr-only" htmlFor={`peca-${atendimentoId}`}>Peça</label>
+          <input
+            id={`peca-${atendimentoId}`}
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+            required
+            maxLength={300}
+            autoFocus
+            placeholder="Qual peça? Ex.: pastilha dianteira"
+            className="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+          />
+          <label className="sr-only" htmlFor={`qtd-${atendimentoId}`}>Quantidade</label>
+          <input
+            id={`qtd-${atendimentoId}`}
+            value={qtd}
+            onChange={(e) => setQtd(e.target.value)}
+            inputMode="decimal"
+            className="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-center text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+          />
+          <Botao type="submit" className={`col-span-2 ${grande}`} disabled={pendente || !descricao.trim()}>
+            {pendente ? "Enviando…" : "Pedir ao balcão"}
+          </Botao>
+        </form>
+      )}
+    </div>
+  );
+}

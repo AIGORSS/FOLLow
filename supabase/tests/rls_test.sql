@@ -540,6 +540,30 @@ set role anon;
 select pg_temp.esperar_erro($$select * from public.consultas_placa$$, 'permission denied');
 reset role;
 
+-- ===================== Interface: pedido de peça e identidade =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select id as at_aberto, token_publico as tok_id from public.atendimentos where status not in ('entregue', 'cancelado') order by numero limit 1 \gset
+select public.solicitar_peca(:'at_aberto', 'Pastilha dianteira', 2) as t_pedida \gset
+select pg_temp.igual((select count(*) from public.os_tarefas where id = :'t_pedida' and tipo = 'peca' and status = 'pendente' and quantidade = 2), 1, 'mecânico pede peça e vira tarefa pendente');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at_aberto' and texto = 'Pedido de peça: Pastilha dianteira (× 2)' and not publico), 1, 'pedido de peça fica na linha do tempo (interno)');
+select pg_temp.esperar_erro(format($$select public.solicitar_peca(%L, '  ')$$, :'at_aberto'), 'Descreva a peça');
+select pg_temp.esperar_erro(format($$select public.solicitar_peca(%L, 'Filtro', 0)$$, :'at_aberto'), 'Quantidade inválida');
+select pg_temp.esperar_erro(format($$select public.solicitar_peca(%L, 'Filtro')$$, :'at1'), 'encerrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$select public.solicitar_peca(%L, 'Filtro')$$, :'at_aberto'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.oficinas set cor_marca = '#1d4ed8', logo = 'data:image/png;base64,iVBORw0KGgo=' where id = public.oficina_atual();
+select pg_temp.esperar_erro($$update public.oficinas set cor_marca = 'azul' where id = public.oficina_atual()$$, 'check constraint');
+select pg_temp.esperar_erro($$update public.oficinas set logo = 'javascript:alert(1)' where id = public.oficina_atual()$$, 'check constraint');
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.identidade_publica(:'tok_id') j) s where j->>'cor' = '#1d4ed8' and j->>'logo' like 'data:image/png%'), 1, 'link do atendimento recebe logo e cor da oficina');
+select pg_temp.igual((select count(*) from (select public.identidade_publica(:'otok') j) s where j->>'cor' = '#1d4ed8'), 1, 'link do orçamento recebe a cor da oficina');
+select pg_temp.igual((select count(*) from (select public.identidade_publica(gen_random_uuid()) j) s where j is not null), 0, 'token errado não mostra a oficina');
+select pg_temp.esperar_erro(format($$select public.solicitar_peca(%L, 'Filtro')$$, :'at_aberto'), 'permission denied');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

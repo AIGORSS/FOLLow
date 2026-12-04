@@ -171,6 +171,17 @@ faturamento (pelos recebimentos), ticket médio e tempo médio na oficina dos ve
 aprovação de orçamentos (quantidade e valor), entregas no prazo, margem em peças, recebimentos por dia,
 serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os dias seguem o horário de Brasília.
 
+## Interface
+
+- **Celular primeiro:** menu inferior por perfil. O balcão vê Painel, Pátio, **+ Novo**, Atendimentos e Mais; o mecânico vê Minhas OS, Pátio e Buscar. Em "Mais" ficam o usuário, a oficina, os demais atalhos e o botão Sair.
+- **Busca global** (`/buscar`, ícone de lupa no topo): procura placa, cliente, telefone, documento ou número do atendimento (`#12`). Se a placa não existir, oferece abrir um atendimento com ela.
+- **Atendimento em abas** (Resumo, Orçamento, Serviço, Entrega, Histórico), com o cartão **Próximo passo** indicando o que fazer agora. Ícones de WhatsApp e ligação aparecem nas listas e no cabeçalho.
+- **Novo atendimento pela placa:** se o carro já existir, cliente e veículo são puxados automaticamente; se for novo, o cadastro do cliente e do veículo é feito na mesma tela.
+- **Mecânico:** entra direto em Minhas OS, com botões grandes, cronômetro ao vivo da tarefa em andamento, **📷 Foto** (abre a câmera) e **🔩 Pedir peça**. O pedido vira uma peça a receber no painel do balcão e um comentário interno.
+- **Indicadores** comparados com o período anterior (↑/↓), com atalho para a lista.
+- **Páginas do cliente** com o logo e a cor da oficina (Ajustes → Oficina → Identidade), resumo do orçamento ("fazer agora" / "pode esperar"), botão de aprovar fixo no rodapé, etapas visuais do serviço e o botão **Falar com a oficina** no WhatsApp.
+- **Modo escuro** automático (segue o celular/computador), avisos rápidos de confirmação, telas de carregamento e **instalação como app** (PWA: no celular, use "Adicionar à tela inicial").
+
 ## Testes ponta a ponta
 
 O teste em `e2e/` percorre o fluxo inteiro no navegador: cadastro de cliente e veículo, check-list com foto e

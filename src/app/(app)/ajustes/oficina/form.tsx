@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { salvarOficina } from "../actions";
 import { Alerta, Campo } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
@@ -10,6 +10,19 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
   const v = estado.valores ?? inicial;
   const e = estado.campos ?? {};
   const avisar = new Set((v.notificar_status ?? "").split(",").filter(Boolean));
+  const [logo, setLogo] = useState(v.logo ?? "");
+  const [cor, setCor] = useState(v.cor_marca || "#ea580c");
+  const [erroLogo, setErroLogo] = useState<string | null>(null);
+
+  async function escolherLogo(arquivo: File | undefined) {
+    if (!arquivo) return;
+    setErroLogo(null);
+    try {
+      setLogo(await reduzirLogo(arquivo));
+    } catch {
+      setErroLogo("Não foi possível ler a imagem. Use PNG ou JPG.");
+    }
+  }
   return (
     <form action={acao} className="flex flex-col gap-4">
       {estado.erro && <Alerta>{estado.erro}</Alerta>}
@@ -20,6 +33,36 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
         <Campo rotulo="Telefone / WhatsApp" name="telefone" type="tel" defaultValue={v.telefone} erro={e.telefone} />
         <Campo rotulo="E-mail" name="email" type="email" defaultValue={v.email} erro={e.email} />
         <Campo rotulo="Endereço" name="endereco" defaultValue={v.endereco} erro={e.endereco} />
+      </div>
+      <h2 className="mt-2 font-semibold">Identidade nas páginas do cliente</h2>
+      <p className="-mt-2 text-sm text-slate-600">Logo e cor aparecem no check-list, no orçamento e no acompanhamento que o cliente recebe.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-slate-700">Logo</span>
+          <input type="hidden" name="logo" value={logo} />
+          <div className="flex items-center gap-3">
+            <div className="flex h-16 w-28 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-[#fff]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {logo ? <img src={logo} alt="Logo da oficina" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-[#94a3b8]">Sem logo</span>}
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="cursor-pointer text-sm font-semibold text-marca-700 hover:underline">
+                {logo ? "Trocar imagem" : "Escolher imagem"}
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(ev) => { void escolherLogo(ev.target.files?.[0]); ev.target.value = ""; }} />
+              </label>
+              {logo && <button type="button" onClick={() => setLogo("")} className="text-left text-sm text-slate-600 hover:underline">Remover</button>}
+            </div>
+          </div>
+          {(erroLogo || e.logo) && <p className="text-sm text-red-700">{erroLogo ?? e.logo}</p>}
+        </div>
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-slate-700">Cor principal</span>
+          <span className="flex items-center gap-3">
+            <input type="color" name="cor_marca" value={cor} onChange={(ev) => setCor(ev.target.value)} className="h-11 w-16 cursor-pointer rounded border border-slate-300 bg-white p-1" />
+            <span className="font-mono text-sm text-slate-600">{cor}</span>
+          </span>
+          <span className="text-xs text-slate-500">Usada no topo e nos botões das páginas do cliente.</span>
+        </label>
       </div>
       <h2 className="mt-2 font-semibold">Orçamentos e garantia</h2>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -55,4 +98,26 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
       <div className="flex justify-end"><BotaoEnviar>Salvar</BotaoEnviar></div>
     </form>
   );
+}
+
+/** Reduz o logo para no máximo 320×160 px (fica leve para guardar e carregar no celular do cliente). */
+async function reduzirLogo(arquivo: File): Promise<string> {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, falha) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = falha;
+      i.src = url;
+    });
+    const escala = Math.min(1, 320 / img.width, 160 / img.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * escala));
+    canvas.height = Math.max(1, Math.round(img.height * escala));
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const webp = canvas.toDataURL("image/webp", 0.9);
+    return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

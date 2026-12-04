@@ -35,6 +35,29 @@ export function intervalo(chave: string | undefined, hoje: string): { chave: Cha
   }
 }
 
+/**
+ * Período anterior de mesmo tamanho, para comparação ("vs. período anterior").
+ * Para "este mês" compara com os mesmos dias do mês passado; "mês passado" com o mês retrasado.
+ */
+export function periodoAnterior(p: { chave: ChavePeriodo; inicio: string; fim: string }): { inicio: string; fim: string } {
+  if (p.chave === "mes" || p.chave === "mes-anterior") {
+    const [a, m] = p.inicio.split("-").map(Number);
+    const inicio = new Date(Date.UTC(m === 1 ? a - 1 : a, m === 1 ? 11 : m - 2, 1)).toISOString().slice(0, 10);
+    const fimMes = somarDias(p.inicio, -1);
+    const dias = Number(p.fim.slice(8, 10)) - 1;
+    const fim = p.chave === "mes" ? somarDias(inicio, dias) : fimMes;
+    return { inicio, fim: fim > fimMes ? fimMes : fim };
+  }
+  const dias = Math.round((new Date(`${p.fim}T12:00:00Z`).getTime() - new Date(`${p.inicio}T12:00:00Z`).getTime()) / 86400000) + 1;
+  return { inicio: somarDias(p.inicio, -dias), fim: somarDias(p.inicio, -1) };
+}
+
+/** Variação percentual entre dois valores; null quando não há base de comparação. */
+export function variacao(atual: number, anterior: number): number | null {
+  if (!Number.isFinite(atual) || !Number.isFinite(anterior) || anterior === 0) return null;
+  return Math.round(((atual - anterior) / Math.abs(anterior)) * 100);
+}
+
 /** Todos os dias do intervalo, preenchendo com 0 os dias sem valor. */
 export function serieDiaria(inicio: string, fim: string, valores: { dia: string; valor: number }[]) {
   const mapa = new Map(valores.map((v) => [v.dia, Number(v.valor)]));

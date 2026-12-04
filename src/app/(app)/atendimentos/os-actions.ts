@@ -65,6 +65,20 @@ export async function adicionarTarefa(atendimentoId: string, _: EstadoForm, form
   return { sucesso: "Tarefa adicionada." };
 }
 
+/** "Preciso de peça": o mecânico (ou o balcão) pede uma peça; vira tarefa de peça a receber. */
+export async function solicitarPeca(atendimentoId: string, descricao: string, quantidade: number): Promise<Resultado> {
+  const { supabase } = await exigirPerfil();
+  if (!uuid.safeParse(atendimentoId).success) return { erro: "Atendimento inválido." };
+  const texto = (descricao ?? "").trim();
+  if (!texto) return { erro: "Descreva a peça." };
+  if (texto.length > 300) return { erro: "Descrição muito longa." };
+  if (!Number.isFinite(quantidade) || quantidade <= 0 || quantidade > 9999) return { erro: "Quantidade inválida." };
+  const { error } = await supabase.rpc("solicitar_peca", { p_atendimento: atendimentoId, p_descricao: texto, p_quantidade: quantidade });
+  if (error) return { erro: mensagemErroBanco(error) };
+  await revalidar(atendimentoId);
+  return {};
+}
+
 export async function atribuirTarefa(tarefaId: string, mecanicoId: string | null): Promise<Resultado> {
   const { supabase } = await exigirEditor();
   if (mecanicoId && !uuid.safeParse(mecanicoId).success) return { erro: "Responsável inválido." };

@@ -55,10 +55,15 @@ export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<
   const permitidos = new Set(STATUS_NOTIFICAVEIS.map((s) => s.status));
   const notificar_status = [...new Set(formData.getAll("notificar_status").map(String))].filter((s) => permitidos.has(s as StatusAtendimento));
   const notificar_email = formData.get("notificar_email") === "on";
+  const logo = (valores.logo ?? "").trim() || null;
+  if (logo && (logo.length > 300000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo))) {
+    return { erro: "Logo inválido. Use uma imagem PNG ou JPG.", campos: { logo: "Imagem inválida" }, valores };
+  }
+  const cor_marca = /^#[0-9a-fA-F]{6}$/.test(valores.cor_marca ?? "") ? valores.cor_marca.toLowerCase() : null;
   valores.notificar_status = notificar_status.join(",");
   valores.notificar_email = notificar_email ? "on" : "";
   const { error } = await supabase.from("oficinas")
-    .update({ ...r.data, notificar_status, notificar_email })
+    .update({ ...r.data, notificar_status, notificar_email, logo, cor_marca })
     .eq("id", perfil.oficina_id);
   if (error) return { erro: mensagemErroBanco(error), valores };
   revalidatePath("/", "layout");

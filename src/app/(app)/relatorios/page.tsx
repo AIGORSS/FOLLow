@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
-import { PERIODOS, diaCurto, duracaoHoras, hojeBrasilia, intervalo, pct, serieDiaria } from "@/lib/relatorios";
+import { PERIODOS, diaCurto, duracaoHoras, hojeBrasilia, intervalo, pct, periodoAnterior, serieDiaria, variacao } from "@/lib/relatorios";
 import { Alerta, Cabecalho, Cartao } from "@/components/ui";
 import { Barras, Colunas, Numero } from "@/components/graficos";
 
@@ -37,8 +37,19 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   if (!podeEditarCadastros(perfil.papel)) redirect("/");
   const { periodo } = await searchParams;
   const p = intervalo(periodo, hojeBrasilia());
-  const { data, error } = await supabase.rpc("indicadores", { p_inicio: p.inicio, p_fim: p.fim });
+  const ant = periodoAnterior(p);
+  const [{ data, error }, { data: dadosAnt }] = await Promise.all([
+    supabase.rpc("indicadores", { p_inicio: p.inicio, p_fim: p.fim }),
+    supabase.rpc("indicadores", { p_inicio: ant.inicio, p_fim: ant.fim }),
+  ]);
   const ind = data as Indicadores | null;
+  const anterior = dadosAnt as Indicadores | null;
+  const vs = (f: (i: Indicadores) => number | null) => {
+    if (!ind || !anterior) return null;
+    const a = f(ind);
+    const b = f(anterior);
+    return a == null || b == null ? null : variacao(Number(a), Number(b));
+  };
 
   const aprovacaoQtd = ind ? pct(ind.orcamentos_aprovados, ind.orcamentos_respondidos) : null;
   const aprovacaoValor = ind ? pct(Number(ind.valor_aprovado), Number(ind.valor_orcado)) : null;
@@ -46,7 +57,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Cabecalho titulo="Indicadores" descricao={`De ${dataBr(p.inicio)} a ${dataBr(p.fim)}`} />
+      <Cabecalho titulo="Indicadores" descricao={`De ${dataBr(p.inicio)} a ${dataBr(p.fim)} · comparado com ${dataBr(ant.inicio)} a ${dataBr(ant.fim)}`} />
 
       <nav aria-label="Período" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         {PERIODOS.map((o) => (
@@ -66,13 +77,14 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Numero rotulo="Faturamento" valor={moeda(Number(ind.faturamento))} detalhe={`${ind.recebimentos} recebimento(s)`} />
-            <Numero rotulo="Ticket médio" valor={ind.ticket_medio ? moeda(Number(ind.ticket_medio)) : "—"} detalhe="por veículo entregue" />
-            <Numero rotulo="Veículos entregues" valor={ind.entregues} detalhe={`${ind.abertos} atendimento(s) aberto(s)`} />
-            <Numero rotulo="Tempo na oficina" valor={duracaoHoras(ind.permanencia_horas === null ? null : Number(ind.permanencia_horas))} detalhe="média da entrada à entrega" />
+            <Numero rotulo="Faturamento" valor={moeda(Number(ind.faturamento))} variacao={vs((i) => Number(i.faturamento))} detalhe={`${ind.recebimentos} recebimento(s)`} />
+            <Numero rotulo="Ticket médio" valor={ind.ticket_medio ? moeda(Number(ind.ticket_medio)) : "—"} variacao={vs((i) => i.ticket_medio)} detalhe="por veículo entregue" />
+            <Numero rotulo="Veículos entregues" valor={ind.entregues} variacao={vs((i) => i.entregues)} detalhe={`${ind.abertos} atendimento(s) aberto(s)`} href="/atendimentos?todos=1" />
+            <Numero rotulo="Tempo na oficina" valor={duracaoHoras(ind.permanencia_horas === null ? null : Number(ind.permanencia_horas))} variacao={vs((i) => i.permanencia_horas)} menorMelhor detalhe="média da entrada à entrega" />
             <Numero
               rotulo="Aprovação de orçamentos"
               valor={aprovacaoQtd === null ? "—" : `${aprovacaoQtd}%`}
+              variacao={vs((i) => pct(i.orcamentos_aprovados, i.orcamentos_respondidos))}
               detalhe={ind.orcamentos_respondidos ? `${ind.orcamentos_aprovados} de ${ind.orcamentos_respondidos} respondidos` : "nenhuma resposta no período"}
             />
             <Numero
