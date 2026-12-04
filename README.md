@@ -179,6 +179,14 @@ serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os di
 - **Chegou → abrir atendimento:** abre o novo atendimento já com placa, cliente e serviço preenchidos e liga o agendamento ao atendimento.
 - O cartão é destacado quando dois carros do mesmo mecânico ficam com horários sobrepostos. Também dá para marcar falta, cancelar ou remarcar.
 
+## Estoque
+
+- **Estoque** (`/estoque`): saldo de cada peça ativa do catálogo, valor em estoque pelo custo e filtro "Abaixo do mínimo" (o mínimo é definido no cadastro da peça). Mecânicos consultam; balcão e administração lançam.
+- **Movimentos** (`/estoque/<peça>`): entrada (com custo, que atualiza o custo da peça, e fornecedor), saída fora de OS e contagem — informa-se o que há na prateleira e o sistema calcula a diferença. Movimentos não se editam nem se apagam: o histórico mostra cada um com o saldo depois dele.
+- **Automático na OS:** "Recebi" no Painel dá entrada da peça comprada para a OS; na entrega do veículo, as peças da OS ligadas ao catálogo dão baixa. Peça comprada para o carro entra e sai; peça tirada da prateleira só sai.
+- **Pedido ao fornecedor** (`/estoque/pedido`): lista o que está abaixo do mínimo com a quantidade sugerida (até o dobro do mínimo), e monta a mensagem para o WhatsApp do fornecedor.
+- O Painel avisa quantas peças estão abaixo do mínimo.
+
 ## Interface
 
 - **Celular primeiro:** menu inferior por perfil. O balcão vê Painel, Pátio, **+ Novo**, Atendimentos e Mais; o mecânico vê Minhas OS, Pátio e Buscar. Em "Mais" ficam o usuário, a oficina, os demais atalhos e o botão Sair.

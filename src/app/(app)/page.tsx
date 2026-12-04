@@ -11,6 +11,7 @@ import { carregarAvisos } from "@/lib/notificacoes-dados";
 import { origemAtual } from "@/lib/origem";
 import { diaCurto, hojeBrasilia, intervalo, serieDiaria } from "@/lib/relatorios";
 import { diaDe, horaDe, limitesDoDia, precisaLembrete, somarDias, type StatusAgendamento } from "@/lib/agenda";
+import { abaixoDoMinimo } from "@/lib/estoque";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
 import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { AvisoPendente } from "@/components/os/avisos";
@@ -67,7 +68,7 @@ export default async function Painel() {
   const ids = carros.map((c) => c.id);
   const prontos = carros.filter((c) => c.status === "pronto").map((c) => c.id);
   const hojeDia = hojeBrasilia(new Date(agora));
-  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda] = editor
+  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque] = editor
     ? await Promise.all([
         ids.length
           ? supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids)
@@ -90,6 +91,7 @@ export default async function Painel() {
           .gte("inicio", limitesDoDia(hojeDia).de)
           .lt("inicio", limitesDoDia(somarDias(hojeDia, 1)).ate)
           .order("inicio"),
+        supabase.from("pecas").select("estoque_atual, estoque_minimo").eq("ativo", true).gt("estoque_minimo", 0).limit(2000),
       ])
     : [];
 
@@ -129,6 +131,8 @@ export default async function Painel() {
   const agendaHoje = agendaLinhas.filter((a) => diaDe(a.inicio) === hojeDia && a.status !== "cancelado");
   const lembretesAmanha = agendaLinhas.filter((a) => precisaLembrete(a, new Date(agora))).length;
 
+  const pecasRepor = ((estoque?.data ?? []) as { estoque_atual: number; estoque_minimo: number }[]).filter(abaixoDoMinimo).length;
+
   const atrasados = conta((c) => c.atrasado);
   const numeros = [
     { rotulo: "No pátio", valor: carros.length, filtro: { tipo: "todos" as const } },
@@ -153,7 +157,7 @@ export default async function Painel() {
       />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
-        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos"] : ["atendimentos", "os_tarefas"]}
+        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos"] : ["atendimentos", "os_tarefas"]}
       />
 
       <Cartao className="mb-6">
@@ -165,6 +169,12 @@ export default async function Painel() {
 
       {editor && (
         <>
+          {pecasRepor > 0 && (
+            <Link href="/estoque?f=baixo" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 hover:bg-red-100">
+              <span>📦 {pecasRepor} {pecasRepor === 1 ? "peça abaixo do estoque mínimo" : "peças abaixo do estoque mínimo"}</span>
+              <span aria-hidden>Repor →</span>
+            </Link>
+          )}
           <Cartao className="mb-6">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-semibold">Agenda de hoje{agendaHoje.length > 0 && ` (${agendaHoje.length})`}</h2>
