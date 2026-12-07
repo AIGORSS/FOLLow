@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { esquemaDadosChecklist, itensDoModelo, type DadosChecklist } from "@/lib/checklist";
+import { esquemaDadosChecklist, itensDoModelo, posicoesFaltando, type DadosChecklist } from "@/lib/checklist";
 import { esquemaCliente, esquemaVeiculo, lerForm } from "@/lib/esquemas";
 import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
 import { STATUS_ENCERRADOS } from "@/lib/tipos";
@@ -169,12 +169,17 @@ export async function salvarChecklist(id: string, dados: DadosChecklist): Promis
   return {};
 }
 
-export async function registrarFoto(checklistId: string, path: string): Promise<{ erro?: string; id?: string; url?: string }> {
+const esquemaReferencia = z.string().regex(/^(slot|avaria|item|pertence):[a-z0-9_]{1,40}$/).nullable();
+
+export async function registrarFoto(
+  checklistId: string, path: string, referencia: string | null = null,
+): Promise<{ erro?: string; id?: string; url?: string }> {
   const { supabase, perfil } = await exigirEditor();
   if (!path.startsWith(`${perfil.oficina_id}/${checklistId}/`)) return { erro: "Caminho de arquivo inválido." };
+  if (!esquemaReferencia.safeParse(referencia).success) return { erro: "Vínculo da foto inválido." };
   const { data, error } = await supabase
     .from("checklist_fotos")
-    .insert({ oficina_id: perfil.oficina_id, checklist_id: checklistId, path })
+    .insert({ oficina_id: perfil.oficina_id, checklist_id: checklistId, path, referencia })
     .select("id")
     .single();
   if (error) {
@@ -199,7 +204,7 @@ export async function removerFoto(fotoId: string): Promise<{ erro?: string }> {
 async function renovarUrlsPublicas(supabase: Awaited<ReturnType<typeof exigirPerfil>>["supabase"], checklistId: string) {
   const [{ data: checklist }, { data: fotos }] = await Promise.all([
     supabase.from("checklists").select("assinatura_path").eq("id", checklistId).single(),
-    supabase.from("checklist_fotos").select("path, legenda").eq("checklist_id", checklistId).order("created_at"),
+    supabase.from("checklist_fotos").select("path, legenda, referencia").eq("checklist_id", checklistId).order("created_at"),
   ]);
   const caminhos = [...(fotos ?? []).map((f) => f.path), ...(checklist?.assinatura_path ? [checklist.assinatura_path] : [])];
   const { data: assinadas, error } = caminhos.length
@@ -209,7 +214,7 @@ async function renovarUrlsPublicas(supabase: Awaited<ReturnType<typeof exigirPer
 
   const urlDe = (p: string) => assinadas?.find((a) => a.path === p)?.signedUrl ?? null;
   const urls = {
-    fotos: (fotos ?? []).map((f) => ({ url: urlDe(f.path), legenda: f.legenda })).filter((f) => f.url),
+    fotos: (fotos ?? []).map((f) => ({ url: urlDe(f.path), legenda: f.legenda, referencia: f.referencia })).filter((f) => f.url),
     assinatura: checklist?.assinatura_path ? urlDe(checklist.assinatura_path) : null,
   };
   const expira = new Date(Date.now() + (VALIDADE_LINK_SEG - 3600) * 1000).toISOString();
@@ -232,6 +237,14 @@ export async function finalizarChecklist(
   const nome = assinatura.assinado_por.trim();
   if (nome.length < 2) return { erro: "Informe o nome de quem está assinando." };
   if (!assinatura.assinatura_path.startsWith(`${perfil.oficina_id}/${id}/`)) return { erro: "Assinatura inválida." };
+
+  const { data: atual } = await supabase.from("checklists").select("tipo").eq("id", id).maybeSingle();
+  if (!atual) return { erro: "Check-list não encontrado." };
+  if (atual.tipo === "entrada") {
+    const { data: refs } = await supabase.from("checklist_fotos").select("referencia").eq("checklist_id", id);
+    const faltam = posicoesFaltando((refs ?? []).map((f) => f.referencia));
+    if (faltam.length) return { erro: `Faltam fotos obrigatórias: ${faltam.map((p) => p.rotulo).join(", ")}.` };
+  }
 
   const { data: checklist, error } = await supabase
     .from("checklists")
@@ -263,4 +276,51 @@ export async function renovarLink(checklistId: string): Promise<{ erro?: string 
   const r = await renovarUrlsPublicas(supabase, checklistId);
   revalidatePath("/atendimentos", "layout");
   return r;
+}
+
+/**
+ * Inclui um item do check-list (marcado como Problema/Atenção) no orçamento em rascunho
+ * do atendimento, criando o rascunho se ainda não houver orçamento em aberto.
+ */
+export async function adicionarAoOrcamento(
+  checklistId: string, indice: number,
+): Promise<{ erro?: string; orcamentoId?: string }> {
+  const { supabase, perfil } = await exigirEditor();
+  if (!z.uuid().safeParse(checklistId).success || !Number.isInteger(indice) || indice < 0) return { erro: "Item inválido." };
+  const { data: ck } = await supabase
+    .from("checklists").select("atendimento_id, itens, finalizado_em").eq("id", checklistId).maybeSingle();
+  if (!ck) return { erro: "Check-list não encontrado." };
+  const item = (ck.itens as { item: string; categoria: string; obs?: string; situacao: string | null }[])[indice];
+  if (!item || !["avaria", "atencao"].includes(item.situacao ?? "")) return { erro: "Marque o item como Problema ou Atenção." };
+
+  const { data: abertos } = await supabase
+    .from("orcamentos").select("id, status").eq("atendimento_id", ck.atendimento_id).in("status", ["rascunho", "enviado"]);
+  let orcamentoId = abertos?.find((o) => o.status === "rascunho")?.id as string | undefined;
+  if (!orcamentoId && abertos?.length) {
+    return { erro: "O orçamento já foi enviado ao cliente. Crie uma nova versão para incluir este item." };
+  }
+  if (!orcamentoId) {
+    const { data: novo, error } = await supabase
+      .from("orcamentos")
+      .insert({ oficina_id: perfil.oficina_id, atendimento_id: ck.atendimento_id, criado_por: perfil.id })
+      .select("id").single();
+    if (error) return { erro: mensagemErroBanco(error) };
+    orcamentoId = novo.id as string;
+  }
+
+  const { count } = await supabase.from("orcamento_itens").select("id", { count: "exact", head: true }).eq("orcamento_id", orcamentoId);
+  const descricao = [`${item.categoria}: ${item.item}`, item.obs?.trim()].filter(Boolean).join(" — ").slice(0, 200);
+  const { error } = await supabase.from("orcamento_itens").insert({
+    oficina_id: perfil.oficina_id,
+    orcamento_id: orcamentoId,
+    ordem: count ?? 0,
+    tipo: "servico",
+    descricao,
+    quantidade: 1,
+    preco_unitario: 0,
+    prioridade: item.situacao === "avaria" ? "urgente" : "recomendado",
+  });
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath(`/atendimentos/${ck.atendimento_id}`);
+  return { orcamentoId };
 }

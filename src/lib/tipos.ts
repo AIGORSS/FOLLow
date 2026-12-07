@@ -99,25 +99,32 @@ export type Atendimento = {
   garantia_ate: string | null;
 };
 
-export type SituacaoItem = "ok" | "avaria" | "ausente" | null;
+/** "avaria" é exibido como "Problema" (valor mantido por compatibilidade). */
+export type SituacaoItem = "ok" | "atencao" | "avaria" | "ausente" | null;
 
 export type ItemChecklist = {
   categoria: string;
   item: string;
   situacao: SituacaoItem;
   obs?: string;
+  /** Já incluído no orçamento a partir do check-list. */
+  orcado?: boolean;
 };
 
-export type TipoAvaria = "risco" | "amassado" | "quebrado" | "outro";
+export type TipoAvaria = "risco" | "amassado" | "quebrado" | "faltando" | "outro";
 
 export const NOMES_AVARIA: Record<TipoAvaria, string> = {
   risco: "Risco",
   amassado: "Amassado",
   quebrado: "Quebrado/trincado",
+  faltando: "Peça faltando",
   outro: "Outro",
 };
 
-export type Avaria = { x: number; y: number; tipo: TipoAvaria; descricao: string };
+export type Avaria = { id?: string; x: number; y: number; tipo: TipoAvaria; descricao: string };
+
+/** Pertence do cliente deixado no veículo; "devolvido" é marcado no check-list de saída. */
+export type Pertence = { id: string; descricao: string; devolvido?: boolean | null };
 
 export const NIVEIS_COMBUSTIVEL = [
   { valor: 0, rotulo: "Reserva" },
@@ -137,6 +144,7 @@ export type Checklist = {
   combustivel: number | null;
   itens: ItemChecklist[];
   avarias: Avaria[];
+  pertences: Pertence[];
   objetos: string | null;
   observacoes: string | null;
   assinatura_path: string | null;
@@ -153,6 +161,6 @@ export type ModeloChecklist = {
 
 /** URLs temporárias usadas na visualização (fotos e assinatura). */
 export type MidiaChecklist = {
-  fotos: { id?: string; url: string; legenda?: string | null }[];
+  fotos: { id?: string; url: string; legenda?: string | null; referencia?: string | null }[];
   assinatura: string | null;
 };

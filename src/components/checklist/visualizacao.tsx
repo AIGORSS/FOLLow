@@ -1,5 +1,5 @@
-import { agruparPorCategoria, resumoItens } from "@/lib/checklist";
-import { NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type ItemChecklist, type MidiaChecklist } from "@/lib/tipos";
+import { POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, legendaFoto, resumoItens, rotuloSituacao } from "@/lib/checklist";
+import { NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type ItemChecklist, type MidiaChecklist, type Pertence } from "@/lib/tipos";
 import { MapaCarro } from "./mapa-carro";
 
 type Dados = {
@@ -7,6 +7,7 @@ type Dados = {
   combustivel: number | null;
   itens: ItemChecklist[];
   avarias: Avaria[];
+  pertences?: Pertence[] | null;
   objetos: string | null;
   observacoes: string | null;
   assinado_por: string | null;
@@ -25,10 +26,38 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
   );
 }
 
+type FotoVista = MidiaChecklist["fotos"][number];
+
+function Miniaturas({ fotos, rotulo }: { fotos: FotoVista[] | undefined; rotulo: string }) {
+  if (!fotos?.length) return null;
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1.5">
+      {fotos.map((f, k) => (
+        <a key={k} href={f.url} target="_blank" rel="noopener noreferrer" className="block break-inside-avoid">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={f.url} alt={`${rotulo} — foto ${k + 1}`} className="h-20 w-20 rounded-lg object-cover print:h-24 print:w-24" />
+        </a>
+      ))}
+    </span>
+  );
+}
+
 /** Check-list somente leitura (tela interna, página pública e impressão). */
 export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: MidiaChecklist }) {
   const resumo = resumoItens(dados.itens);
   const nivel = NIVEIS_COMBUSTIVEL.find((n) => n.valor === dados.combustivel);
+  const pertences = dados.pertences ?? [];
+  const grupos = agruparFotos(midia.fotos);
+  const posicoes = POSICOES_FOTO.flatMap((p) => (grupos.posicao.get(p.id) ?? []).map((f) => ({ ...f, rotulo: p.rotulo })));
+  // Fotos sem vínculo, ou cujo item/avaria/pertence não existe mais.
+  const exibidas = new Set<FotoVista>([
+    ...posicoes.map((f) => midia.fotos.find((x) => x.url === f.url)!),
+    ...dados.itens.flatMap((_, k) => grupos.item.get(String(k)) ?? []),
+    ...dados.avarias.flatMap((a) => (a.id ? grupos.avaria.get(a.id) ?? [] : [])),
+    ...pertences.flatMap((p) => grupos.pertence.get(p.id) ?? []),
+  ]);
+  const outras = midia.fotos.filter((f) => !exibidas.has(f));
+  const corSituacao = (s: ItemChecklist["situacao"]) => SITUACOES.find((x) => x.valor === s)?.texto ?? "text-slate-400";
 
   return (
     <div className="flex flex-col gap-4">
@@ -52,7 +81,9 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
 
       <Secao titulo="Itens verificados">
         <p className="mb-3 text-sm text-slate-600">
-          {resumo.ok} OK · <span className="text-marca-700">{resumo.avaria} com avaria</span> · {resumo.ausente} ausentes
+          {resumo.ok} OK
+          {resumo.atencao > 0 && <> · <span className="text-amber-700">{resumo.atencao} em atenção</span></>}
+          {" · "}<span className="text-red-700">{resumo.avaria} com problema</span> · {resumo.ausente} ausentes
           {resumo.pendente > 0 && ` · ${resumo.pendente} não verificados`}
         </p>
         <div className="flex flex-col gap-3">
@@ -65,11 +96,10 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
                     <span>
                       {i.item}
                       {i.obs && <span className="block text-xs text-slate-500">{i.obs}</span>}
+                      <Miniaturas fotos={grupos.item.get(String(i.indice))} rotulo={i.item} />
                     </span>
-                    <span className={`shrink-0 text-xs font-semibold ${
-                      i.situacao === "ok" ? "text-green-700" : i.situacao === "avaria" ? "text-marca-700" : i.situacao === "ausente" ? "text-slate-600" : "text-slate-400"
-                    }`}>
-                      {i.situacao === "ok" ? "OK" : i.situacao === "avaria" ? "Avaria" : i.situacao === "ausente" ? "Ausente" : "—"}
+                    <span className={`shrink-0 text-xs font-semibold ${corSituacao(i.situacao)}`}>
+                      {rotuloSituacao(i.situacao)}
                     </span>
                   </li>
                 ))}
@@ -87,20 +117,57 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
             <MapaCarro avarias={dados.avarias} />
             <ol className="flex flex-col gap-1.5 text-sm">
               {dados.avarias.map((a, i) => (
-                <li key={i}><strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo]}{a.descricao && ` — ${a.descricao}`}</li>
+                <li key={i} className="break-inside-avoid">
+                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo}{a.descricao && ` — ${a.descricao}`}
+                  {a.id && <Miniaturas fotos={grupos.avaria.get(a.id)} rotulo={`Avaria ${i + 1}`} />}
+                </li>
               ))}
             </ol>
           </div>
         )}
       </Secao>
 
-      {midia.fotos.length > 0 && (
-        <Secao titulo={`Fotos (${midia.fotos.length})`}>
+      {posicoes.length > 0 && (
+        <Secao titulo="Fotos do veículo">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {midia.fotos.map((f, i) => (
+            {posicoes.map((f, i) => (
               <a key={i} href={f.url} target="_blank" rel="noopener noreferrer" className="block break-inside-avoid">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.url} alt={f.legenda ?? `Foto ${i + 1}`} className="aspect-[4/3] w-full rounded-lg object-cover" />
+                <img src={f.url} alt={f.rotulo} className="aspect-[4/3] w-full rounded-lg object-cover" />
+                <span className="mt-0.5 block text-xs text-slate-600">{f.rotulo}</span>
+              </a>
+            ))}
+          </div>
+        </Secao>
+      )}
+
+      {pertences.length > 0 && (
+        <Secao titulo="Pertences do cliente">
+          <ul className="flex flex-col gap-2 text-sm">
+            {pertences.map((p) => (
+              <li key={p.id} className="flex break-inside-avoid items-start justify-between gap-3">
+                <span>
+                  {p.descricao}
+                  <Miniaturas fotos={grupos.pertence.get(p.id)} rotulo={p.descricao} />
+                </span>
+                {p.devolvido != null && (
+                  <span className={`shrink-0 text-xs font-semibold ${p.devolvido ? "text-green-700" : "text-red-700"}`}>
+                    {p.devolvido ? "Devolvido" : "Não conferido"}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Secao>
+      )}
+
+      {outras.length > 0 && (
+        <Secao titulo={posicoes.length ? `Outras fotos (${outras.length})` : `Fotos (${outras.length})`}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {outras.map((f, i) => (
+              <a key={i} href={f.url} target="_blank" rel="noopener noreferrer" className="block break-inside-avoid">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.url} alt={f.legenda ?? legendaFoto(f.referencia, dados) ?? `Foto ${i + 1}`} className="aspect-[4/3] w-full rounded-lg object-cover" />
               </a>
             ))}
           </div>

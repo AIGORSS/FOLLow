@@ -8,7 +8,7 @@ type Cliente = Awaited<ReturnType<typeof createClient>>;
 export async function carregarMidia(supabase: Cliente, checklistId: string, assinaturaPath: string | null) {
   const { data: fotos } = await supabase
     .from("checklist_fotos")
-    .select("id, path, legenda")
+    .select("id, path, legenda, referencia")
     .eq("checklist_id", checklistId)
     .order("created_at");
   const caminhos = [...(fotos ?? []).map((f) => f.path), ...(assinaturaPath ? [assinaturaPath] : [])];
@@ -17,9 +17,11 @@ export async function carregarMidia(supabase: Cliente, checklistId: string, assi
     : { data: [] };
   const urlDe = (p: string) => assinadas?.find((a) => a.path === p)?.signedUrl ?? null;
 
-  const midia: MidiaChecklist & { fotos: { id: string; url: string; legenda: string | null }[] } = {
+  const midia: MidiaChecklist & { fotos: { id: string; url: string; legenda: string | null; referencia: string | null }[] } = {
     fotos: (fotos ?? [])
-      .map((f) => ({ id: f.id as string, url: urlDe(f.path) ?? "", legenda: f.legenda as string | null }))
+      .map((f) => ({
+        id: f.id as string, url: urlDe(f.path) ?? "", legenda: f.legenda as string | null, referencia: f.referencia as string | null,
+      }))
       .filter((f) => f.url),
     assinatura: assinaturaPath ? urlDe(assinaturaPath) : null,
   };

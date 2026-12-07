@@ -33,6 +33,15 @@ export default async function PaginaChecklist({
   const cliente = atendimento.clientes as unknown as { nome: string } | null;
   const veiculo = atendimento.veiculos as unknown as { placa: string; marca: string | null; modelo: string | null } | null;
   const midia = await carregarMidia(supabase, checklist.id, null);
+  // Na saída, as fotos dos pertences ficaram no check-list de entrada.
+  let fotosEntrada: { id: string; url: string; referencia: string | null }[] = [];
+  if (tipo === "saida" && checklist.pertences?.length) {
+    const { data: entrada } = await supabase.from("checklists").select("id").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle();
+    if (entrada) {
+      const { fotos } = await carregarMidia(supabase, entrada.id, null);
+      fotosEntrada = fotos.map((f) => ({ id: f.id!, url: f.url, referencia: f.referencia ?? null })).filter((f) => f.referencia?.startsWith("pertence:"));
+    }
+  }
   const editavel = podeEditarCadastros(perfil.papel);
 
   return (
@@ -46,7 +55,14 @@ export default async function PaginaChecklist({
         acoes={veiculo && <Placa valor={formatarPlaca(veiculo.placa)} />}
       />
       {editavel ? (
-        <EditorChecklist checklist={checklist} fotosIniciais={midia.fotos} clienteNome={cliente?.nome ?? ""} />
+        <EditorChecklist
+          checklist={checklist}
+          fotosIniciais={midia.fotos}
+          fotosEntrada={fotosEntrada}
+          clienteNome={cliente?.nome ?? ""}
+          placa={veiculo ? formatarPlaca(veiculo.placa) : null}
+          atendimentoId={id}
+        />
       ) : (
         <>
           <div className="mb-4"><Alerta tipo="info">Rascunho em preenchimento pelo atendimento.</Alerta></div>

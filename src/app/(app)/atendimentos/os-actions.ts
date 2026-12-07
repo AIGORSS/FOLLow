@@ -8,7 +8,7 @@ import { lerForm } from "@/lib/esquemas";
 import { localParaIso } from "@/lib/os";
 import { agendarEmails } from "@/lib/notificacoes-email";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
-import type { EstadoForm, ItemChecklist, ModeloChecklist, StatusAtendimento } from "@/lib/tipos";
+import type { EstadoForm, ItemChecklist, ModeloChecklist, Pertence, StatusAtendimento } from "@/lib/tipos";
 
 type Resultado = { erro?: string };
 
@@ -245,7 +245,7 @@ export async function iniciarChecklistSaida(atendimentoId: string): Promise<Resu
   const { supabase, perfil } = await exigirEditor();
   const { data: entrada } = await supabase
     .from("checklists")
-    .select("modelo_nome, itens, km")
+    .select("modelo_nome, itens, km, pertences")
     .eq("atendimento_id", atendimentoId)
     .eq("tipo", "entrada")
     .maybeSingle();
@@ -261,6 +261,8 @@ export async function iniciarChecklistSaida(atendimentoId: string): Promise<Resu
     modelo_nome: entrada?.modelo_nome ?? null,
     km: entrada?.km ?? null,
     itens,
+    // Pertences deixados na entrada, para conferir na devolução.
+    pertences: ((entrada?.pertences as Pertence[] | undefined) ?? []).map((p) => ({ id: p.id, descricao: p.descricao, devolvido: null })),
   });
   if (error && error.code !== "23505") return { erro: mensagemErroBanco(error) };
   redirect(`/atendimentos/${atendimentoId}/checklist?tipo=saida`);

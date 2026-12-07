@@ -133,6 +133,12 @@ select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 insert into public.checklist_fotos (oficina_id, checklist_id, path)
   values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/foto1.jpg');
 select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path) values (%L, %L, 'outra/coisa.jpg')$$, :'ofa', :'ck'), 'check constraint');
+-- Foto vinculada (posição/avaria/item/pertence) e pertences
+insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia)
+  values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/frente.jpg', 'slot:frente');
+select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia) values (%L, %L, %L, 'qualquer:coisa')$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/x.jpg'), 'check constraint');
+update public.checklists set pertences = '[{"id":"p1","descricao":"Cadeirinha"}]';
+select pg_temp.esperar_erro($$update public.checklists set pertences = '{"id":"p1"}'$$, 'check constraint');
 
 -- Storage: só na pasta da própria oficina
 insert into storage.objects (bucket_id, name) values ('checklists', :'ofa' || '/' || :'ck' || '/foto1.jpg');
@@ -150,6 +156,7 @@ set role authenticated;
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 update public.checklists set assinatura_path = :'ofa' || '/' || :'ck' || '/assinatura.png', assinado_por = 'João', finalizado_em = now();
 select pg_temp.esperar_erro($$update public.checklists set km = 1$$, 'assinado não pode');
+select pg_temp.esperar_erro($$update public.checklists set pertences = '[]'$$, 'assinado não pode');
 select pg_temp.esperar_erro($$delete from public.checklists$$, 'assinado não pode');
 select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path) values (%L, %L, %L)$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/foto2.jpg'), 'assinado não pode');
 update public.checklists set urls_publicas = '{"fotos":[]}', urls_expiram_em = now() + interval '1 day';
@@ -158,6 +165,7 @@ select pg_temp.igual(1, 1, 'URLs públicas podem ser renovadas após assinar');
 reset role;
 set role anon;
 select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'veiculo'->>'placa' = 'ABC1D23'), 1, 'anônimo vê check-list assinado pelo token');
+select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'checklist'->'pertences'->0->>'descricao' = 'Cadeirinha'), 1, 'página pública mostra pertences');
 select pg_temp.igual((select count(*) from (select public.checklist_publico(gen_random_uuid()) as j) s where j is not null), 0, 'token errado não retorna nada');
 select pg_temp.esperar_erro($$select count(*) from public.atendimentos$$, 'permission denied');
 reset role;
