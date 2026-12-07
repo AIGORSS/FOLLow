@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { carregarMidia } from "@/lib/midia";
+import { origemAtual } from "@/lib/origem";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import type { Checklist } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
@@ -20,7 +21,7 @@ export default async function PaginaChecklist({
 
   const { data: atendimento } = await supabase
     .from("atendimentos")
-    .select("id, numero, clientes(nome), veiculos(placa, marca, modelo)")
+    .select("id, numero, veiculo_id, clientes(nome), veiculos(placa, marca, modelo)")
     .eq("id", id)
     .maybeSingle();
   if (!atendimento) notFound();
@@ -33,10 +34,28 @@ export default async function PaginaChecklist({
   const cliente = atendimento.clientes as unknown as { nome: string } | null;
   const veiculo = atendimento.veiculos as unknown as { placa: string; marca: string | null; modelo: string | null } | null;
   const midia = await carregarMidia(supabase, checklist.id, null);
-  // Na saída, as fotos dos pertences ficaram no check-list de entrada.
+  // Na saída: o check-list de entrada (para comparar) e as fotos dos pertences.
   let fotosEntrada: { id: string; url: string; referencia: string | null }[] = [];
+  let entrada: Checklist | null = null;
+  let avariasAnteriores: Checklist["avarias"] = [];
+  if (tipo === "saida") {
+    const { data: e } = await supabase.from("checklists").select("*").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle();
+    entrada = (e as Checklist | null)?.finalizado_em ? (e as Checklist) : null;
+  } else {
+    // Na entrada: avarias da última visita deste veículo, para marcar como pré-existentes.
+    const { data: anterior } = await supabase
+      .from("checklists")
+      .select("avarias, atendimentos!inner(veiculo_id)")
+      .eq("tipo", "entrada")
+      .eq("atendimentos.veiculo_id", atendimento.veiculo_id)
+      .neq("atendimento_id", id)
+      .not("finalizado_em", "is", null)
+      .order("finalizado_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    avariasAnteriores = (anterior?.avarias as Checklist["avarias"] | undefined) ?? [];
+  }
   if (tipo === "saida" && checklist.pertences?.length) {
-    const { data: entrada } = await supabase.from("checklists").select("id").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle();
     if (entrada) {
       const { fotos } = await carregarMidia(supabase, entrada.id, null);
       fotosEntrada = fotos.map((f) => ({ id: f.id!, url: f.url, referencia: f.referencia ?? null })).filter((f) => f.referencia?.startsWith("pertence:"));
@@ -62,6 +81,9 @@ export default async function PaginaChecklist({
           clienteNome={cliente?.nome ?? ""}
           placa={veiculo ? formatarPlaca(veiculo.placa) : null}
           atendimentoId={id}
+          entrada={entrada && { km: entrada.km, combustivel: entrada.combustivel, itens: entrada.itens, avarias: entrada.avarias, pertences: entrada.pertences }}
+          avariasAnteriores={avariasAnteriores}
+          linkInicial={checklist.token_assinatura ? `${await origemAtual()}/assinar/${checklist.token_assinatura}` : null}
         />
       ) : (
         <>

@@ -20,7 +20,7 @@ Próximo: **piloto em uma oficina real** — veja o [guia do piloto](docs/PILOTO
 
 ## Tecnologia
 
-Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth) · Zod · Vitest · Playwright
+Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage) · Zod · Vitest · Playwright
 
 ## Como rodar
 
@@ -50,6 +50,7 @@ npm run dev
 | `npm test` | Testes unitários (validações de CPF, CNPJ, placa, formulários) |
 | `npx playwright test` | Teste ponta a ponta do fluxo completo (veja abaixo) |
 | `npm run test:db` | Sobe um Postgres temporário, aplica as migrações e testa as regras de acesso (RLS). Requer PostgreSQL instalado e usuário não-root |
+| `npm run storage:limpar` | Lista os arquivos órfãos do Storage (de oficinas excluídas); com `-- --aplicar`, remove. Requer `SUPABASE_SECRET_KEY` |
 
 ## Estrutura
 
@@ -101,6 +102,22 @@ supabase/
 - **Pertences:** lista com foto do que ficou no carro; no check-list de saída vira uma
   conferência de devolução.
 - **Ditado por voz** (pt-BR) nas observações, quando o navegador permite (Chrome/Android, Safari).
+- **Assinatura pelo celular do cliente:** quando o cliente não está na oficina, o botão
+  *Assinar pelo celular do cliente* gera um link (`/assinar/<token>`) para enviar pelo WhatsApp.
+  O cliente confere tudo e assina no próprio celular; ficam registrados nome, data/hora, IP e
+  aparelho. Se a oficina alterar o check-list depois que o cliente abriu o link, a assinatura é
+  recusada e ele precisa conferir de novo.
+- **Entrada × saída:** no check-list de saída, cada item mostra como estava na entrada e um
+  resumo compara km rodado, combustível, itens que melhoraram ou pioraram, avarias novas e
+  pertences não devolvidos. O resumo também aparece no atendimento depois das duas assinaturas.
+- **Medições:** um item de modelo pode ter medida com limites, por exemplo
+  `Pastilha dianteira [mm min 3 atenção 5]`. Ao digitar o valor, a situação é marcada sozinha
+  (abaixo do mínimo = Problema; abaixo do limite de atenção = Atenção).
+- **Modelos prontos** (freios, pneus, revisão, elétrica, funilaria) em Ajustes → Modelos, e
+  **sugestão do modelo** pelo relato do cliente ao abrir o atendimento.
+- **Histórico do veículo:** a ficha do veículo mostra a evolução das medições e os problemas
+  de cada visita; no check-list de entrada dá para copiar as avarias da última visita como
+  *pré-existentes*.
 - Depois de **assinado**, o check-list não pode mais ser alterado nem excluído (garantido no banco).
 - Fotos e assinatura ficam em um bucket **privado**. O link enviado ao cliente (`/c/<token>`)
   mostra as imagens por meio de URLs assinadas válidas por 30 dias; depois disso, use
@@ -240,6 +257,35 @@ pagamento e indicadores. Ele cria uma oficina e duas contas descartáveis (`e2e.
 
 Variáveis opcionais: `E2E_BASE_URL` (testar outro endereço, ex.: uma prévia), `E2E_MANTER_DADOS=1`
 (não apagar os dados no fim, para inspecionar) e `E2E_SEM_PREPARO=1` (não criar nem apagar nada; usa contas já existentes).
+
+## Encerrar uma oficina (arquivos no Storage)
+
+Excluir a linha em `public.oficinas` apaga em cascata todos os dados da oficina, mas **não** os arquivos
+do bucket `checklists` (fotos e assinaturas em `<oficina_id>/<checklist_id>/…`, fotos do serviço em
+`<oficina_id>/servico/<atendimento_id>/…`). O Supabase proíbe `delete from storage.objects` e, sem a
+oficina, as políticas do bucket não deixam mais ninguém apagar esses arquivos com a chave pública.
+
+Como fica:
+
+- O app não tem tela para excluir oficina. Para encerrar uma, exclua a linha em `oficinas`
+  (Table Editor ou SQL). Os arquivos viram **órfãos**: a primeira pasta não é o id de nenhuma oficina.
+- **Limpeza diária**: o agendamento `limpeza-storage` da Vercel (`vercel.json`, 06:17 UTC) chama
+  `GET /api/limpeza/storage`, que lista os órfãos pela função `storage_arquivos_orfaos()` (só `service_role`
+  pode executar) e os remove pela API do Storage, em lotes de 1000. A rota exige
+  `Authorization: Bearer $CRON_SECRET`; `?simular=1` só lista.
+- **Na hora**: `npm run storage:limpar` mostra o que seria removido, e `npm run storage:limpar -- --aplicar` remove.
+  Ou chame a rota com o segredo:
+  `curl -H "Authorization: Bearer $CRON_SECRET" https://SEU-SITE/api/limpeza/storage`.
+
+Configure na Vercel (Settings → Environment Variables, Production) `SUPABASE_SECRET_KEY` (chave **secreta**
+do Supabase, nunca com prefixo `NEXT_PUBLIC_`) e `CRON_SECRET` (texto aleatório de 16+ caracteres).
+Sem elas a rota responde 401/500 e nada é apagado. Na Vercel, o histórico das execuções fica em **Schedules**.
+
+Os arquivos são apagados **depois** da linha da oficina, de propósito: se a exclusão da oficina falhar,
+nenhuma foto de uma oficina ativa se perde. Se a remoção dos arquivos falhar, a próxima execução tenta de novo.
+O teste de banco (`npm run test:db`, arquivo `supabase/tests/storage_test.sql`) confere que, ao excluir uma oficina, as fotos do check-list e do
+serviço passam a ser listadas como órfãs e as de outras oficinas não. Os testes unitários
+(`src/lib/limpeza-storage.test.ts`) cobrem a remoção em lotes, a simulação e as falhas.
 
 ## Como funciona o convite de equipe
 

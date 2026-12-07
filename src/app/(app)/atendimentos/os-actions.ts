@@ -249,7 +249,9 @@ export async function iniciarChecklistSaida(atendimentoId: string): Promise<Resu
     .eq("atendimento_id", atendimentoId)
     .eq("tipo", "entrada")
     .maybeSingle();
-  let itens: ItemChecklist[] = (entrada?.itens as ItemChecklist[] | undefined)?.map((i) => ({ categoria: i.categoria, item: i.item, situacao: null })) ?? [];
+  let itens: ItemChecklist[] = (entrada?.itens as ItemChecklist[] | undefined)?.map((i) => ({
+    categoria: i.categoria, item: i.item, situacao: null, ...(i.medida ? { medida: i.medida, valor: null } : {}),
+  })) ?? [];
   if (!itens.length) {
     const { data: modelo } = await supabase.from("checklist_modelos").select("id, nome, itens, padrao").eq("padrao", true).maybeSingle();
     if (modelo) itens = itensDoModelo(modelo as ModeloChecklist);

@@ -692,6 +692,40 @@ select pg_temp.igual((select count(*) from public.comissoes(current_date - 1, cu
 select pg_temp.esperar_erro(format($$insert into public.despesas (oficina_id, descricao, valor, vencimento) values (%L, 'X', 1, current_date)$$, :'ofa'), 'row-level security');
 reset role;
 
+-- ===================== Check-list: assinatura remota =====================
+reset role;
+insert into public.checklists (oficina_id, atendimento_id, tipo, km, itens)
+  select oficina_id, id, 'entrada', 98000, '[]' from public.atendimentos where id = :'at3'
+  on conflict (atendimento_id, tipo) do update set km = 98000
+  returning id as ckr \gset
+insert into public.checklists (oficina_id, atendimento_id, tipo, km, itens)
+  select oficina_id, id, 'saida', 98010, '[]' from public.atendimentos where id = :'at3' returning id as ckr_s \gset
+update public.checklists set token_assinatura = gen_random_uuid() where id = :'ckr' returning token_assinatura as ttok, updated_at as tver \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro(format($$update public.checklists set assinado_por = 'X', assinatura_dados = 'data:image/png;base64,AAA', finalizado_em = now() where id = %L$$, :'ckr_s'), 'só pelo link');
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.checklist_para_assinar(:'ttok') j) s where j->'checklist'->>'tipo' = 'entrada'), 1, 'cliente vê o rascunho pelo link de assinatura');
+select pg_temp.igual((select count(*) from (select public.checklist_para_assinar(gen_random_uuid()) j) s where j is not null), 0, 'link de assinatura errado não mostra nada');
+select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'fotos');
+reset role;
+insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia)
+  select c.oficina_id, c.id, c.oficina_id || '/' || c.id || '/' || s || '.jpg', 'slot:' || s
+  from public.checklists c, unnest(array['frente','traseira','lateral_esquerda','lateral_direita','painel']) s where c.id = :'ckr';
+select updated_at as tver from public.checklists where id = :'ckr' \gset
+set role anon;
+select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', (:'tver')::timestamptz - interval '1 second'), 'alterou o check-list');
+select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'javascript:alert(1)', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'Assinatura inválida');
+select public.assinar_checklist_remoto(:'ttok', :'tver', 'Paulo Remoto', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste');
+select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'já foi assinado');
+reset role;
+select pg_temp.igual((select count(*) from public.checklists where id = :'ckr' and finalizado_em is not null and assinatura_remota and assinatura_ip = '1.2.3.4' and assinado_por = 'Paulo Remoto'), 1, 'assinatura remota finaliza e registra IP/aparelho');
+select pg_temp.igual((select count(*) from public.veiculos v join public.atendimentos a on a.veiculo_id = v.id where a.id = :'at3' and v.km_atual >= 98000), 1, 'assinatura remota atualiza o km do veículo');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at3' and texto like 'Paulo Remoto assinou%'), 1, 'assinatura remota aparece na linha do tempo');
+select pg_temp.esperar_erro(format($$update public.checklists set assinatura_dados = null where id = %L$$, :'ckr'), 'assinado não pode');
+delete from public.checklists where id = :'ckr_s';
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

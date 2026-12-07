@@ -4,9 +4,11 @@ import { corAvaria } from "@/lib/checklist";
 
 /** Silhueta do carro vista de cima. Clique para marcar avaria (modo edição). */
 export function MapaCarro({
-  avarias, onMarcar, destaque, className,
+  avarias, onMarcar, destaque, className, referencia = [],
 }: {
   avarias: Avaria[];
+  /** Avarias de outro check-list (ex.: a entrada, vista na saída), em cinza e sem número. */
+  referencia?: Avaria[];
   onMarcar?: (x: number, y: number) => void;
   destaque?: number | null;
   className?: string;
@@ -49,9 +51,13 @@ export function MapaCarro({
         {/* retrovisores */}
         <rect x="26" y="128" width="16" height="8" rx="3" fill="#334155" />
         <rect x="158" y="128" width="16" height="8" rx="3" fill="#334155" />
+        {referencia.map((a, i) => (
+          <circle key={`r${i}`} cx={a.x * 2} cy={a.y * 4} r="7" fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="3 2" />
+        ))}
         {avarias.map((a, i) => (
           <g key={i} transform={`translate(${a.x * 2} ${a.y * 4})`}>
-            <circle r={destaque === i ? 11 : 9} fill={corAvaria[a.tipo]} stroke="#fff" strokeWidth="2" />
+            <circle r={destaque === i ? 11 : 9} fill={corAvaria[a.tipo] ?? "#6366f1"} stroke="#fff" strokeWidth="2"
+              strokeDasharray={a.preexistente ? "3 2" : undefined} opacity={a.preexistente ? 0.7 : 1} />
             <text y="4" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">{i + 1}</text>
           </g>
         ))}

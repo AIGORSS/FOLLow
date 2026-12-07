@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  agruparFotos, agruparPorCategoria, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
+  MODELOS_PRONTOS, agruparFotos, agruparPorCategoria, compararChecklists, historicoVeiculo, lerMedida, situacaoPorMedida, sugerirModelo, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
   legendaFoto, posicoesFaltando, resumoItens, rotuloSituacao, textoMarcaDagua, textoParaItensModelo,
 } from "./checklist";
 
@@ -94,5 +94,68 @@ describe("check-list digital", () => {
   it("marca d'água com data/hora de Brasília e placa", () => {
     expect(textoMarcaDagua(new Date("2026-12-07T17:05:00Z"), "ABC1D23")).toBe("07/12/2026 14:05 · ABC1D23");
     expect(textoMarcaDagua(new Date("2026-12-07T17:05:00Z"), null)).toBe("07/12/2026 14:05");
+  });
+});
+
+describe("modelos inteligentes", () => {
+  it("lê medição com limites no texto do modelo e volta ao texto", () => {
+    expect(lerMedida("Dianteiro esquerdo [mm min 1,6 atenção 3]")).toEqual({ item: "Dianteiro esquerdo", medida: { unidade: "mm", min: 1.6, atencao: 3 } });
+    expect(lerMedida("Bateria [V]")).toEqual({ item: "Bateria", medida: { unidade: "V" } });
+    expect(lerMedida("Item [123]")).toEqual({ item: "Item [123]" });
+    const itens = textoParaItensModelo("Pneus: Estepe [mm min 1,6 atencao 3]\nCalibragem");
+    expect(itens).toEqual([
+      { categoria: "Pneus", item: "Estepe", medida: { unidade: "mm", min: 1.6, atencao: 3 } },
+      { categoria: "Pneus", item: "Calibragem" },
+    ]);
+    expect(itensModeloParaTexto(itens)).toBe("Pneus: Estepe [mm min 1,6 atenção 3]\nPneus: Calibragem");
+    expect(itensDoModelo({ itens })[0]).toMatchObject({ medida: { unidade: "mm" }, valor: null, situacao: null });
+  });
+  it("situação pela medição", () => {
+    const m = { unidade: "mm", min: 1.6, atencao: 3 };
+    expect(situacaoPorMedida(1.2, m)).toBe("avaria");
+    expect(situacaoPorMedida(2.5, m)).toBe("atencao");
+    expect(situacaoPorMedida(5, m)).toBe("ok");
+    expect(situacaoPorMedida(null, m)).toBeNull();
+    expect(situacaoPorMedida(5, { unidade: "mm" })).toBeNull();
+  });
+  it("todos os modelos prontos têm itens válidos", () => {
+    for (const m of MODELOS_PRONTOS) expect(textoParaItensModelo(m.texto).length).toBeGreaterThan(5);
+  });
+  it("sugere o modelo pelo relato", () => {
+    const modelos = [{ id: "1", nome: "Padrão" }, { id: "2", nome: "Freios" }, { id: "3", nome: "Pneus e suspensão" }, { id: "4", nome: "Revisão completa" }];
+    expect(sugerirModelo("Freio fazendo barulho ao frear", modelos)?.id).toBe("2");
+    expect(sugerirModelo("carro batendo na suspensão", modelos)?.id).toBe("3");
+    expect(sugerirModelo("quero fazer a revisão dos 40 mil", modelos)?.id).toBe("4");
+    expect(sugerirModelo("barulho ao frear", modelos)?.id).toBe("2");
+    expect(sugerirModelo("barulho estranho", modelos)).toBeNull();
+  });
+});
+
+describe("entrada × saída e histórico", () => {
+  const item = (nome: string, situacao: "ok" | "atencao" | "avaria" | null, valor?: number) =>
+    ({ categoria: "A", item: nome, situacao, ...(valor != null ? { valor, medida: { unidade: "mm" } } : {}) });
+  const entrada = { km: 1000, combustivel: 25, itens: [item("Freio", "avaria"), item("Pneu", "atencao", 2.5), item("Luz", "ok")], avarias: [{ x: 1, y: 1, tipo: "risco" as const, descricao: "" }] };
+  const saida = { km: 1012, combustivel: 50, itens: [item("Freio", "ok"), item("Pneu", "atencao", 7), item("Luz", "avaria")],
+    avarias: [{ x: 1, y: 1, tipo: "risco" as const, descricao: "", preexistente: true }, { x: 5, y: 5, tipo: "amassado" as const, descricao: "" }],
+    pertences: [{ id: "a", descricao: "Óculos", devolvido: true }, { id: "b", descricao: "Cadeirinha", devolvido: null }] };
+  it("compara km, itens, avarias e pertences", () => {
+    const c = compararChecklists(entrada, saida);
+    expect(c.kmRodados).toBe(12);
+    expect(c.melhoraram).toBe(1);
+    expect(c.pioraram).toBe(1);
+    expect(c.mudancas.find((m) => m.item === "Pneu")).toMatchObject({ valorDe: 2.5, valorPara: 7, sentido: "igual" });
+    expect(c.avariasNovas).toBe(1);
+    expect(c.pertencesNaoDevolvidos).toEqual(["Cadeirinha"]);
+  });
+  it("histórico: visitas mais recentes primeiro, medições em ordem e avarias da última entrada", () => {
+    const base = { atendimento_id: "x", avarias: [] as typeof entrada.avarias };
+    const h = historicoVeiculo([
+      { ...base, ...entrada, id: "2", tipo: "entrada", numero: 2, finalizado_em: "2026-06-01T10:00:00Z", itens: [item("Pneu", "atencao", 2.5)], avarias: entrada.avarias },
+      { ...base, ...entrada, id: "1", tipo: "entrada", numero: 1, finalizado_em: "2026-01-01T10:00:00Z", itens: [item("Pneu", "ok", 5)] },
+      { ...base, ...entrada, id: "3", tipo: "entrada", numero: 3, finalizado_em: null },
+    ]);
+    expect(h.visitas.map((v) => v.id)).toEqual(["2", "1"]);
+    expect(h.medicoes[0].pontos.map((p) => p.valor)).toEqual([5, 2.5]);
+    expect(h.avariasAnteriores).toHaveLength(1);
   });
 });

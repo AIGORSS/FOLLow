@@ -109,7 +109,13 @@ export type ItemChecklist = {
   obs?: string;
   /** Já incluído no orçamento a partir do check-list. */
   orcado?: boolean;
+  /** Item com medição (ex.: sulco do pneu em mm) e o valor medido. */
+  medida?: Medida;
+  valor?: number | null;
 };
+
+/** Medição de um item: unidade e limites que marcam Problema (abaixo de min) e Atenção (abaixo de atencao). */
+export type Medida = { unidade: string; min?: number; atencao?: number };
 
 export type TipoAvaria = "risco" | "amassado" | "quebrado" | "faltando" | "outro";
 
@@ -121,7 +127,7 @@ export const NOMES_AVARIA: Record<TipoAvaria, string> = {
   outro: "Outro",
 };
 
-export type Avaria = { id?: string; x: number; y: number; tipo: TipoAvaria; descricao: string };
+export type Avaria = { id?: string; x: number; y: number; tipo: TipoAvaria; descricao: string; preexistente?: boolean };
 
 /** Pertence do cliente deixado no veículo; "devolvido" é marcado no check-list de saída. */
 export type Pertence = { id: string; descricao: string; devolvido?: boolean | null };
@@ -148,6 +154,10 @@ export type Checklist = {
   objetos: string | null;
   observacoes: string | null;
   assinatura_path: string | null;
+  assinatura_dados?: string | null;
+  assinatura_remota?: boolean;
+  assinatura_agente?: string | null;
+  token_assinatura?: string | null;
   assinado_por: string | null;
   finalizado_em: string | null;
 };
@@ -155,7 +165,7 @@ export type Checklist = {
 export type ModeloChecklist = {
   id: string;
   nome: string;
-  itens: { categoria: string; item: string }[];
+  itens: { categoria: string; item: string; medida?: Medida }[];
   padrao: boolean;
 };
 

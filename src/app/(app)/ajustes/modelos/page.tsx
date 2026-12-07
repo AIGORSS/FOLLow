@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil } from "@/lib/sessao";
 import type { ModeloChecklist } from "@/lib/tipos";
+import { MODELOS_PRONTOS } from "@/lib/checklist";
 import { BotaoLink, Cabecalho, Etiqueta } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Modelos de check-list" };
@@ -32,6 +33,20 @@ export default async function PaginaModelos() {
           </li>
         ))}
       </ul>
+
+      <h2 className="mb-2 mt-8 font-semibold">Modelos prontos</h2>
+      <p className="mb-3 text-sm text-slate-600">
+        Comece de um modelo por tipo de serviço. Itens com medição (ex.: sulco do pneu em mm) marcam
+        Atenção ou Problema sozinhos conforme o valor digitado.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {MODELOS_PRONTOS.filter((p) => !modelos.some((m) => m.nome.toLowerCase() === p.nome.toLowerCase())).map((p) => (
+          <Link key={p.id} href={`/ajustes/modelos/novo?pronto=${p.id}`}
+            className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
+            + {p.nome}
+          </Link>
+        ))}
+      </div>
     </>
   );
 }

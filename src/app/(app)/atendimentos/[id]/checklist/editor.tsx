@@ -1,21 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, resumoItens, textoMarcaDagua,
-  type DadosChecklist,
+  POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, resumoItens, rotuloSituacao,
+  situacaoPorMedida, textoMarcaDagua, type DadosChecklist,
 } from "@/lib/checklist";
 import { comprimirImagem } from "@/lib/imagem";
 import {
-  NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type Checklist, type SituacaoItem, type TipoAvaria,
+  NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type Checklist, type ItemChecklist, type Pertence, type SituacaoItem, type TipoAvaria,
 } from "@/lib/tipos";
 import { Alerta, Botao } from "@/components/ui";
 import { MapaCarro } from "@/components/checklist/mapa-carro";
 import { CampoAssinatura, type AssinaturaHandle } from "@/components/checklist/assinatura";
 import { BotaoDitado, juntarTexto } from "@/components/checklist/ditado";
-import { adicionarAoOrcamento, finalizarChecklist, registrarFoto, removerFoto, salvarChecklist } from "../../actions";
+import { ComparacaoChecklists } from "@/components/checklist/comparacao";
+import { linkWhatsApp } from "@/lib/validacao";
+import {
+  adicionarAoOrcamento, finalizarChecklist, gerarLinkAssinatura, registrarFoto, removerFoto, salvarChecklist,
+} from "../../actions";
 import { BotaoCamera, Miniaturas, type Foto } from "./fotos";
 
 type StatusSalvar = "salvo" | "pendente" | "salvando" | "erro";
@@ -43,8 +48,11 @@ function Secao({ id, titulo, children, extra }: { id?: string; titulo: string; c
   );
 }
 
+type Referencia = { km: number | null; combustivel: number | null; itens: ItemChecklist[]; avarias: Avaria[]; pertences?: Pertence[] | null };
+
 export function EditorChecklist({
-  checklist, fotosIniciais, fotosEntrada = [], clienteNome, placa, atendimentoId,
+  checklist, fotosIniciais, fotosEntrada = [], clienteNome, placa, atendimentoId, entrada = null, avariasAnteriores = [],
+  linkInicial = null,
 }: {
   checklist: Checklist;
   fotosIniciais: Foto[];
@@ -53,6 +61,12 @@ export function EditorChecklist({
   clienteNome: string;
   placa: string | null;
   atendimentoId: string;
+  /** Na saída: o check-list de entrada assinado, para comparar. */
+  entrada?: Referencia | null;
+  /** Na entrada: avarias registradas na visita anterior deste veículo. */
+  avariasAnteriores?: Avaria[];
+  /** Link de assinatura remota já gerado. */
+  linkInicial?: string | null;
 }) {
   const saida = checklist.tipo === "saida";
   const [dados, setDados] = useState<DadosChecklist>({
@@ -75,6 +89,9 @@ export function EditorChecklist({
   const [orcando, setOrcando] = useState<number | null>(null);
   const [assinadoPor, setAssinadoPor] = useState(clienteNome);
   const [finalizando, iniciarFinalizacao] = useTransition();
+  const [link, setLink] = useState<{ url: string; telefone: string | null } | null>(linkInicial ? { url: linkInicial, telefone: null } : null);
+  const [gerandoLink, setGerandoLink] = useState(false);
+  const router = useRouter();
   const assinatura = useRef<AssinaturaHandle>(null);
   const primeiraRender = useRef(true);
 
@@ -90,6 +107,16 @@ export function EditorChecklist({
     }, 1200);
     return () => clearTimeout(t);
   }, [dados, checklist.id]);
+
+  // Com o link de assinatura enviado, confere de tempos em tempos se o cliente já assinou
+  // (a página redireciona para o atendimento quando o check-list estiver finalizado).
+  useEffect(() => {
+    if (!link) return;
+    const t = setInterval(() => router.refresh(), 10000);
+    return () => clearInterval(t);
+  }, [link, router]);
+
+  const itemEntrada = new Map((entrada?.itens ?? []).map((i) => [`${i.categoria}\u0000${i.item}`, i]));
 
   const alterar = (parcial: Partial<DadosChecklist>) => setDados((d) => ({ ...d, ...parcial }));
   const alterarItem = (indice: number, parcial: Partial<DadosChecklist["itens"][number]>) =>
@@ -176,6 +203,29 @@ export function EditorChecklist({
 
   const faltandoPosicoes = saida ? [] : posicoesFaltando(fotos.map((f) => f.referencia));
 
+  async function enviarParaAssinar() {
+    setErro(null);
+    if (enviandoFotos > 0) return setErro("Aguarde o envio das fotos terminar.");
+    setGerandoLink(true);
+    try {
+      const r = await gerarLinkAssinatura(checklist.id, dados);
+      if (r.erro || !r.url) return setErro(r.erro ?? "Não foi possível gerar o link.");
+      setLink({ url: r.url, telefone: r.telefone ?? null });
+      setStatus("salvo");
+    } finally {
+      setGerandoLink(false);
+    }
+  }
+
+  function copiarAnteriores() {
+    setDados((d) => ({
+      ...d,
+      avarias: [...d.avarias, ...avariasAnteriores.map((a) => ({
+        id: novoId(), x: a.x, y: a.y, tipo: a.tipo, descricao: a.descricao, preexistente: true,
+      }))].slice(0, 60),
+    }));
+  }
+
   function finalizar() {
     setErro(null);
     if (dados.km == null) {
@@ -223,6 +273,7 @@ export function EditorChecklist({
       </div>
 
       {erro && <Alerta>{erro}</Alerta>}
+      {saida && entrada && <ComparacaoChecklists entrada={entrada} saida={dados} />}
       {aviso && (
         <Alerta tipo="sucesso">
           {aviso.texto}{" "}
@@ -349,7 +400,18 @@ export function EditorChecklist({
                 return (
                   <li key={i.indice} className="py-2.5">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <span className="text-sm font-medium">{i.item}</span>
+                      <span className="text-sm font-medium">
+                        {i.item}
+                        {(() => {
+                          const e = itemEntrada.get(`${i.categoria}\u0000${i.item}`);
+                          if (!saida || !e || !e.situacao) return null;
+                          return (
+                            <span className={cx("block text-xs font-normal", e.situacao === "ok" ? "text-slate-500" : "text-amber-700")}>
+                              Na entrada: {rotuloSituacao(e.situacao)}{e.valor != null ? ` · ${e.valor.toLocaleString("pt-BR")} ${e.medida?.unidade ?? ""}` : ""}{e.obs ? ` — ${e.obs}` : ""}
+                            </span>
+                          );
+                        })()}
+                      </span>
                       <div className="grid grid-cols-4 gap-1.5 sm:w-80" role="group" aria-label={i.item}>
                         {SITUACOES.map((b) => (
                           <button
@@ -367,6 +429,32 @@ export function EditorChecklist({
                         ))}
                       </div>
                     </div>
+                    {i.medida && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <label className="flex items-center gap-2 text-sm text-slate-700">
+                          Medição
+                          <input
+                            inputMode="decimal"
+                            aria-label={`Medição de ${i.item} (${i.medida.unidade})`}
+                            defaultValue={i.valor != null ? String(i.valor).replace(".", ",") : ""}
+                            onChange={(e) => {
+                              const t = e.target.value.replace(",", ".").replace(/[^\d.]/g, "");
+                              const valor = t === "" ? null : Number(t);
+                              if (valor != null && !Number.isFinite(valor)) return;
+                              const auto = situacaoPorMedida(valor, i.medida);
+                              alterarItem(i.indice, { valor, ...(auto ? { situacao: auto } : {}) });
+                            }}
+                            className="min-h-10 w-24 rounded-lg border border-slate-300 px-3 text-base font-semibold sm:text-sm"
+                          />
+                          <span className="text-slate-500">{i.medida.unidade}</span>
+                        </label>
+                        {(i.medida.min != null || i.medida.atencao != null) && (
+                          <span className="text-xs text-slate-500">
+                            {[i.medida.min != null && `mín. ${i.medida.min.toLocaleString("pt-BR")}`, i.medida.atencao != null && `atenção abaixo de ${i.medida.atencao.toLocaleString("pt-BR")}`].filter(Boolean).join(" · ")}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {i.situacao && i.situacao !== "ok" && (
                       <div className="mt-2 flex gap-1.5">
                         <input
@@ -410,10 +498,24 @@ export function EditorChecklist({
       })}
 
       <Secao titulo="Avarias na lataria">
-        <p className="mb-3 text-sm text-slate-600">Toque no desenho onde há risco, amassado, peça quebrada ou faltando. Fotografe cada avaria.</p>
+        <p className="mb-3 text-sm text-slate-600">
+          {saida
+            ? "Marque só o que for novo. Os círculos cinza tracejados são as avarias registradas na entrada."
+            : "Toque no desenho onde há risco, amassado, peça quebrada ou faltando. Fotografe cada avaria."}
+        </p>
+        {!saida && avariasAnteriores.length > 0 && !dados.avarias.some((a) => a.preexistente) && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <span>Na última visita este veículo tinha {avariasAnteriores.length} avaria(s) registrada(s).</span>
+            <button type="button" onClick={copiarAnteriores}
+              className="min-h-10 rounded-lg border border-amber-600 bg-white px-3 text-xs font-semibold text-amber-800">
+              Copiar como pré-existentes
+            </button>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <MapaCarro
             avarias={dados.avarias}
+            referencia={saida ? entrada?.avarias ?? [] : []}
             destaque={avariaSelecionada}
             onMarcar={(x, y) => {
               setDados((d) => ({ ...d, avarias: [...d.avarias, { id: novoId(), x, y, tipo: "risco", descricao: "" }] }));
@@ -426,6 +528,7 @@ export function EditorChecklist({
               const ref = `avaria:${a.id}`;
               return (
                 <li key={a.id} className={cx("rounded-lg border p-2", avariaSelecionada === k ? "border-marca-500" : "border-slate-200")}>
+                  {a.preexistente && <p className="mb-1 text-xs font-semibold text-amber-700">Pré-existente (visita anterior)</p>}
                   <div className="flex items-center gap-2">
                     <span className="w-5 text-sm font-bold">{k + 1}.</span>
                     <select
@@ -585,6 +688,43 @@ export function EditorChecklist({
             : "Mostre o check-list ao cliente. Ao assinar, ele concorda com o estado do veículo registrado."}
           {" "}Depois de assinado, o check-list não pode mais ser alterado.
         </p>
+        <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
+          {link ? (
+            <div className="flex flex-col gap-2">
+              <p className="font-medium text-green-900">Link de assinatura pronto. Aguardando o cliente assinar no celular…</p>
+              <p className="break-all text-xs text-slate-600">{link.url}</p>
+              <div className="flex flex-wrap gap-2">
+                {(() => {
+                  const base = link.telefone ? linkWhatsApp(link.telefone) : null;
+                  const texto = `Olá! Confira o check-list de ${saida ? "saída" : "entrada"} do seu veículo${placa ? ` ${placa}` : ""} e assine pelo celular: ${link.url}`;
+                  return (
+                    <a href={`${base ?? "https://wa.me/"}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center rounded-lg bg-green-600 px-3 text-xs font-semibold text-white">
+                      Enviar pelo WhatsApp
+                    </a>
+                  );
+                })()}
+                <button type="button" onClick={() => navigator.clipboard?.writeText(link.url)}
+                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">
+                  Copiar link
+                </button>
+                <button type="button" onClick={enviarParaAssinar} disabled={gerandoLink}
+                  className="min-h-10 rounded-lg px-3 text-xs font-semibold text-slate-700 underline disabled:opacity-50">
+                  {gerandoLink ? "Atualizando…" : "Atualizar com as últimas alterações"}
+                </button>
+              </div>
+              <p className="text-xs text-slate-600">Se você alterar o check-list depois de enviar, o cliente precisa abrir o link de novo antes de assinar.</p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-green-900">Cliente não está aqui? Mande o link e ele assina no próprio celular.</span>
+              <button type="button" onClick={enviarParaAssinar} disabled={gerandoLink}
+                className="min-h-10 rounded-lg bg-green-600 px-3 text-xs font-semibold text-white disabled:opacity-50">
+                {gerandoLink ? "Gerando…" : "Assinar pelo celular do cliente"}
+              </button>
+            </div>
+          )}
+        </div>
         <div className="mb-3 flex flex-col gap-1.5">
           <label htmlFor="assinado_por" className="text-sm font-medium text-slate-700">Nome de quem assina</label>
           <input id="assinado_por" value={assinadoPor} onChange={(e) => setAssinadoPor(e.target.value)}

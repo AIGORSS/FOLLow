@@ -8,6 +8,7 @@ import { NOMES_STATUS, type Atendimento, type Checklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
 import { Alerta, BotaoLink, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
+import { ComparacaoChecklists } from "@/components/checklist/comparacao";
 import { Compartilhar } from "./compartilhar";
 import { BotaoNovoOrcamento } from "./orcamento/[oid]/acoes";
 import { COR_STATUS_ORCAMENTO, NOMES_STATUS_ORCAMENTO, moeda, type StatusOrcamento } from "@/lib/orcamento";
@@ -58,7 +59,7 @@ export default async function DetalheAtendimento({
     .maybeSingle();
   const checklist = ck as (Checklist & { urls_expiram_em: string | null }) | null;
   const finalizado = Boolean(checklist?.finalizado_em);
-  const midia = checklist && finalizado ? await carregarMidia(supabase, checklist.id, checklist.assinatura_path) : null;
+  const midia = checklist && finalizado ? await carregarMidia(supabase, checklist.id, checklist.assinatura_path, checklist.assinatura_dados ?? null) : null;
 
   const { data: listaOrcamentos } = await supabase
     .from("orcamentos")
@@ -84,7 +85,7 @@ export default async function DetalheAtendimento({
       : Promise.resolve({ data: [] }),
   ]);
   const checklistSaida = ckSaida as Checklist | null;
-  const midiaSaida = checklistSaida?.finalizado_em ? await carregarMidia(supabase, checklistSaida.id, checklistSaida.assinatura_path) : null;
+  const midiaSaida = checklistSaida?.finalizado_em ? await carregarMidia(supabase, checklistSaida.id, checklistSaida.assinatura_path, checklistSaida.assinatura_dados ?? null) : null;
   const pagamentos = (listaPagamentos ?? []) as Pagamento[];
   const totalAprovado = orcamentos
     .filter((o) => o.status === "aprovado" || o.status === "aprovado_parcial")
@@ -292,6 +293,9 @@ export default async function DetalheAtendimento({
         {!encerrado && <div className="mb-4"><NovoRegistro atendimentoId={id} oficinaId={atendimento.oficina_id} /></div>}
         <LinhaTempo eventos={eventos} usuarioId={perfil.id} editor={editor} />
       </Cartao>
+      {checklistSaida?.finalizado_em && checklist && finalizado && (
+        <ComparacaoChecklists className="mb-6" entrada={checklist} saida={checklistSaida} />
+      )}
       {checklistSaida?.finalizado_em && midiaSaida && (
         <div className="mb-6">
           <h2 className="mb-3 text-lg font-semibold">Check-list de saída</h2>

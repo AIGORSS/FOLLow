@@ -5,6 +5,7 @@ import { criarAtendimento, procurarPlaca, type VeiculoEncontrado } from "../acti
 import { AreaTexto, Alerta, Botao, Campo, Selecao } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
+import { sugerirModelo } from "@/lib/checklist";
 
 type OpcaoModelo = { id: string; nome: string; padrao: boolean };
 type OpcaoCliente = { id: string; rotulo: string };
@@ -32,6 +33,12 @@ export function FormNovoAtendimento({
   const [clienteNovo, setClienteNovo] = useState(!v.cliente_id);
   const [erroBusca, setErroBusca] = useState<string | null>(null);
   const [buscando, iniciar] = useTransition();
+  // Modelo de check-list: sugerido pelo relato até o usuário escolher um manualmente.
+  const modeloPadrao = modelos.find((m) => m.padrao)?.id ?? modelos[0]?.id ?? "";
+  const sugeridoInicial = v.modelo_id ? null : sugerirModelo(v.relato_cliente ?? "", modelos);
+  const [modeloId, setModeloId] = useState(v.modelo_id ?? sugeridoInicial?.id ?? modeloPadrao);
+  const [modeloManual, setModeloManual] = useState(Boolean(v.modelo_id));
+  const [sugestao, setSugestao] = useState<string | null>(sugeridoInicial?.nome ?? null);
 
   function buscar(valor = placa) {
     const p = normalizarPlaca(valor);
@@ -140,12 +147,19 @@ export function FormNovoAtendimento({
         </section>
       )}
 
-      <Selecao rotulo="Modelo de check-list" name="modelo_id" required
-        defaultValue={v.modelo_id ?? modelos.find((m) => m.padrao)?.id ?? modelos[0]?.id} erro={e.modelo_id}>
+      <AreaTexto rotulo="O que o cliente relatou" name="relato_cliente" rows={3}
+        placeholder="Ex.: barulho ao frear, luz da injeção acesa…" defaultValue={v.relato_cliente}
+        onChange={(ev) => {
+          if (modeloManual) return;
+          const sugerido = sugerirModelo(ev.target.value, modelos);
+          setModeloId(sugerido?.id ?? modeloPadrao);
+          setSugestao(sugerido?.nome ?? null);
+        }} />
+      <Selecao rotulo="Modelo de check-list" name="modelo_id" required value={modeloId} erro={e.modelo_id}
+        dica={sugestao ? `Sugerido pelo relato: ${sugestao}` : undefined}
+        onChange={(ev) => { setModeloId(ev.target.value); setModeloManual(true); setSugestao(null); }}>
         {modelos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
       </Selecao>
-      <AreaTexto rotulo="O que o cliente relatou" name="relato_cliente" rows={3}
-        placeholder="Ex.: barulho ao frear, luz da injeção acesa…" defaultValue={v.relato_cliente} />
       <div className="flex justify-end">
         <BotaoEnviar pendente="Abrindo…" disabled={achado === undefined}>Abrir atendimento e fazer check-list</BotaoEnviar>
       </div>
