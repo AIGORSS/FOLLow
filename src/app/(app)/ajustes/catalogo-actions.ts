@@ -38,6 +38,7 @@ const ESQUEMAS = {
     nome: z.string().trim().min(2, "Informe o nome do serviço").max(200),
     valor: decimal("o valor", true),
     tempo_minutos: inteiro(100_000),
+    explicacao: z.string().optional().transform((v) => (v?.trim() ? v.trim() : null)).refine((v) => !v || v.length <= 500, "Até 500 caracteres"),
     ativo,
   }),
   pecas: z.object({

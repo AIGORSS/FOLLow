@@ -10,6 +10,8 @@ export type ItemVisivel = {
   prioridade: Prioridade;
   prazo_dias: number | null;
   aprovado: boolean | null;
+  /** Texto do catálogo de serviços, em linguagem simples, para o cliente. */
+  explicacao?: string | null;
 };
 
 const COR_PRIORIDADE: Record<Prioridade, string> = {
@@ -64,6 +66,12 @@ export function VisualizacaoOrcamento({
                         {item.desconto > 0 && ` · desconto ${moeda(item.desconto)}`}
                         {item.prazo_dias != null && item.tipo === "peca" && ` · prazo ${item.prazo_dias} dia(s)`}
                       </p>
+                      {item.explicacao && (
+                        <details className="mt-1 text-sm">
+                          <summary className="cursor-pointer text-xs font-semibold text-marca-700">O que é isso?</summary>
+                          <p className="mt-1 whitespace-pre-line text-slate-700">{item.explicacao}</p>
+                        </details>
+                      )}
                       {mostrarResposta && item.aprovado != null && (
                         <p className={`text-xs font-semibold ${item.aprovado ? "text-green-700" : "text-red-700"}`}>
                           {item.aprovado ? "Aprovado" : "Não aprovado"}

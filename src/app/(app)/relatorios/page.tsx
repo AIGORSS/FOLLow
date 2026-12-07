@@ -27,7 +27,7 @@ type Indicadores = {
   valor_aprovado: number;
   margem_pecas: number;
   top_servicos: { descricao: string; quantidade: number; valor: number }[];
-  mecanicos: { nome: string; horas: number; tarefas: number }[];
+  mecanicos: { nome: string; horas: number; tarefas: number; entregues?: number; voltaram?: number }[];
 };
 
 const dataBr = (dia: string) => dia.split("-").reverse().join("/");
@@ -149,7 +149,8 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
                     <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                       <th className="py-2 pr-4 font-medium">Pessoa</th>
                       <th className="py-2 pr-4 text-right font-medium">Horas apontadas</th>
-                      <th className="py-2 text-right font-medium">Tarefas concluídas</th>
+                      <th className="py-2 pr-4 text-right font-medium">Tarefas concluídas</th>
+                      <th className="py-2 text-right font-medium" title="Carros entregues pela pessoa que voltaram à oficina em até 30 dias (possível retrabalho)">Voltaram em 30 dias</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -157,12 +158,21 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
                       <tr key={m.nome}>
                         <td className="py-2 pr-4">{m.nome}</td>
                         <td className="py-2 pr-4 text-right tabular-nums">{Number(m.horas).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-                        <td className="py-2 text-right tabular-nums">{m.tarefas}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{m.tarefas}</td>
+                        <td className={`py-2 text-right tabular-nums ${m.voltaram ? "font-semibold text-amber-800" : ""}`}>
+                          {m.entregues ? `${m.voltaram ?? 0} de ${m.entregues}` : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            )}
+            {ind.mecanicos.length > 0 && (
+              <p className="mt-3 text-xs text-slate-500">
+                “Voltaram em 30 dias”: carros entregues no período, com a pessoa como responsável, que abriram novo atendimento em até 30 dias.
+                Pode ser outro serviço; serve como sinal para conferir possíveis retrabalhos.
+              </p>
             )}
           </Cartao>
         </>

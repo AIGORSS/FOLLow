@@ -172,6 +172,10 @@ supabase/
   sem resposta, carros prontos há mais de 1 dia, peças a receber e carros em serviço sem mecânico. Cada item tem
   atalhos: chamar o cliente no WhatsApp com a mensagem pronta, marcar a peça como recebida ou abrir o atendimento.
 - **Recebido nos últimos 7 dias**: total da semana e valor de cada dia ao tocar na coluna.
+- **Meta do mês** (administrador): quanto já entrou no mês contra a meta de Ajustes → Oficina, quanto falta,
+  o valor necessário por dia e se está no ritmo.
+- **Primeiros passos** (administrador, oficina nova): roteiro com dados da oficina, logo, catálogo de serviços,
+  equipe, modelo de check-list, meta e primeiro atendimento. Some quando tudo estiver feito (ou em "Esconder").
 - Tudo se atualiza sozinho (Supabase Realtime) quando alguém da equipe muda um carro, orçamento, aviso ou pagamento.
 
 ## Cadastro de veículo pela placa
@@ -208,6 +212,8 @@ supabase/
 faturamento (pelos recebimentos), ticket médio e tempo médio na oficina dos veículos entregues,
 aprovação de orçamentos (quantidade e valor), entregas no prazo, margem em peças, recebimentos por dia,
 serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os dias seguem o horário de Brasília.
+Na produtividade, **Voltaram em 30 dias** conta os carros entregues por cada pessoa que abriram novo atendimento
+em até 30 dias — um sinal para conferir possíveis retrabalhos.
 
 ## Agenda
 
@@ -247,13 +253,16 @@ serviços mais vendidos, formas de pagamento e horas apontadas por pessoa. Os di
 ## Interface
 
 - **Celular primeiro:** menu inferior por perfil. O balcão vê Painel, Pátio, **+ Novo**, Atendimentos e Mais; o mecânico vê Minhas OS, Pátio e Buscar. Em "Mais" ficam o usuário, a oficina, os demais atalhos e o botão Sair.
-- **Busca global** (`/buscar`, ícone de lupa no topo): procura placa, cliente, telefone, documento ou número do atendimento (`#12`). Se a placa não existir, oferece abrir um atendimento com ela.
+- **Busca rápida (Ctrl+K, ⌘K ou `/`)** de qualquer tela, ou pela lupa do topo no celular: placa (mesmo parcial), cliente, telefone ou nº do atendimento, já com a ação mais provável (abrir a OS em andamento, ver o cliente, abrir atendimento para placa nova), além de atalhos por perfil ("Novo atendimento", "Marcar horário", "Estoque"…). `/buscar` continua com a busca completa.
+- **Sino de avisos** (últimos 7 dias): respostas de orçamento, pedidos de peça, anotações e comentários da equipe, check-lists assinados pelo link e horários confirmados pelo cliente. O mecânico recebe o que é dos carros dele (comentários e carro liberado para o serviço). O que a própria pessoa fez não vira aviso.
+- **Etapa com cor e ícone** iguais em todas as telas (listas, pátio, Minhas OS, atendimento), legível também para quem não distingue cores. No **Pátio**, cada cartão mostra há quanto tempo está na etapa e destaca o carro **parado** além do limite (ex.: recebido há mais de 2 h, aguardando aprovação há mais de 1 dia).
 - **Atendimento em abas** (Resumo, Orçamento, Serviço, Entrega, Histórico), com o cartão **Próximo passo** indicando o que fazer agora. Ícones de WhatsApp e ligação aparecem nas listas e no cabeçalho.
 - **Novo atendimento pela placa:** se o carro já existir, cliente e veículo são puxados automaticamente; se for novo, o cadastro do cliente e do veículo é feito na mesma tela.
-- **Mecânico:** entra direto em Minhas OS, com botões grandes, cronômetro ao vivo da tarefa em andamento, **📷 Foto** (abre a câmera) e **🔩 Pedir peça**. O pedido vira uma peça a receber no painel do balcão e um comentário interno.
+- **Mecânico:** entra direto em Minhas OS, com botões grandes, cronômetro ao vivo da tarefa em andamento, **📷 Foto** (abre a câmera), **🔩 Peça** e **📝 Anotar** (frases prontas ou ditado pelo teclado; só a equipe vê). O pedido vira uma peça a receber no painel do balcão e um comentário interno; anotações e pedidos chegam no sino do balcão.
 - **Indicadores** comparados com o período anterior (↑/↓), com atalho para a lista.
+- **"O que é isso?"** no orçamento do cliente: a explicação em linguagem simples cadastrada no catálogo de serviços (Ajustes → Serviços).
 - **Páginas do cliente** com o logo e a cor da oficina (Ajustes → Oficina → Identidade), resumo do orçamento ("fazer agora" / "pode esperar"), botão de aprovar fixo no rodapé, etapas visuais do serviço e o botão **Falar com a oficina** no WhatsApp.
-- **Modo escuro** automático (segue o celular/computador), avisos rápidos de confirmação, telas de carregamento e **instalação como app** (PWA: no celular, use "Adicionar à tela inicial").
+- **Aparência** (menu do usuário): automático (segue o aparelho), claro ou escuro, e **texto maior**. Fica guardado no aparelho e a página já abre no tema certo; avisos rápidos de confirmação, telas de carregamento e **instalação como app** (PWA: no celular, use "Adicionar à tela inicial").
 
 ## Testes ponta a ponta
 

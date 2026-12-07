@@ -49,13 +49,19 @@ const esquemaOficina = z.object({
     if (!v.trim() || n < 0 || n > 100000) { ctx.addIssue({ code: "custom", message: "Entre 0 e 100.000 km" }); return z.NEVER; }
     return n;
   }),
+  meta_faturamento_mensal: z.string().transform((v, ctx) => {
+    if (!v.replace(/[R$\s]/g, "")) return null;
+    const n = lerDecimal(v);
+    if (n == null || n <= 0 || n > 100000000) { ctx.addIssue({ code: "custom", message: "Valor inválido (deixe vazio para não usar meta)" }); return z.NEVER; }
+    return n;
+  }),
 });
 
 export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const { supabase, perfil } = await exigirAdmin();
   const valores = lerForm(formData);
   const r = esquemaOficina.safeParse({
-    nome: "", cnpj: "", telefone: "", email: "", endereco: "", margem_pecas: "", validade_orcamento_dias: "", garantia_dias: "", revisao_meses: "6", revisao_km: "10000", ...valores,
+    nome: "", cnpj: "", telefone: "", email: "", endereco: "", margem_pecas: "", validade_orcamento_dias: "", garantia_dias: "", revisao_meses: "6", revisao_km: "10000", meta_faturamento_mensal: "", ...valores,
   });
   if (!r.success) {
     const campos: Record<string, string> = {};

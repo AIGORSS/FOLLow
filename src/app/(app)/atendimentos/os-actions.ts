@@ -156,6 +156,20 @@ export async function adicionarComentario(atendimentoId: string, _: EstadoForm, 
   return { sucesso: "Comentário registrado." };
 }
 
+/** Anotação rápida do mecânico (interna, não aparece para o cliente). */
+export async function anotarRapido(atendimentoId: string, texto: string): Promise<Resultado> {
+  const { supabase, perfil } = await exigirPerfil();
+  const t = texto.trim();
+  if (!t) return { erro: "Escreva a anotação." };
+  if (t.length > 2000) return { erro: "Anotação muito longa." };
+  const { error } = await supabase.from("eventos_atendimento").insert({
+    oficina_id: perfil.oficina_id, atendimento_id: atendimentoId, tipo: "comentario", texto: t, publico: false,
+  });
+  if (error) return { erro: mensagemErroBanco(error) };
+  await revalidar(atendimentoId);
+  return {};
+}
+
 export async function registrarFotoServico(
   atendimentoId: string, path: string, legenda: string, publico: boolean,
 ): Promise<Resultado> {
