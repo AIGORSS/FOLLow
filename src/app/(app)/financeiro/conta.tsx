@@ -7,6 +7,7 @@ import { moeda } from "@/lib/orcamento";
 import { dataBR } from "@/lib/pos-venda";
 import { NOMES_CATEGORIA, type Despesa, type SituacaoDespesa } from "@/lib/financeiro";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
+import { MaisAcoes } from "@/components/mais-acoes";
 
 const ROTULO: Record<SituacaoDespesa, { texto: string; cor: string }> = {
   vencida: { texto: "Vencida", cor: "bg-red-100 text-red-800" },
@@ -48,10 +49,12 @@ export function LinhaConta({ d, situacao }: { d: Despesa; situacao: SituacaoDesp
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <span className="mr-1 font-semibold tabular-nums">{moeda(Number(d.valor))}</span>
         {situacao === "paga" ? (
-          <button type="button" disabled={pendente} className="min-h-11 px-2 text-sm font-medium text-slate-600 underline"
-            onClick={() => executar(() => reabrirDespesa(d.id), "Despesa voltou para a pagar.")}>
-            Desfazer pagamento
-          </button>
+          <MaisAcoes rotulo={`Mais ações para ${d.descricao}`}>
+            <button type="button" disabled={pendente} className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm hover:bg-slate-100"
+              onClick={() => executar(() => reabrirDespesa(d.id), "Despesa voltou para a pagar.")}>
+              Desfazer pagamento
+            </button>
+          </MaisAcoes>
         ) : pagando ? (
           <>
             <label className="sr-only" htmlFor={`forma-${d.id}`}>Pago com</label>
@@ -71,10 +74,12 @@ export function LinhaConta({ d, situacao }: { d: Despesa; situacao: SituacaoDesp
               onClick={() => setPagando(true)}>
               Pagar
             </button>
-            <button type="button" disabled={pendente} className="min-h-11 px-2 text-sm font-medium text-red-700 underline"
-              onClick={() => { if (confirm(`Excluir "${d.descricao}"?`)) executar(() => excluirDespesa(d.id), "Despesa excluída."); }}>
-              Excluir
-            </button>
+            <MaisAcoes rotulo={`Mais ações para ${d.descricao}`}>
+              <button type="button" disabled={pendente} className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-red-700 hover:bg-red-50"
+                onClick={() => { if (confirm(`Excluir "${d.descricao}"?`)) executar(() => excluirDespesa(d.id), "Despesa excluída."); }}>
+                Excluir
+              </button>
+            </MaisAcoes>
           </>
         )}
       </div>

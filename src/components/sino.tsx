@@ -5,14 +5,15 @@ import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { CHAVE_VISTO, contarNaoLidos, haQuanto, type AvisoApp, type TipoAvisoApp } from "@/lib/avisos-app";
 import { carregarAvisosApp } from "@/app/(app)/avisos-actions";
+import { Icone, type NomeIcone } from "@/components/icone";
 
-const ICONES: Record<TipoAvisoApp, string> = {
-  orcamento: "💰",
-  comentario: "💬",
-  peca: "🔩",
-  assinatura: "✍️",
-  agenda: "📅",
-  etapa: "🔧",
+const ICONE_AVISO: Record<TipoAvisoApp, NomeIcone> = {
+  orcamento: "dinheiro",
+  comentario: "conversa",
+  peca: "peca",
+  assinatura: "assinatura",
+  agenda: "calendario",
+  etapa: "chave",
 };
 
 // "Visto em" guardado no aparelho, lido como loja externa (sem divergência servidor × navegador).
@@ -125,7 +126,7 @@ export function Sino({ escuro = false }: { escuro?: boolean }) {
                   return (
                     <li key={a.id}>
                       <Link href={a.href} className={`flex gap-3 px-4 py-3 hover:bg-slate-50 ${novo ? "bg-marca-50" : ""}`}>
-                        <span aria-hidden className="text-lg leading-6">{ICONES[a.tipo]}</span>
+                        <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600"><Icone nome={ICONE_AVISO[a.tipo]} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
                             <span className="truncate text-sm font-semibold">{a.titulo}</span>

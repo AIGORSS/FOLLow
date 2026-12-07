@@ -11,6 +11,7 @@ import { MudarStatus } from "@/components/os/status";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { AcoesMecanico, CronometroAtivo } from "@/components/os/acoes-mecanico";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
+import { rotuloBox, semCaixaAlta } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Minhas OS" };
 
@@ -59,16 +60,16 @@ export default async function MinhasOS() {
           <Link href={`/atendimentos/${l.id}`} className="flex items-center gap-3 hover:underline">
             {v && <Placa valor={formatarPlaca(v.placa)} />}
             <span>
-              <span className="block font-semibold">{[v?.marca, v?.modelo].filter(Boolean).join(" ") || "Veículo"}</span>
-              <span className="text-xs text-slate-500">
-                Nº {l.numero}{v?.cor ? ` · ${v.cor}` : ""}{l.box ? ` · Box ${l.box}` : ""}
+              <span className="block font-semibold">{semCaixaAlta([v?.marca, v?.modelo].filter(Boolean).join(" ")) || "Veículo"}</span>
+              <span className="text-sm text-slate-500">
+                Nº {l.numero}{v?.cor ? ` · ${semCaixaAlta(v.cor)}` : ""}{l.box ? ` · ${rotuloBox(l.box)}` : ""}
               </span>
             </span>
           </Link>
           <div className="flex flex-col items-end gap-1">
             <StatusEtiqueta status={l.status} />
             {l.previsao_entrega && (
-              <span className={`text-xs ${atrasado(l.previsao_entrega, l.status) ? "font-semibold text-red-700" : "text-slate-500"}`}>
+              <span className={`text-sm ${atrasado(l.previsao_entrega, l.status) ? "font-semibold text-red-700" : "text-slate-500"}`}>
                 Entrega: {dataHora(l.previsao_entrega)}
               </span>
             )}

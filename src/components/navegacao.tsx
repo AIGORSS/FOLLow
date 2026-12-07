@@ -42,22 +42,22 @@ const ITENS: Record<string, Item> = {
 };
 
 /**
- * Menus por perfil. O mecânico começa pelas próprias OS; balcão e administração pelo painel.
+ * Menus por perfil. A busca fica no botão "Buscar…" (Ctrl K) do menu e na lupa do topo no celular. O mecânico começa pelas próprias OS; balcão e administração pelo painel.
  * No celular, a barra de baixo mostra só o essencial e o resto fica em "Mais".
  */
 function menus(papel: Papel) {
   if (papel === "mecanico") {
     return {
-      lateral: [ITENS.minhas, ITENS.patio, ITENS.agenda, ITENS.buscar, ITENS.atendimentos, ITENS.veiculos],
+      lateral: [ITENS.minhas, ITENS.patio, ITENS.agenda, ITENS.atendimentos, ITENS.veiculos],
       inferior: [ITENS.minhas, ITENS.patio, ITENS.buscar],
       mais: [ITENS.agenda, ITENS.atendimentos, ITENS.veiculos],
       novo: false,
     };
   }
   return {
-    lateral: [ITENS.painel, ITENS.agenda, ITENS.patio, ITENS.atendimentos, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.financeiro, ITENS.indicadores, ITENS.ajustes],
+    lateral: [ITENS.painel, ITENS.agenda, ITENS.patio, ITENS.atendimentos, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.financeiro, ITENS.indicadores, ITENS.ajustes],
     inferior: [ITENS.painel, ITENS.patio, ITENS.atendimentos],
-    mais: [ITENS.agenda, ITENS.buscar, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.financeiro, ITENS.indicadores, ITENS.ajustes],
+    mais: [ITENS.agenda, ITENS.clientes, ITENS.veiculos, ITENS.estoque, ITENS.posvenda, ITENS.financeiro, ITENS.indicadores, ITENS.ajustes],
     novo: true,
   };
 }

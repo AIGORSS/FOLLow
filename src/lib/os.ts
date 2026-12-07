@@ -139,6 +139,19 @@ export const ETAPAS_CLIENTE: { rotulo: string; status: StatusAtendimento[] }[] =
   { rotulo: "Entregue", status: ["entregue"] },
 ];
 
+/** Nome de cada situação na linguagem do cliente, coerente com as etapas acima. */
+export const NOME_STATUS_CLIENTE: Record<StatusAtendimento, string> = {
+  recebido: "Recebido",
+  em_diagnostico: "Orçamento · avaliando o veículo",
+  aguardando_aprovacao: "Orçamento · aguardando sua aprovação",
+  aguardando_pecas: "Em serviço · aguardando peças",
+  em_execucao: "Em serviço",
+  controle_qualidade: "Revisão final",
+  pronto: "Pronto para retirada",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
 export function etapaCliente(status: StatusAtendimento) {
   return ETAPAS_CLIENTE.findIndex((e) => e.status.includes(status));
 }

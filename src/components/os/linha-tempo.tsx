@@ -1,4 +1,5 @@
 "use client";
+import { Icone } from "@/components/icone";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { comprimirImagem } from "@/lib/imagem";
@@ -69,7 +70,7 @@ export function NovoRegistro({ atendimentoId, oficinaId }: { atendimentoId: stri
       <div className="flex flex-wrap gap-2">
         <BotaoEnviar variante="secundario" pendente="Registrando…">Registrar comentário</BotaoEnviar>
         <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-600">
-          {enviando > 0 ? `Enviando ${enviando}…` : "📷 Adicionar fotos"}
+          {enviando > 0 ? `Enviando ${enviando}…` : <><Icone nome="camera" className="h-5 w-5" />Adicionar fotos</>}
           <input
             type="file"
             accept="image/*"

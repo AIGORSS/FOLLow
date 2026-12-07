@@ -6,6 +6,7 @@ import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { BotaoLink, Cabecalho, Etiqueta, Placa, Vazio } from "@/components/ui";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
+import { semCaixaAlta } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Atendimentos" };
 
@@ -62,17 +63,17 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
                   <span className="w-10 shrink-0 text-sm font-bold text-slate-500">#{a.numero}</span>
                   {a.veiculos && <Placa valor={formatarPlaca(a.veiculos.placa)} />}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{a.clientes?.nome}</p>
+                    <p className="truncate text-sm font-medium">{semCaixaAlta(a.clientes?.nome)}</p>
                     <p className="truncate text-xs text-slate-500">
-                      {[a.veiculos?.marca, a.veiculos?.modelo].filter(Boolean).join(" ")} ·{" "}
+                      {semCaixaAlta([a.veiculos?.marca, a.veiculos?.modelo].filter(Boolean).join(" "))} ·{" "}
                       {new Date(a.created_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
                     </p>
                   </div>
                   <div className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
                     <StatusEtiqueta status={a.status} />
-                    {!assinado && <Etiqueta cor="vermelho">Check-list pendente</Etiqueta>}
+                    {!assinado && <Etiqueta cor="cinza">Check-list pendente</Etiqueta>}
                   </div>
-                  {!assinado && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 sm:hidden" aria-label="Check-list pendente" />}
+                  {!assinado && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500 sm:hidden" aria-label="Check-list pendente" />}
                 </Link>
                 <ContatoRapido telefone={a.clientes?.telefone} nome={a.clientes?.nome} />
               </li>

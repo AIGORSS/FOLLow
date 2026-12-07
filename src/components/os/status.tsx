@@ -32,20 +32,31 @@ export function MudarStatus({
   }
 
   if (compacto) {
+    // Menu "⋯" que abre dentro do próprio cartão (não é cortado pela rolagem das colunas).
     return (
-      <div>
-        <select
+      <details className="group/mover">
+        <summary
           aria-label="Mover para"
-          className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs"
-          value=""
-          disabled={pendente}
-          onChange={(e) => e.target.value && confirmar(e.target.value as StatusAtendimento)}
+          className="flex min-h-9 cursor-pointer list-none items-center justify-center gap-1 rounded-md text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 [&::-webkit-details-marker]:hidden"
         >
-          <option value="">{pendente ? "Movendo…" : "Mover para…"}</option>
-          {destinos.map((s) => <option key={s} value={s}>{NOMES_STATUS[s]}</option>)}
-        </select>
+          {pendente ? "Movendo…" : <>Mover <span aria-hidden className="text-base leading-none">⋯</span></>}
+        </summary>
+        <ul className="mt-1 flex flex-col gap-0.5 border-t border-slate-100 pt-1">
+          {destinos.map((s) => (
+            <li key={s}>
+              <button
+                type="button"
+                disabled={pendente}
+                onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); confirmar(s); }}
+                className="flex min-h-9 w-full items-center rounded-md px-2 text-left text-sm hover:bg-slate-100 disabled:opacity-60"
+              >
+                {NOMES_STATUS[s]}
+              </button>
+            </li>
+          ))}
+        </ul>
         {erro && <p className="mt-1 text-xs text-red-700">{erro}</p>}
-      </div>
+      </details>
     );
   }
 

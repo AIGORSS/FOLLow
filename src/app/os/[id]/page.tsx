@@ -7,6 +7,7 @@ import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
 import { BotaoImprimir } from "@/app/c/[token]/imprimir";
+import { rotuloBox } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Ordem de serviço", robots: { index: false, follow: false } };
 
@@ -69,7 +70,7 @@ export default async function ImprimirOS({ params }: { params: Promise<{ id: str
         </div>
         <div>
           <p className="text-xs uppercase text-slate-500">Responsável</p>
-          <p>{nome(a.mecanico_id) || "—"}{a.box ? ` · Box ${a.box}` : ""}</p>
+          <p>{nome(a.mecanico_id) || "—"}{a.box ? ` · ${rotuloBox(a.box)}` : ""}</p>
         </div>
         <div>
           <p className="text-xs uppercase text-slate-500">Previsão de entrega</p>

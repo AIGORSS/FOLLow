@@ -25,7 +25,7 @@ export function AvisoPendente({ aviso, mostrarAtendimento = false }: { aviso: Av
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-green-200 bg-green-50 p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
           {mostrarAtendimento && (
@@ -40,7 +40,7 @@ export function AvisoPendente({ aviso, mostrarAtendimento = false }: { aviso: Av
           {verTexto ? "Ocultar mensagem" : "Ver mensagem"}
         </button>
       </div>
-      {verTexto && <p className="whitespace-pre-line rounded bg-white p-2 text-sm text-slate-700">{aviso.mensagem}</p>}
+      {verTexto && <p className="whitespace-pre-line rounded bg-slate-50 p-2 text-sm text-slate-700">{aviso.mensagem}</p>}
       {erro && <Alerta>{erro}</Alerta>}
       <div className="flex flex-wrap gap-2">
         {aviso.whatsapp ? (
@@ -50,8 +50,11 @@ export function AvisoPendente({ aviso, mostrarAtendimento = false }: { aviso: Av
             rel="noopener noreferrer"
             aria-disabled={pendente}
             onClick={() => marcar("enviada")}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-green-700 px-3 text-sm font-semibold text-white hover:bg-green-800"
           >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+              <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" />
+            </svg>
             Enviar pelo WhatsApp
           </a>
         ) : (
@@ -61,7 +64,7 @@ export function AvisoPendente({ aviso, mostrarAtendimento = false }: { aviso: Av
           type="button"
           disabled={pendente}
           onClick={() => marcar("descartada")}
-          className="min-h-11 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-white"
+          className="min-h-10 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100"
         >
           Não avisar
         </button>

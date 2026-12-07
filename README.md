@@ -155,7 +155,8 @@ supabase/
   reabrir uma tarefa volta para **em execução**.
 - O cronômetro é por mecânico: cada um só tem uma tarefa rodando por vez; iniciar outra pausa a anterior.
   O tempo trabalhado só é gravado pelas funções do banco.
-- **Pátio** (`/patio`): quadro com uma coluna por status. Arraste o cartão (ou use "Mover para" no celular).
+- **Pátio** (`/patio`): quadro com uma coluna por status. Arraste o cartão ou use "Mover ⋯" no próprio cartão.
+  No computador, o modo **Compacto** mostra as 7 etapas lado a lado sem rolar (a escolha fica salva no aparelho).
   Atualiza sozinho via Supabase Realtime quando alguém muda um carro ou uma tarefa.
 - **Linha do tempo**: mudanças de status são registradas automaticamente. Comentários e fotos são
   **internos** por padrão; marque "Mostrar para o cliente" para aparecerem na página de acompanhamento.
@@ -166,16 +167,20 @@ supabase/
 
 ## Painel
 
-- Os números do topo (no pátio, aguardando aprovação, em serviço, prontos, atrasados) abrem, ali mesmo,
-  a lista dos carros daquele grupo. "Pátio por etapa" faz o mesmo para cada etapa.
-- **Precisa de atenção** (administrador e atendente): carros atrasados, orçamentos enviados há mais de 1 dia
-  sem resposta, carros prontos há mais de 1 dia, peças a receber e carros em serviço sem mecânico. Cada item tem
-  atalhos: chamar o cliente no WhatsApp com a mensagem pronta, marcar a peça como recebida ou abrir o atendimento.
+- A ordem segue a urgência: primeiro **Agora**, ao lado da agenda do dia e dos avisos para clientes;
+  depois os números; por último meta e recebimentos.
+- **Agora** (administrador e atendente): contas vencendo, estoque abaixo do mínimo, lembretes de horário e
+  pós-venda no topo; depois carros atrasados, orçamentos enviados há mais de 1 dia sem resposta, carros prontos
+  há mais de 1 dia, peças a receber e carros em serviço sem mecânico. Cada item tem atalhos: chamar o cliente no
+  WhatsApp com a mensagem pronta, marcar a peça como recebida ou abrir o atendimento.
+- Os números (no pátio, aguardando aprovação, em serviço, prontos, atrasados) abrem, ali mesmo,
+  a lista dos carros daquele grupo. "Pátio por etapa" (recolhido; toque para mostrar) faz o mesmo para cada etapa.
 - **Recebido nos últimos 7 dias**: total da semana e valor de cada dia ao tocar na coluna.
 - **Meta do mês** (administrador): quanto já entrou no mês contra a meta de Ajustes → Oficina, quanto falta,
   o valor necessário por dia e se está no ritmo.
-- **Primeiros passos** (administrador, oficina nova): roteiro com dados da oficina, logo, catálogo de serviços,
-  equipe, modelo de check-list, meta e primeiro atendimento. Some quando tudo estiver feito (ou em "Esconder").
+- **Configuração da oficina** (administrador, oficina nova): barra de progresso e atalhos só para o que falta
+  (dados da oficina, logo, catálogo de serviços, equipe, modelo de check-list, meta e primeiro atendimento).
+  Some quando tudo estiver feito (ou em "Esconder").
 - Tudo se atualiza sozinho (Supabase Realtime) quando alguém da equipe muda um carro, orçamento, aviso ou pagamento.
 
 ## Cadastro de veículo pela placa

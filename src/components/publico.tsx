@@ -69,13 +69,13 @@ export function FalarComOficina({ telefone, mensagem, acima = false }: { telefon
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Falar com a oficina no WhatsApp (${formatarTelefone(telefone)})`}
-      className={`fixed right-4 z-30 flex items-center gap-2 rounded-full bg-[#16a34a] py-3 text-sm font-semibold text-white shadow-lg hover:bg-[#15803d] print:hidden ${acima ? "bottom-24 px-3 sm:bottom-5 sm:px-4" : "bottom-5 px-4"}`}
+      className={`fixed right-4 z-30 flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-[#16a34a] p-3 text-sm font-semibold text-white shadow-lg hover:bg-[#15803d] sm:px-4 print:hidden ${acima ? "bottom-24 sm:bottom-5" : "bottom-5"}`}
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
         <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" />
       </svg>
-      {/* Acima da barra de aprovar, no celular, vira só o ícone para não cobrir os itens. */}
-      <span className={acima ? "sr-only sm:not-sr-only" : ""}>Falar com a oficina</span>
+      {/* No celular é só o ícone redondo, para não cobrir a linha do tempo nem os itens. */}
+      <span className="sr-only sm:not-sr-only">Falar com a oficina</span>
     </a>
   );
 }

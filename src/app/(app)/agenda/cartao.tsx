@@ -6,6 +6,7 @@ import { formatarPlaca } from "@/lib/validacao";
 import { ContatoRapido } from "@/components/contato";
 import { avisar } from "@/components/toast";
 import { mudarStatusAgendamento, registrarLembrete } from "./actions";
+import { Icone } from "@/components/icone";
 
 export type CartaoAg = {
   id: string; nome: string; telefone: string | null; placa: string | null; veiculo: string | null;
@@ -66,7 +67,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
           {ag.mecanico ? `Mecânico: ${ag.mecanico}` : "Sem mecânico definido"}
           {ag.lembreteEnviado && " · WhatsApp enviado"}
         </p>
-        {ag.conflito && <p className="mt-1 text-xs font-semibold text-amber-700">⚠ Horário sobreposto com outro carro do mesmo mecânico</p>}
+        {ag.conflito && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-700"><Icone nome="alerta" className="h-3.5 w-3.5" />Horário sobreposto com outro carro do mesmo mecânico</p>}
       </div>
 
       {editor && (

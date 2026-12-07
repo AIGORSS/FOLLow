@@ -26,6 +26,7 @@ import { ContatoRapido } from "@/components/contato";
 import { proximoPasso } from "@/lib/proximo-passo";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
+import { rotuloBox } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Atendimento" };
 
@@ -135,7 +136,7 @@ export default async function DetalheAtendimento({
       <Cartao className="mb-4">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
           <span>Responsável: <strong className="text-slate-900">{responsavel ?? "—"}</strong></span>
-          {atendimento.box && <span>Box: <strong className="text-slate-900">{atendimento.box}</strong></span>}
+          {atendimento.box && <strong className="text-slate-900">{rotuloBox(atendimento.box)}</strong>}
           {atendimento.previsao_entrega && (
             <span className={emAtraso ? "font-semibold text-red-700" : ""}>
               Previsão: {dataHora(atendimento.previsao_entrega)}{emAtraso && " · atrasado"}

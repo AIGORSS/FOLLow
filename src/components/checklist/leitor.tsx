@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icone } from "@/components/icone";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -48,7 +49,7 @@ export function BotaoLerDaFoto<T extends string | number>({
         "inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100",
         estado.tipo === "lendo" && "pointer-events-none opacity-60",
       )}>
-        <span aria-hidden>🔍</span>
+        <Icone nome="busca" />
         {estado.tipo === "lendo" ? `Lendo… ${Math.round(estado.progresso * 100)}%` : rotulo}
         <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={rotulo}
           disabled={estado.tipo === "lendo"}

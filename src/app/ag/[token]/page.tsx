@@ -7,6 +7,7 @@ import { diaDe, horaDe, nomeDia, type StatusAgendamento } from "@/lib/agenda";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
 import { RespostaAgendamento } from "./resposta";
+import { Icone } from "@/components/icone";
 
 export const metadata: Metadata = { title: "Seu horário na oficina", robots: { index: false, follow: false } };
 
@@ -53,7 +54,7 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
             {a.veiculo}
           </div>
         )}
-        {oficina.endereco && <p className="mt-3 text-sm text-slate-600">📍 {oficina.endereco}</p>}
+        {oficina.endereco && <p className="mt-3 flex items-start gap-1.5 text-sm text-slate-600"><Icone nome="local" className="mt-0.5 h-4 w-4" />{oficina.endereco}</p>}
       </section>
 
       <section className={`mb-4 rounded-xl px-5 py-4 ${s.cor}`} role="status">
