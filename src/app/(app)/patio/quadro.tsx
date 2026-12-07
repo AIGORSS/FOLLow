@@ -7,6 +7,7 @@ import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { MudarStatus } from "@/components/os/status";
 import { mudarStatus } from "@/app/(app)/atendimentos/os-actions";
 import { avisar } from "@/components/toast";
+import { IconeStatus } from "@/components/os/status-etiqueta";
 
 export type CartaoPatio = {
   id: string;
@@ -22,6 +23,7 @@ export type CartaoPatio = {
   concluidas: number;
   total: number;
   rodando: boolean;
+  naEtapa: { texto: string; parado: boolean } | null;
 };
 
 const CORES: Partial<Record<StatusAtendimento, string>> = {
@@ -94,7 +96,7 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
               onDrop={(e) => { e.preventDefault(); soltar(status); }}
             >
               <h2 className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-slate-700">
-                {NOMES_STATUS[status]}
+                <span className="flex items-center gap-1.5"><IconeStatus status={status} className="h-4 w-4" />{NOMES_STATUS[status]}</span>
                 <span className="rounded-full bg-white px-2 text-xs text-slate-600">{lista.length}</span>
               </h2>
               <ul className="flex min-h-24 flex-col gap-2 px-2 pb-2">
@@ -118,6 +120,14 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
                       {c.responsavel && <span>🔧 {c.responsavel}</span>}
                       {c.box && <span>Box {c.box}</span>}
                       {c.rodando && <span className="font-semibold text-marca-700">● em andamento</span>}
+                      {c.naEtapa && (
+                        <span
+                          title="Tempo nesta etapa"
+                          className={c.naEtapa.parado ? "rounded bg-amber-100 px-1 font-semibold text-amber-800" : ""}
+                        >
+                          ⏱ {c.naEtapa.texto}{c.naEtapa.parado && " · parado"}
+                        </span>
+                      )}
                       {c.previsao && (
                         <span className={c.atrasado ? "font-semibold text-red-700" : ""}>
                           {c.atrasado ? "Atrasado · " : "Prev. "}{c.previsao}

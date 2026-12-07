@@ -73,6 +73,11 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
         <Campo rotulo="Garantia dos serviços (dias)" name="garantia_dias" inputMode="numeric" required
           defaultValue={v.garantia_dias} erro={e.garantia_dias} dica="Contada a partir da entrega. Use 0 para não registrar garantia." />
       </div>
+      <h2 className="mt-2 font-semibold">Meta</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo rotulo="Meta de faturamento do mês (R$)" name="meta_faturamento_mensal" inputMode="decimal"
+          defaultValue={v.meta_faturamento_mensal} erro={e.meta_faturamento_mensal} dica="Aparece no painel com o quanto já entrou no mês. Deixe vazio para não usar." />
+      </div>
       <h2 className="mt-2 font-semibold">Pós-venda</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Revisão a cada (meses)" name="revisao_meses" inputMode="numeric" required

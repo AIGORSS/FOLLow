@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, resumoItens, rotuloSituacao,
@@ -17,13 +17,29 @@ import { MapaCarro } from "@/components/checklist/mapa-carro";
 import { CampoAssinatura, type AssinaturaHandle } from "@/components/checklist/assinatura";
 import { BotaoDitado, juntarTexto } from "@/components/checklist/ditado";
 import { ComparacaoChecklists } from "@/components/checklist/comparacao";
+import { BotaoLerDaFoto } from "@/components/checklist/leitor";
+import { GravadorVideo, extensaoVideo } from "@/components/checklist/video";
+import {
+  apagarRascunho, assinarConexao, ehFalhaDeRede, enfileirarEnvio, estaOnline, guardarRascunho, lerRascunho, listarEnvios, removerEnvio,
+} from "@/lib/offline";
+import { extrairKm } from "@/lib/leitura";
 import { linkWhatsApp } from "@/lib/validacao";
 import {
   adicionarAoOrcamento, finalizarChecklist, gerarLinkAssinatura, registrarFoto, removerFoto, salvarChecklist,
 } from "../../actions";
 import { BotaoCamera, Miniaturas, type Foto } from "./fotos";
 
-type StatusSalvar = "salvo" | "pendente" | "salvando" | "erro";
+type StatusSalvar = "salvo" | "pendente" | "salvando" | "erro" | "offline";
+
+/** Envia o arquivo ao Storage e registra no check-list. Lança erro (de rede ou do servidor). */
+async function subirArquivo(checklistId: string, path: string, blob: Blob, contentType: string, referencia: string | null) {
+  const { error } = await createClient().storage.from("checklists").upload(path, blob, { contentType });
+  // Já enviado numa tentativa anterior (a conexão caiu antes do registro): segue para registrar.
+  if (error && !/exist|duplicate/i.test(error.message)) throw new Error(error.message);
+  const r = await registrarFoto(checklistId, path, referencia);
+  if (r.erro || !r.id) throw new Error(r.erro ?? "Falha ao registrar o arquivo");
+  return { id: r.id, url: r.url ?? null };
+}
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -52,7 +68,7 @@ type Referencia = { km: number | null; combustivel: number | null; itens: ItemCh
 
 export function EditorChecklist({
   checklist, fotosIniciais, fotosEntrada = [], clienteNome, placa, atendimentoId, entrada = null, avariasAnteriores = [],
-  linkInicial = null,
+  linkInicial = null, kmAnterior = null,
 }: {
   checklist: Checklist;
   fotosIniciais: Foto[];
@@ -67,6 +83,8 @@ export function EditorChecklist({
   avariasAnteriores?: Avaria[];
   /** Link de assinatura remota já gerado. */
   linkInicial?: string | null;
+  /** Último km conhecido do veículo (ajuda a escolher o valor lido do painel). */
+  kmAnterior?: number | null;
 }) {
   const saida = checklist.tipo === "saida";
   const [dados, setDados] = useState<DadosChecklist>({
@@ -95,18 +113,91 @@ export function EditorChecklist({
   const assinatura = useRef<AssinaturaHandle>(null);
   const primeiraRender = useRef(true);
 
-  // Salvamento automático (1,2 s após a última alteração).
+  const online = useSyncExternalStore(assinarConexao, estaOnline, () => true);
+  const versaoLocal = useRef(0);
+  const sincronizando = useRef(false);
+
+  // Envia ao servidor; sem internet, o rascunho fica no aparelho (já guardado antes).
+  const salvarAgora = useEffectEvent(async (d: DadosChecklist, versao: number) => {
+    if (!navigator.onLine) return setStatus("offline");
+    setStatus("salvando");
+    try {
+      const r = await salvarChecklist(checklist.id, d);
+      if (r.erro) { setStatus("erro"); setErro(r.erro); return; }
+      if (versao === versaoLocal.current) {
+        await apagarRascunho(checklist.id).catch(() => {});
+        setStatus("salvo");
+      }
+    } catch (e) {
+      setStatus(ehFalhaDeRede(e) ? "offline" : "erro");
+    }
+  });
+
+  // Quando a internet volta: envia o rascunho e as fotos/vídeo guardados no aparelho.
+  const sincronizar = useEffectEvent(async () => {
+    if (sincronizando.current || !navigator.onLine) return;
+    sincronizando.current = true;
+    try {
+      if (await lerRascunho(checklist.id).catch(() => undefined)) await salvarAgora(dados, versaoLocal.current);
+      for (const envio of await listarEnvios(checklist.id).catch(() => [])) {
+        const idLocal = `pendente:${envio.id}`;
+        try {
+          const r = await subirArquivo(checklist.id, envio.path, envio.blob, envio.contentType, envio.referencia);
+          await removerEnvio(envio.id);
+          setFotos((f) => f.map((x) => (x.id === idLocal ? { id: r.id, url: r.url ?? x.url, referencia: x.referencia } : x)));
+        } catch (e) {
+          if (ehFalhaDeRede(e)) break;
+          await removerEnvio(envio.id);
+          setFotos((f) => f.filter((x) => x.id !== idLocal));
+          setErro(`Um arquivo guardado no aparelho não pôde ser enviado: ${(e as Error).message}`);
+        }
+      }
+    } finally {
+      sincronizando.current = false;
+    }
+  });
+
+  // Salvamento automático (1,2 s após a última alteração), sempre guardando uma cópia no aparelho.
   useEffect(() => {
     if (primeiraRender.current) { primeiraRender.current = false; return; }
+    const versao = ++versaoLocal.current;
     setStatus("pendente");
     const t = setTimeout(async () => {
-      setStatus("salvando");
-      const r = await salvarChecklist(checklist.id, dados);
-      setStatus(r.erro ? "erro" : "salvo");
-      if (r.erro) setErro(r.erro);
+      await guardarRascunho({ checklistId: checklist.id, dados, salvoEm: Date.now() }).catch(() => {});
+      await salvarAgora(dados, versao);
     }, 1200);
     return () => clearTimeout(t);
   }, [dados, checklist.id]);
+
+  // Ao abrir: recupera o que ficou no aparelho (rascunho mais novo que o do servidor e arquivos não enviados).
+  useEffect(() => {
+    let cancelado = false;
+    (async () => {
+      try {
+        const rascunho = await lerRascunho(checklist.id);
+        const doServidor = checklist.updated_at ? Date.parse(checklist.updated_at) : 0;
+        if (!cancelado && rascunho && rascunho.salvoEm > doServidor) {
+          setDados(rascunho.dados as DadosChecklist);
+          setAviso({ texto: "Recuperamos alterações feitas sem internet neste aparelho. Elas são enviadas automaticamente." });
+        } else if (rascunho) {
+          await apagarRascunho(checklist.id);
+        }
+        const envios = await listarEnvios(checklist.id);
+        if (!cancelado && envios.length) {
+          setFotos((f) => [
+            ...f.filter((x) => !x.pendente),
+            ...envios.map((e) => ({ id: `pendente:${e.id}`, url: URL.createObjectURL(e.blob), referencia: e.referencia, pendente: true })),
+          ]);
+        }
+        if (!cancelado) await sincronizar();
+      } catch {
+        // Navegador sem IndexedDB (ex.: aba anônima antiga): segue só online.
+      }
+    })();
+    const aoVoltar = () => void sincronizar();
+    window.addEventListener("online", aoVoltar);
+    return () => { cancelado = true; window.removeEventListener("online", aoVoltar); };
+  }, [checklist.id, checklist.updated_at]);
 
   // Com o link de assinatura enviado, confere de tempos em tempos se o cliente já assinou
   // (a página redireciona para o atendimento quando o check-list estiver finalizado).
@@ -128,20 +219,14 @@ export function EditorChecklist({
 
   const fotosDe = (referencia: string) => fotos.filter((f) => f.referencia === referencia);
 
-  async function enviarFotos(arquivos: FileList | null, referencia: string | null) {
+  async function enviarFotos(arquivos: FileList | File[] | null, referencia: string | null) {
     if (!arquivos?.length) return;
-    const supabase = createClient();
     setErro(null);
     for (const arquivo of Array.from(arquivos)) {
       setEnviandoFotos((n) => n + 1);
       try {
         const blob = await comprimirImagem(arquivo, { marcaDagua: textoMarcaDagua(new Date(), placa) });
-        const path = `${checklist.oficina_id}/${checklist.id}/${crypto.randomUUID()}.jpg`;
-        const { error } = await supabase.storage.from("checklists").upload(path, blob, { contentType: "image/jpeg" });
-        if (error) throw new Error(error.message);
-        const r = await registrarFoto(checklist.id, path, referencia);
-        if (r.erro || !r.id) throw new Error(r.erro ?? "Falha ao registrar a foto");
-        setFotos((f) => [...f, { id: r.id!, url: r.url ?? URL.createObjectURL(blob), referencia }]);
+        await enviarOuGuardar(blob, "image/jpeg", "jpg", referencia);
       } catch (e) {
         setErro(`Não foi possível enviar a foto: ${(e as Error).message}`);
       } finally {
@@ -150,10 +235,44 @@ export function EditorChecklist({
     }
   }
 
+  /** Envia a foto/vídeo; sem internet, guarda no aparelho para enviar depois. */
+  async function enviarOuGuardar(blob: Blob, contentType: string, extensao: string, referencia: string | null) {
+    const path = `${checklist.oficina_id}/${checklist.id}/${crypto.randomUUID()}.${extensao}`;
+    try {
+      if (!navigator.onLine) throw new TypeError("offline");
+      const r = await subirArquivo(checklist.id, path, blob, contentType, referencia);
+      setFotos((f) => [...f, { id: r.id, url: r.url ?? URL.createObjectURL(blob), referencia }]);
+    } catch (e) {
+      if (!ehFalhaDeRede(e)) throw e;
+      const id = crypto.randomUUID();
+      await enfileirarEnvio({ id, checklistId: checklist.id, path, referencia, blob, contentType });
+      setFotos((f) => [...f, { id: `pendente:${id}`, url: URL.createObjectURL(blob), referencia, pendente: true }]);
+    }
+  }
+
+  async function enviarVideo(video: Blob, tipo: string) {
+    setErro(null);
+    const anterior = fotosDe("video:volta").map((f) => f.id);
+    if (!(await apagarFotos(anterior, false))) return;
+    setEnviandoFotos((n) => n + 1);
+    try {
+      await enviarOuGuardar(video, tipo, extensaoVideo(tipo), "video:volta");
+    } catch (e) {
+      setErro(`Não foi possível enviar o vídeo: ${(e as Error).message}`);
+    } finally {
+      setEnviandoFotos((n) => n - 1);
+    }
+  }
+
   async function apagarFotos(ids: string[], perguntar = true) {
     if (!ids.length) return true;
     if (perguntar && !confirm(ids.length > 1 ? `Remover ${ids.length} fotos?` : "Remover esta foto?")) return false;
     for (const id of ids) {
+      if (id.startsWith("pendente:")) {
+        await removerEnvio(id.slice("pendente:".length)).catch(() => {});
+        setFotos((f) => f.filter((x) => x.id !== id));
+        continue;
+      }
       const r = await removerFoto(id);
       if (r.erro) { setErro(r.erro); return false; }
       setFotos((f) => f.filter((x) => x.id !== id));
@@ -201,11 +320,13 @@ export function EditorChecklist({
     }
   }
 
+  const pendentes = fotos.filter((f) => f.pendente).length;
   const faltandoPosicoes = saida ? [] : posicoesFaltando(fotos.map((f) => f.referencia));
 
   async function enviarParaAssinar() {
     setErro(null);
-    if (enviandoFotos > 0) return setErro("Aguarde o envio das fotos terminar.");
+    if (!online) return setErro("Sem internet. Conecte-se para gerar o link de assinatura.");
+    if (enviandoFotos > 0 || pendentes > 0) return setErro("Aguarde o envio das fotos terminar.");
     setGerandoLink(true);
     try {
       const r = await gerarLinkAssinatura(checklist.id, dados);
@@ -228,6 +349,7 @@ export function EditorChecklist({
 
   function finalizar() {
     setErro(null);
+    if (!online) return setErro("Sem internet. O check-list está salvo no aparelho; finalize quando a conexão voltar.");
     if (dados.km == null) {
       setErro("Informe a quilometragem antes de finalizar.");
       document.getElementById("entrada")?.scrollIntoView({ behavior: "smooth" });
@@ -241,7 +363,7 @@ export function EditorChecklist({
     if (dados.pertences.some((p) => !p.descricao.trim())) return setErro("Descreva todos os pertences (ou remova os vazios).");
     if (assinadoPor.trim().length < 2) return setErro("Informe o nome de quem está assinando.");
     if (!assinatura.current || assinatura.current.vazia()) return setErro("Peça para o cliente assinar no quadro.");
-    if (enviandoFotos > 0) return setErro("Aguarde o envio das fotos terminar.");
+    if (enviandoFotos > 0 || pendentes > 0) return setErro("Aguarde o envio das fotos terminar.");
     const naoConferidos = saida ? dados.pertences.filter((p) => !p.devolvido) : [];
     if (naoConferidos.length && !confirm(`${naoConferidos.length} pertence(s) não marcados como devolvidos. Finalizar mesmo assim?`)) return;
 
@@ -257,7 +379,11 @@ export function EditorChecklist({
   }
 
   const resumo = resumoItens(dados.itens);
-  const textoStatus = { salvo: "Salvo", pendente: "Alterações não salvas", salvando: "Salvando…", erro: "Erro ao salvar" }[status];
+  const textoStatus = {
+    salvo: "Salvo", pendente: "Alterações não salvas", salvando: "Salvando…", erro: "Erro ao salvar",
+    offline: "Salvo no aparelho",
+  }[status];
+  const video = fotosDe("video:volta").at(-1);
   const avulsas = fotos.filter((f) => !f.referencia);
   const obrigatorias = POSICOES_FOTO.filter((p) => p.obrigatoria);
 
@@ -265,12 +391,19 @@ export function EditorChecklist({
     <div className="flex flex-col gap-4">
       <div className="sticky top-[57px] z-10 -mx-4 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/95 px-4 py-2 text-sm backdrop-blur md:top-0 md:mx-0 md:rounded-lg md:border">
         <span className="text-slate-600">
-          {resumo.total - resumo.pendente}/{resumo.total} itens · {dados.avarias.length} avarias · {fotos.length} fotos
+          {resumo.total - resumo.pendente}/{resumo.total} itens · {dados.avarias.length} avarias · {fotos.filter((f) => !f.referencia?.startsWith("video:")).length} fotos
         </span>
         <span aria-live="polite" className={cx("font-medium", status === "erro" ? "text-red-700" : status === "salvo" ? "text-green-700" : "text-slate-500")}>
-          {enviandoFotos > 0 ? `Enviando ${enviandoFotos} foto(s)…` : textoStatus}
+          {enviandoFotos > 0 ? `Enviando ${enviandoFotos} arquivo(s)…` : textoStatus}
         </span>
       </div>
+      {(!online || pendentes > 0) && (
+        <div role="status" className="-mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {!online && <strong>Sem internet. </strong>}
+          {!online ? "Pode continuar: tudo fica salvo neste aparelho e é enviado quando a conexão voltar." : "Enviando o que ficou guardado no aparelho…"}
+          {pendentes > 0 && ` ${pendentes} arquivo(s) aguardando envio.`}
+        </div>
+      )}
 
       {erro && <Alerta>{erro}</Alerta>}
       {saida && entrada && <ComparacaoChecklists entrada={entrada} saida={dados} />}
@@ -298,6 +431,14 @@ export function EditorChecklist({
                 alterar({ km: d ? Math.min(Number(d), 9_999_999) : null });
               }}
               className="min-h-11 rounded-lg border border-slate-300 px-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-marca-500"
+            />
+            <BotaoLerDaFoto
+              rotulo="Ler km pela foto do painel"
+              caracteres="0123456789KMkm.: "
+              extrair={(texto) => extrairKm(texto, kmAnterior)}
+              formatar={(v) => `${v.toLocaleString("pt-BR")} km`}
+              onEscolher={(v) => alterar({ km: v })}
+              onFoto={(foto) => { if (!saida && !fotosDe("slot:painel").length) void enviarFotos([foto], "slot:painel"); }}
             />
           </div>
           <fieldset>
@@ -369,6 +510,30 @@ export function EditorChecklist({
             );
           })}
         </div>
+      </Secao>
+
+      <Secao id="video" titulo="Vídeo da volta no carro" extra={<span className="text-xs text-slate-500">opcional · até 1 min</span>}>
+        {video ? (
+          <div className="flex flex-col gap-2">
+            <video src={video.url} controls playsInline preload="metadata" aria-label="Vídeo da volta no carro"
+              className="aspect-video w-full rounded-lg bg-black" />
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className={video.pendente ? "text-amber-700" : "text-green-700"}>
+                {video.pendente ? "Aguardando internet para enviar" : "✓ Vídeo registrado"}
+              </span>
+              <button type="button" onClick={() => apagarFotos([video.id])} className="min-h-10 rounded-lg px-3 font-semibold text-red-700 hover:bg-red-50">
+                Remover vídeo
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-slate-600">
+              Dê a volta no carro filmando cada lado. Ajuda a mostrar ao cliente o estado do veículo com mais detalhe que as fotos.
+            </p>
+            <GravadorVideo onVideo={enviarVideo} desabilitado={enviandoFotos > 0} />
+          </>
+        )}
       </Secao>
 
       {agruparPorCategoria(dados.itens).map(([categoria, itens]) => {

@@ -160,6 +160,7 @@ export type Checklist = {
   token_assinatura?: string | null;
   assinado_por: string | null;
   finalizado_em: string | null;
+  updated_at?: string;
 };
 
 export type ModeloChecklist = {

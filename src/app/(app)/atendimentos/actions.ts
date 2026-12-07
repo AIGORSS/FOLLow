@@ -170,7 +170,7 @@ export async function salvarChecklist(id: string, dados: DadosChecklist): Promis
   return {};
 }
 
-const esquemaReferencia = z.string().regex(/^(slot|avaria|item|pertence):[a-z0-9_]{1,40}$/).nullable();
+const esquemaReferencia = z.string().regex(/^(slot|avaria|item|pertence|video):[a-z0-9_]{1,40}$/).nullable();
 
 export async function registrarFoto(
   checklistId: string, path: string, referencia: string | null = null,

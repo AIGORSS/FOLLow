@@ -137,6 +137,12 @@ select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina
 insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia)
   values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/frente.jpg', 'slot:frente');
 select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia) values (%L, %L, %L, 'qualquer:coisa')$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/x.jpg'), 'check constraint');
+-- Vídeo da volta no carro: um por check-list
+insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia)
+  values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/volta.mp4', 'video:volta');
+select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia) values (%L, %L, %L, 'video:volta')$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/volta2.mp4'), 'duplicate key');
+delete from public.checklist_fotos where referencia = 'video:volta';
+\echo 'ok - vídeo vinculado ao check-list (no máximo um)'
 update public.checklists set pertences = '[{"id":"p1","descricao":"Cadeirinha"}]';
 select pg_temp.esperar_erro($$update public.checklists set pertences = '{"id":"p1"}'$$, 'check constraint');
 
@@ -271,6 +277,7 @@ select token_publico as otok from public.orcamentos where id = :'orc' \gset
 set role anon;
 select pg_temp.igual((select (public.orcamento_publico(:'otok')->'orcamento'->>'total')::numeric * 100)::bigint, 46000, 'anônimo vê orçamento enviado pelo token');
 select pg_temp.igual((select count(*) from jsonb_array_elements(public.orcamento_publico(:'otok')->'itens') e where e ? 'custo_unitario'), 0, 'página pública não expõe custos');
+select pg_temp.igual((select count(*) from jsonb_array_elements(public.orcamento_publico(:'otok')->'itens') e where not e ? 'explicacao'), 0, 'página pública traz a explicação do serviço (quando houver)');
 select pg_temp.igual((select count(*) from (select public.orcamento_publico(gen_random_uuid()) j) s where j is not null), 0, 'token errado não retorna orçamento');
 select pg_temp.esperar_erro($$select count(*) from public.orcamentos$$, 'permission denied');
 select pg_temp.esperar_erro(format($$select public.registrar_resposta(%L, null, 'X', null, null, null, null)$$, :'orc'), 'permission denied');
@@ -536,6 +543,7 @@ select pg_temp.igual(jsonb_array_length((:'ind')::jsonb->'por_forma'), 2, 'receb
 select pg_temp.igual((select count(*) from jsonb_array_elements((:'ind')::jsonb->'mecanicos') m where m->>'nome' = 'Carlos' and (m->>'tarefas')::int >= 2 and (m->>'horas')::numeric >= 1), 1, 'produtividade do mecânico (horas e tarefas)');
 select pg_temp.igual((select count(*) from jsonb_array_elements((:'ind')::jsonb->'top_servicos') s where s->>'descricao' = 'Alinhamento'), 0, 'serviço recusado fora do ranking');
 select pg_temp.igual((((:'ind')::jsonb->>'ticket_medio')::numeric > 0)::int, 1, 'ticket médio calculado');
+select pg_temp.igual((select count(*) from jsonb_array_elements((:'ind')::jsonb->'mecanicos') m where not (m ? 'entregues' and m ? 'voltaram')), 0, 'indicadores trazem retornos por mecânico');
 select pg_temp.igual(((public.indicadores(current_date - 400, current_date - 300))->>'faturamento')::numeric::bigint, 0, 'período sem movimento zera os valores');
 select pg_temp.esperar_erro($$select public.indicadores(current_date, current_date - 1)$$, 'Período inválido');
 select pg_temp.esperar_erro($$select public.indicadores(current_date - 500, current_date)$$, 'Período inválido');
@@ -725,6 +733,12 @@ select pg_temp.igual((select count(*) from public.veiculos v join public.atendim
 select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at3' and texto like 'Paulo Remoto assinou%'), 1, 'assinatura remota aparece na linha do tempo');
 select pg_temp.esperar_erro(format($$update public.checklists set assinatura_dados = null where id = %L$$, :'ckr'), 'assinado não pode');
 delete from public.checklists where id = :'ckr_s';
+
+-- Interface E: meta do mês e explicação do serviço
+select pg_temp.esperar_erro(format($$update public.oficinas set meta_faturamento_mensal = -1 where id = %L$$, :'ofa'), 'check');
+update public.oficinas set meta_faturamento_mensal = 50000 where id = :'ofa';
+insert into public.servicos_catalogo (oficina_id, nome, valor, explicacao) values (:'ofa', 'Serviço explicado', 10, 'Troca do fluido que protege o motor.');
+select pg_temp.esperar_erro(format($$update public.servicos_catalogo set explicacao = repeat('x', 501) where oficina_id = %L$$, :'ofa'), 'check');
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';

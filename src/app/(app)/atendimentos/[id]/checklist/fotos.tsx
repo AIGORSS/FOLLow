@@ -1,6 +1,7 @@
 "use client";
 
-export type Foto = { id: string; url: string; referencia: string | null };
+/** `pendente`: tirada sem internet, guardada no aparelho aguardando envio. */
+export type Foto = { id: string; url: string; referencia: string | null; pendente?: boolean };
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -54,6 +55,11 @@ export function Miniaturas({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={f.url} alt={`${rotulo} — foto ${k + 1}`} className="h-20 w-20 rounded-lg object-cover" />
           </a>
+          {f.pendente && (
+            <span className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/65 py-0.5 text-center text-[10px] font-semibold text-white">
+              Aguardando envio
+            </span>
+          )}
           <button
             type="button"
             aria-label={`Remover foto ${k + 1} de ${rotulo}`}

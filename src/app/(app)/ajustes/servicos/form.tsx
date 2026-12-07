@@ -1,5 +1,5 @@
 "use client";
-import { Campo } from "@/components/ui";
+import { AreaTexto, Campo } from "@/components/ui";
 import { FormCatalogo } from "@/components/catalogo";
 
 export function FormServico(props: { id: string | null; inicial: Record<string, string>; somenteLeitura?: boolean }) {
@@ -9,6 +9,9 @@ export function FormServico(props: { id: string | null; inicial: Record<string, 
         <Campo rotulo="Nome do serviço" name="nome" required defaultValue={v.nome} erro={e.nome} className="sm:col-span-2" placeholder="Ex.: Troca de óleo e filtro" />
         <Campo rotulo="Valor da mão de obra (R$)" name="valor" required inputMode="decimal" defaultValue={v.valor} erro={e.valor} placeholder="0,00" />
         <Campo rotulo="Tempo padrão (minutos)" name="tempo_minutos" inputMode="numeric" defaultValue={v.tempo_minutos} erro={e.tempo_minutos} />
+        <AreaTexto rotulo="Explicação para o cliente (opcional)" name="explicacao" maxLength={500} defaultValue={v.explicacao} erro={e.explicacao} className="sm:col-span-2"
+          placeholder="Ex.: O óleo lubrifica o motor. Velho, ele perde a proteção e o motor desgasta mais rápido."
+          dica="Aparece no orçamento do cliente, em “O que é isso?”. Use palavras simples." />
       </>
     )} />
   );

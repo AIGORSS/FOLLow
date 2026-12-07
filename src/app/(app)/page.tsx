@@ -20,6 +20,9 @@ import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { ColunasToque } from "@/components/colunas-toque";
 import { CampoBusca } from "./buscar/campo-busca";
 import { PainelPatio, PrecisaAtencao } from "./painel-interativo";
+import { PrimeirosPassos } from "./painel-dono";
+import { inicioDoMes, progressoMeta } from "@/lib/metas";
+import { primeirosPassos } from "@/lib/primeiros-passos";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -148,6 +151,36 @@ export default async function Painel() {
   const valorContas = (contasHoje ?? []).reduce((s, d) => s + Number(d.valor), 0);
   const pecasRepor = ((estoque?.data ?? []) as { estoque_atual: number; estoque_minimo: number }[]).filter(abaixoDoMinimo).length;
 
+  // Só o dono: meta do mês e roteiro de configuração.
+  const admin = perfil.papel === "admin";
+  const dono = admin
+    ? await Promise.all([
+        supabase.from("oficinas").select("telefone, endereco, logo, meta_faturamento_mensal").maybeSingle(),
+        supabase.from("pagamentos").select("valor").gte("recebido_em", new Date(`${inicioDoMes(hojeDia)}T03:00:00Z`).toISOString()).limit(5000),
+        supabase.from("servicos_catalogo").select("*", { count: "exact", head: true }).eq("ativo", true),
+        supabase.from("perfis").select("*", { count: "exact", head: true }),
+        supabase.from("convites").select("*", { count: "exact", head: true }),
+        supabase.from("checklist_modelos").select("*", { count: "exact", head: true }),
+        supabase.from("atendimentos").select("*", { count: "exact", head: true }),
+      ])
+    : null;
+  const dadosOficina = dono?.[0].data as { telefone: string | null; endereco: string | null; logo: string | null; meta_faturamento_mensal: number | null } | null;
+  const meta = dadosOficina?.meta_faturamento_mensal ? Number(dadosOficina.meta_faturamento_mensal) : null;
+  const recebidoMes = ((dono?.[1].data ?? []) as { valor: number }[]).reduce((s, p) => s + Number(p.valor), 0);
+  const progresso = meta ? progressoMeta(recebidoMes, meta, hojeDia) : null;
+  const passos = dono
+    ? primeirosPassos({
+        temContato: !!(dadosOficina?.telefone && dadosOficina?.endereco),
+        temLogo: !!dadosOficina?.logo,
+        servicos: dono[2].count ?? 0,
+        pessoas: dono[3].count ?? 0,
+        convites: dono[4].count ?? 0,
+        modelos: dono[5].count ?? 0,
+        atendimentos: dono[6].count ?? 0,
+        temMeta: !!meta,
+      })
+    : null;
+
   const atrasados = conta((c) => c.atrasado);
   const numeros = [
     { rotulo: "No pátio", valor: carros.length, filtro: { tipo: "todos" as const } },
@@ -174,6 +207,28 @@ export default async function Painel() {
         oficinaId={perfil.oficina_id}
         tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
       />
+
+      {passos && <PrimeirosPassos passos={passos} />}
+
+      {progresso && meta && (
+        <Cartao className="mb-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold">Meta do mês</h2>
+            <Link href="/ajustes/oficina" className="text-xs font-medium text-slate-500 hover:underline">Alterar meta</Link>
+          </div>
+          <p className="mt-1 text-2xl font-bold tabular-nums">
+            {moeda(recebidoMes)} <span className="text-base font-medium text-slate-500">de {moeda(meta)}</span>
+          </p>
+          <div className="my-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={Math.min(progresso.pct, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Meta do mês">
+            <div className={`h-full rounded-full ${progresso.batida ? "bg-green-600" : progresso.noRitmo ? "bg-marca-600" : "bg-amber-500"}`} style={{ width: `${Math.min(progresso.pct, 100)}%` }} />
+          </div>
+          <p className="text-sm text-slate-600">
+            {progresso.batida
+              ? `🎉 Meta batida: ${progresso.pct}% do objetivo.`
+              : `${progresso.pct}% · faltam ${moeda(progresso.falta)} em ${progresso.diasRestantes} ${progresso.diasRestantes === 1 ? "dia" : "dias"} (≈ ${moeda(progresso.porDia)} por dia) · ${progresso.noRitmo ? "no ritmo" : "abaixo do ritmo"}`}
+          </p>
+        </Cartao>
+      )}
 
       <Cartao className="mb-6">
         <h2 className="mb-3 font-semibold">Buscar placa, cliente ou telefone</h2>

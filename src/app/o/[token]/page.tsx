@@ -28,7 +28,7 @@ export type OrcamentoPublico = {
   };
   itens: {
     id: string; tipo: TipoItem; descricao: string; quantidade: number; preco_unitario: number; desconto: number;
-    prioridade: Prioridade; prazo_dias: number | null; aprovado: boolean | null;
+    prioridade: Prioridade; prazo_dias: number | null; aprovado: boolean | null; explicacao?: string | null;
   }[];
 };
 

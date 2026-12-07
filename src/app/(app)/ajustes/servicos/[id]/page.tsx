@@ -24,6 +24,7 @@ export default async function PaginaServico({ params }: { params: Promise<{ id: 
       <Cartao>
         <FormServico id={s?.id ?? null} somenteLeitura={!editavel} inicial={{
           nome: s?.nome ?? "", valor: numeroParaTexto(s?.valor), tempo_minutos: s?.tempo_minutos?.toString() ?? "",
+          explicacao: s?.explicacao ?? "",
           ativo: s && !s.ativo ? "" : "on",
         }} />
       </Cartao>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SCRIPT_APARENCIA } from "@/lib/aparencia";
 
 export const metadata: Metadata = {
   title: { default: "FOLLow", template: "%s · FOLLow" },
@@ -15,7 +16,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    // O script põe data-tema/data-texto no <html> antes de pintar a página; por isso o aviso de hidratação é suprimido aqui.
+    <html lang="pt-BR" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_APARENCIA }} />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );

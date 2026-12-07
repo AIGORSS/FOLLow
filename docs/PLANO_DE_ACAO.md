@@ -285,3 +285,10 @@ Estimativa para **1–2 desenvolvedores**. Sprints de 2 semanas.
 - Quantos usuários simultâneos e quantos carros/mês, em média?
 - Existe algum sistema atual cujos dados precisam ser migrados?
 - Prazo e orçamento disponíveis para o desenvolvimento?
+
+### Para tratar depois
+- **Leitura com IA (Vercel AI Gateway):** hoje a leitura de placa e de km roda no próprio
+  celular (gratuita, boa para placa, limitada em painéis com reflexo ou mostradores
+  digitais). Uma IA na nuvem pelo Vercel AI Gateway leria com mais precisão o painel inteiro
+  (km, combustível, luzes de alerta), com custo por uso (estimativa inicial: menos de
+  R$ 0,05 por foto). Decidir se vale ativar, com limite de gasto mensal.

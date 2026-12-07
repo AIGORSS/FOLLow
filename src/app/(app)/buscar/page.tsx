@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { exigirPerfil } from "@/lib/sessao";
 import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, limparBusca, normalizarPlaca, somenteDigitos, validarPlaca } from "@/lib/validacao";
-import { Cabecalho, Cartao, Etiqueta, Placa, Vazio } from "@/components/ui";
+import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
 import { ContatoRapido } from "@/components/contato";
 import { CampoBusca } from "./campo-busca";
+import { StatusEtiqueta } from "@/components/os/status-etiqueta";
 
 export const metadata: Metadata = { title: "Buscar" };
 
@@ -70,7 +71,7 @@ export default async function PaginaBuscar({ searchParams }: { searchParams: Pro
                 <span className="font-semibold">#{a.numero}</span>
                 {a.veiculos && <Placa valor={formatarPlaca(a.veiculos.placa)} />}
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-600">{a.clientes?.nome}</span>
-                <Etiqueta cor={STATUS_ENCERRADOS.includes(a.status) ? "cinza" : "laranja"}>{NOMES_STATUS[a.status]}</Etiqueta>
+                <StatusEtiqueta status={a.status} />
               </Link>
             </li>
           ))}
