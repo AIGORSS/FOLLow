@@ -91,6 +91,16 @@ supabase/
 
 ## Check-list de entrada
 
+- **Fotos guiadas:** frente, traseira, laterais e painel são obrigatórias para finalizar o
+  check-list de entrada (interior e porta-malas são opcionais). Toda foto recebe data, hora
+  e placa gravadas na imagem.
+- **Itens:** OK, Atenção, Problema ou Ausente. Em Atenção/Problema dá para fotografar e
+  **adicionar ao orçamento** (entra no rascunho com preço zero, para a oficina precificar).
+- **Avarias:** marcadas no desenho do carro (risco, amassado, quebrado, peça faltando), cada
+  uma com as próprias fotos.
+- **Pertences:** lista com foto do que ficou no carro; no check-list de saída vira uma
+  conferência de devolução.
+- **Ditado por voz** (pt-BR) nas observações, quando o navegador permite (Chrome/Android, Safari).
 - Depois de **assinado**, o check-list não pode mais ser alterado nem excluído (garantido no banco).
 - Fotos e assinatura ficam em um bucket **privado**. O link enviado ao cliente (`/c/<token>`)
   mostra as imagens por meio de URLs assinadas válidas por 30 dias; depois disso, use

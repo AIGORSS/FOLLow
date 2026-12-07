@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
-import type { Avaria, ItemChecklist } from "@/lib/tipos";
+import type { Avaria, ItemChecklist, Pertence } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Alerta, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
@@ -20,9 +20,9 @@ type Publico = {
   cliente: { nome: string };
   veiculo: { placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null };
   checklist: {
-    km: number | null; combustivel: number | null; itens: ItemChecklist[]; avarias: Avaria[];
+    km: number | null; combustivel: number | null; itens: ItemChecklist[]; avarias: Avaria[]; pertences?: Pertence[];
     objetos: string | null; observacoes: string | null; assinado_por: string; finalizado_em: string;
-    urls: { fotos: { url: string; legenda: string | null }[]; assinatura: string | null } | null;
+    urls: { fotos: { url: string; legenda: string | null; referencia?: string | null }[]; assinatura: string | null } | null;
   };
 };
 
