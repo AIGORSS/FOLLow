@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "schedules": {
+    "limpeza-storage": {
+      "schedule": "17 6 * * *",
+      "path": "/api/limpeza/storage",
+      "requestMethod": "GET"
+    }
+  }
 }
