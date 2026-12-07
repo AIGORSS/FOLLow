@@ -76,7 +76,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         <Alerta>Não foi possível carregar os indicadores. {error?.message}</Alerta>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
             <Numero rotulo="Faturamento" valor={moeda(Number(ind.faturamento))} variacao={vs((i) => Number(i.faturamento))} detalhe={`${ind.recebimentos} recebimento(s)`} />
             <Numero rotulo="Ticket médio" valor={ind.ticket_medio ? moeda(Number(ind.ticket_medio)) : "—"} variacao={vs((i) => i.ticket_medio)} detalhe="por veículo entregue" />
             <Numero rotulo="Veículos entregues" valor={ind.entregues} variacao={vs((i) => i.entregues)} detalhe={`${ind.abertos} atendimento(s) aberto(s)`} href="/atendimentos?todos=1" />

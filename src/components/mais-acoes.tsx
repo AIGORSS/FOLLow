@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type SyntheticEvent } from "react";
 
 /**
  * Botão "⋯" com ações menos usadas (ou perigosas, como Excluir), para não ficarem
@@ -18,7 +18,7 @@ export function MaisAcoes({ rotulo, children }: { rotulo: string; children: Reac
     return () => { document.removeEventListener("pointerdown", fechar); document.removeEventListener("keydown", fechar); };
   }, []);
   return (
-    <details ref={ref} className="relative">
+    <details ref={ref} className="relative" onToggle={manterNaTela}>
       <summary
         aria-label={rotulo}
         title="Mais ações"
@@ -36,4 +36,19 @@ export function MaisAcoes({ rotulo, children }: { rotulo: string; children: Reac
       </div>
     </details>
   );
+}
+
+/**
+ * Ao abrir um <details> com menu flutuante (alinhado à direita do botão), vira o menu para a
+ * esquerda do botão se ele fosse sair da tela (botão perto da borda esquerda no celular).
+ */
+export function manterNaTela(e: SyntheticEvent<HTMLDetailsElement>) {
+  const det = e.currentTarget;
+  const menu = det.lastElementChild as HTMLElement | null;
+  if (!det.open || !menu || menu.tagName === "SUMMARY") return;
+  menu.style.left = "";
+  menu.style.right = "";
+  const r = menu.getBoundingClientRect();
+  if (r.left < 8) { menu.style.left = "0"; menu.style.right = "auto"; }
+  else if (r.right > document.documentElement.clientWidth - 8) { menu.style.right = "0"; menu.style.left = "auto"; }
 }

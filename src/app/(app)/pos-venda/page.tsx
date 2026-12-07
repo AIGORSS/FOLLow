@@ -79,20 +79,20 @@ export default async function PosVenda() {
 
       <section id="avaliacoes" className="scroll-mt-20">
         <h2 className="mb-3 font-semibold">Avaliações dos últimos 90 dias</h2>
-        <div className="mb-4 grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">NPS</p>
-            <p className={`mt-1 text-3xl font-bold tabular-nums ${resumo.total === 0 ? "text-slate-400" : resumo.nps >= 50 ? "text-green-700" : resumo.nps >= 0 ? "text-amber-700" : "text-red-700"}`}>
+        <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+            <p className="text-[11px] font-medium uppercase text-slate-500 sm:text-xs sm:tracking-wide">NPS</p>
+            <p className={`mt-1 text-2xl font-bold sm:text-3xl tabular-nums ${resumo.total === 0 ? "text-slate-400" : resumo.nps >= 50 ? "text-green-700" : resumo.nps >= 0 ? "text-amber-700" : "text-red-700"}`}>
               {resumo.total ? resumo.nps : "—"}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Nota média</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums">{resumo.total ? resumo.media.toLocaleString("pt-BR") : "—"}</p>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+            <p className="text-[11px] font-medium uppercase text-slate-500 sm:text-xs sm:tracking-wide">Nota média</p>
+            <p className="mt-1 text-2xl font-bold sm:text-3xl tabular-nums">{resumo.total ? resumo.media.toLocaleString("pt-BR") : "—"}</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Respostas</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums">{resumo.total}</p>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+            <p className="text-[11px] font-medium uppercase text-slate-500 sm:text-xs sm:tracking-wide">Respostas</p>
+            <p className="mt-1 text-2xl font-bold sm:text-3xl tabular-nums">{resumo.total}</p>
           </div>
         </div>
         {resumo.total > 0 && (

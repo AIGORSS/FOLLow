@@ -89,7 +89,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         ))}
       </nav>
 
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
         <Numero rotulo="Entradas" valor={moeda(caixa.entradas)} detalhe={`${entradas.length} recebimento(s)`} />
         <Numero rotulo="Saídas" valor={moeda(caixa.saidas)} detalhe={`${saidas.length} despesa(s) paga(s)`} />
         <Numero rotulo="Resultado" valor={<span className={caixa.resultado < 0 ? "text-red-700" : "text-green-700"}>{moeda(caixa.resultado)}</span>} detalhe="entradas menos saídas" />

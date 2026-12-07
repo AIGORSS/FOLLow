@@ -59,12 +59,13 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
             const assinado = a.checklists.some((c) => c.finalizado_em);
             return (
               <li key={a.id} className="flex items-center gap-2 pr-3 hover:bg-slate-50">
-                <Link href={`/atendimentos/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
-                  <span className="w-10 shrink-0 text-sm font-bold text-slate-500">#{a.numero}</span>
+                <Link href={`/atendimentos/${a.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-3 pl-3 sm:gap-3 sm:pl-4">
+                  <span className="hidden w-10 shrink-0 text-sm font-bold text-slate-500 min-[380px]:inline">#{a.numero}</span>
                   {a.veiculos && <Placa valor={formatarPlaca(a.veiculos.placa)} />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{semCaixaAlta(a.clientes?.nome)}</p>
                     <p className="truncate text-xs text-slate-500">
+                      <span className="min-[380px]:hidden">nº {a.numero} · </span>
                       {semCaixaAlta([a.veiculos?.marca, a.veiculos?.modelo].filter(Boolean).join(" "))} ·{" "}
                       {new Date(a.created_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
                     </p>

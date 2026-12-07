@@ -47,7 +47,7 @@ export default async function PecaEstoquePagina({ params }: { params: Promise<{ 
       <Cabecalho titulo={p.descricao} descricao={[p.codigo, p.marca].filter(Boolean).join(" · ") || undefined} />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["estoque_movimentos"]} />
 
-      <div className="mb-4 grid grid-cols-3 gap-3">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className={`rounded-xl border bg-white p-4 shadow-sm ${baixo ? "border-red-300" : "border-slate-200"}`}>
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Saldo</p>
           <p className={`mt-1 text-3xl font-bold tabular-nums ${baixo ? "text-red-700" : ""}`}>{quantidade(p.estoque_atual)}</p>
@@ -58,9 +58,9 @@ export default async function PecaEstoquePagina({ params }: { params: Promise<{ 
           <p className="mt-1 text-3xl font-bold tabular-nums">{quantidade(p.estoque_minimo)}</p>
           {editor && <Link href={`/ajustes/pecas/${p.id}`} className="text-xs font-medium text-marca-700 hover:underline">Alterar</Link>}
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Custo</p>
-          <p className="mt-1 text-xl font-bold tabular-nums sm:text-3xl">{moeda(p.custo)}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">{moeda(p.custo)}</p>
         </div>
       </div>
 

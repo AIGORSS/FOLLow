@@ -104,7 +104,7 @@ export function NavLateral({ papel }: { papel: Papel }) {
 }
 
 const itemBarra =
-  "flex flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center text-[11px] font-medium leading-tight text-slate-500 aria-[current=page]:text-marca-600";
+  "flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center text-[10px] font-medium leading-tight tracking-tight text-slate-500 min-[360px]:text-[11px] min-[360px]:tracking-normal aria-[current=page]:text-marca-600";
 
 export function NavInferior({
   papel, nome, papelNome, oficina, sair,

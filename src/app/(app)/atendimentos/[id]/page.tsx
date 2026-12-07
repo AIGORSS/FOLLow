@@ -217,7 +217,7 @@ export default async function DetalheAtendimento({
         <ul className="divide-y divide-slate-100">
           {orcamentos.map((o) => (
             <li key={o.id}>
-              <Link href={`/atendimentos/${id}/orcamento/${o.id}`} className="flex items-center justify-between gap-3 py-3 hover:text-marca-700">
+              <Link href={`/atendimentos/${id}/orcamento/${o.id}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 hover:text-marca-700">
                 <span className="text-sm">
                   <span className="font-semibold">Versão {o.versao}</span>
                   {o.complementar && " · complementar"}

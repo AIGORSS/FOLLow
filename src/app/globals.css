@@ -94,5 +94,13 @@ body {
 }
 }
 
+/*
+ * Itens de grade podem encolher abaixo do conteúdo (ex.: textos com "truncate"):
+ * sem isso, uma coluna única no celular cresce além da tela e a página rola para o lado.
+ */
+@layer base {
+  .grid > * { min-width: 0; }
+}
+
 /* Texto maior (Aparência no menu): tudo é medido em rem, então a tela inteira acompanha. */
 html[data-texto="grande"] { font-size: 112.5%; }

@@ -48,10 +48,10 @@ export function Pagamentos({
 
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Aprovado</dt><dd className="font-semibold tabular-nums">{moeda(totalAprovado)}</dd></div>
-        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Recebido</dt><dd className="font-semibold tabular-nums text-green-700">{moeda(pago)}</dd></div>
-        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">{saldo < 0 ? "Troco / crédito" : "Falta receber"}</dt><dd className={`font-semibold tabular-nums ${saldo > 0 ? "text-marca-700" : ""}`}>{moeda(Math.abs(saldo))}</dd></div>
+      <dl className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 min-[420px]:text-center">
+        <div className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 p-2 min-[420px]:block"><dt className="text-xs text-slate-500">Aprovado</dt><dd className="font-semibold tabular-nums">{moeda(totalAprovado)}</dd></div>
+        <div className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 p-2 min-[420px]:block"><dt className="text-xs text-slate-500">Recebido</dt><dd className="font-semibold tabular-nums text-green-700">{moeda(pago)}</dd></div>
+        <div className="flex items-baseline justify-between gap-2 rounded-lg bg-slate-50 p-2 min-[420px]:block"><dt className="text-xs text-slate-500">{saldo < 0 ? "Troco / crédito" : "Falta receber"}</dt><dd className={`font-semibold tabular-nums ${saldo > 0 ? "text-marca-700" : ""}`}>{moeda(Math.abs(saldo))}</dd></div>
       </dl>
 
       {pagamentos.length > 0 && (
