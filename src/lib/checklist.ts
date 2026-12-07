@@ -210,6 +210,7 @@ export function agruparFotos<T extends Referenciavel>(fotos: T[]) {
     avaria: por("avaria"),
     item: por("item"),
     pertence: por("pertence"),
+    video: por("video"),
     avulsas: fotos.filter((f) => !f.referencia),
   };
 }
@@ -228,6 +229,7 @@ export function legendaFoto(
   }
   if (tipo === "item") return dados.itens[Number(chave)]?.item ?? null;
   if (tipo === "pertence") return dados.pertences?.find((p) => p.id === chave)?.descricao ?? "Pertence";
+  if (tipo === "video") return "Vídeo da volta no carro";
   return null;
 }
 

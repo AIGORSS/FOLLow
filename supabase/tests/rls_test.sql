@@ -137,6 +137,12 @@ select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina
 insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia)
   values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/frente.jpg', 'slot:frente');
 select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia) values (%L, %L, %L, 'qualquer:coisa')$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/x.jpg'), 'check constraint');
+-- Vídeo da volta no carro: um por check-list
+insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia)
+  values (:'ofa', :'ck', :'ofa' || '/' || :'ck' || '/volta.mp4', 'video:volta');
+select pg_temp.esperar_erro(format($$insert into public.checklist_fotos (oficina_id, checklist_id, path, referencia) values (%L, %L, %L, 'video:volta')$$, :'ofa', :'ck', :'ofa' || '/' || :'ck' || '/volta2.mp4'), 'duplicate key');
+delete from public.checklist_fotos where referencia = 'video:volta';
+\echo 'ok - vídeo vinculado ao check-list (no máximo um)'
 update public.checklists set pertences = '[{"id":"p1","descricao":"Cadeirinha"}]';
 select pg_temp.esperar_erro($$update public.checklists set pertences = '{"id":"p1"}'$$, 'check constraint');
 

@@ -65,7 +65,9 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
     ...dados.itens.flatMap((_, k) => grupos.item.get(String(k)) ?? []),
     ...dados.avarias.flatMap((a) => (a.id ? grupos.avaria.get(a.id) ?? [] : [])),
     ...pertences.flatMap((p) => grupos.pertence.get(p.id) ?? []),
+    ...[...grupos.video.values()].flat(),
   ]);
+  const videos = [...grupos.video.values()].flat();
   const outras = midia.fotos.filter((f) => !exibidas.has(f));
   const corSituacao = (s: ItemChecklist["situacao"]) => SITUACOES.find((x) => x.valor === s)?.texto ?? "text-slate-400";
 
@@ -152,6 +154,20 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
               </a>
             ))}
           </div>
+        </Secao>
+      )}
+
+      {videos.length > 0 && (
+        <Secao titulo="Vídeo da volta no carro">
+          {videos.map((f, i) => (
+            <div key={i} className="break-inside-avoid">
+              <video src={f.url} controls playsInline preload="metadata" aria-label="Vídeo da volta no carro"
+                className="aspect-video w-full rounded-lg bg-black print:hidden" />
+              <a href={f.url} target="_blank" rel="noopener noreferrer" className="hidden text-sm underline print:block">
+                Vídeo disponível no link do check-list
+              </a>
+            </div>
+          ))}
         </Secao>
       )}
 

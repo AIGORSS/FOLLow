@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Alerta, Cartao } from "@/components/ui";
+import { LimparPaginasOffline } from "@/components/service-worker";
 import { FormEntrar } from "./form";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -9,6 +10,7 @@ export default async function PaginaEntrar({ searchParams }: { searchParams: Pro
   const { erro } = await searchParams;
   return (
     <Cartao>
+      <LimparPaginasOffline />
       <h1 className="mb-4 text-xl font-bold">Entrar</h1>
       {erro === "link" && (
         <div className="mb-4"><Alerta>O link de confirmação é inválido ou expirou. Tente entrar ou crie a conta novamente.</Alerta></div>

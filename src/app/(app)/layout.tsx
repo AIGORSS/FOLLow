@@ -3,6 +3,7 @@ import { agendarEmails } from "@/lib/notificacoes-email";
 import { NOMES_PAPEIS } from "@/lib/tipos";
 import { NavInferior, NavLateral } from "@/components/navegacao";
 import { Toasts } from "@/components/toast";
+import { RegistrarServiceWorker } from "@/components/service-worker";
 import Link from "next/link";
 import { sair } from "../(auth)/actions";
 
@@ -14,6 +15,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh md:pl-60">
+      <RegistrarServiceWorker />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-[#0f172a] p-4 md:flex">
         <p className="mb-1 px-3 text-2xl font-extrabold tracking-tight text-white">
           FOL<span className="text-marca-500">Low</span>

@@ -118,6 +118,17 @@ supabase/
 - **Histórico do veículo:** a ficha do veículo mostra a evolução das medições e os problemas
   de cada visita; no check-list de entrada dá para copiar as avarias da última visita como
   *pré-existentes*.
+- **Funciona sem internet:** no pátio sem sinal dá para continuar preenchendo. O rascunho e as
+  fotos/vídeo ficam guardados no aparelho (IndexedDB) e são enviados sozinhos quando a conexão
+  volta. Um check-list já aberto uma vez no aparelho reabre mesmo sem sinal (service worker em
+  `public/sw.js`, ativo só no build de produção). Finalizar e gerar o link de assinatura exigem
+  internet. Ao sair da conta, as páginas guardadas são apagadas.
+- **Vídeo da volta no carro** (opcional, até 1 minuto): gravado pela câmera do celular com
+  qualidade reduzida (~10 MB por minuto, limite de 30 MB), aparece no link do cliente.
+- **Leitura de placa e km pela foto**, feita no próprio aparelho (tesseract.js, sem custo e sem
+  enviar a imagem para fora). Mostra os valores encontrados para a pessoa confirmar. Os arquivos
+  do OCR (~15 MB) são copiados de `node_modules` para `public/ocr` em `npm run dev`/`build`
+  (`scripts/copiar-ocr.mjs`) e só são baixados pelo celular quando alguém toca em "Ler".
 - Depois de **assinado**, o check-list não pode mais ser alterado nem excluído (garantido no banco).
 - Fotos e assinatura ficam em um bucket **privado**. O link enviado ao cliente (`/c/<token>`)
   mostra as imagens por meio de URLs assinadas válidas por 30 dias; depois disso, use

@@ -5,6 +5,8 @@ import { criarAtendimento, procurarPlaca, type VeiculoEncontrado } from "../acti
 import { AreaTexto, Alerta, Botao, Campo, Selecao } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
+import { BotaoLerDaFoto } from "@/components/checklist/leitor";
+import { extrairPlacas } from "@/lib/leitura";
 import { sugerirModelo } from "@/lib/checklist";
 
 type OpcaoModelo = { id: string; nome: string; padrao: boolean };
@@ -81,6 +83,12 @@ export function FormNovoAtendimento({
             {buscando ? "Buscando…" : "Buscar"}
           </Botao>
         </div>
+        <BotaoLerDaFoto
+          rotulo="Ler placa pela câmera"
+          caracteres="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- "
+          extrair={extrairPlacas}
+          onEscolher={(p) => { setPlaca(p); setAchado(undefined); buscar(p); }}
+        />
         {(erroBusca || e.placa) && <p className="text-sm text-red-700">{erroBusca ?? e.placa}</p>}
       </section>
 

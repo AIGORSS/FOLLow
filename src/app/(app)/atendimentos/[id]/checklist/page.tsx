@@ -21,7 +21,7 @@ export default async function PaginaChecklist({
 
   const { data: atendimento } = await supabase
     .from("atendimentos")
-    .select("id, numero, veiculo_id, clientes(nome), veiculos(placa, marca, modelo)")
+    .select("id, numero, veiculo_id, clientes(nome), veiculos(placa, marca, modelo, km_atual)")
     .eq("id", id)
     .maybeSingle();
   if (!atendimento) notFound();
@@ -32,7 +32,7 @@ export default async function PaginaChecklist({
   if (checklist.finalizado_em) redirect(`/atendimentos/${id}`);
 
   const cliente = atendimento.clientes as unknown as { nome: string } | null;
-  const veiculo = atendimento.veiculos as unknown as { placa: string; marca: string | null; modelo: string | null } | null;
+  const veiculo = atendimento.veiculos as unknown as { placa: string; marca: string | null; modelo: string | null; km_atual: number | null } | null;
   const midia = await carregarMidia(supabase, checklist.id, null);
   // Na saída: o check-list de entrada (para comparar) e as fotos dos pertences.
   let fotosEntrada: { id: string; url: string; referencia: string | null }[] = [];
@@ -83,6 +83,7 @@ export default async function PaginaChecklist({
           atendimentoId={id}
           entrada={entrada && { km: entrada.km, combustivel: entrada.combustivel, itens: entrada.itens, avarias: entrada.avarias, pertences: entrada.pertences }}
           avariasAnteriores={avariasAnteriores}
+          kmAnterior={tipo === "saida" ? (entrada?.km ?? veiculo?.km_atual ?? null) : (veiculo?.km_atual ?? null)}
           linkInicial={checklist.token_assinatura ? `${await origemAtual()}/assinar/${checklist.token_assinatura}` : null}
         />
       ) : (
