@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ContatoRapido } from "@/components/contato";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
+import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { BotaoLink, Cabecalho, Etiqueta, Placa, Vazio } from "@/components/ui";
+import { StatusEtiqueta } from "@/components/os/status-etiqueta";
 
 export const metadata: Metadata = { title: "Atendimentos" };
 
@@ -68,7 +69,7 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
                     </p>
                   </div>
                   <div className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
-                    <Etiqueta cor="laranja">{NOMES_STATUS[a.status]}</Etiqueta>
+                    <StatusEtiqueta status={a.status} />
                     {!assinado && <Etiqueta cor="vermelho">Check-list pendente</Etiqueta>}
                   </div>
                   {!assinado && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 sm:hidden" aria-label="Check-list pendente" />}

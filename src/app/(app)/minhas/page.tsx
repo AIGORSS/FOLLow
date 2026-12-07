@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { atrasado, dataHora, type Tarefa } from "@/lib/os";
 import { carregarPessoas, carregarTarefas } from "@/lib/os-dados";
-import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
+import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
-import { Cabecalho, Cartao, Etiqueta, Placa, Vazio } from "@/components/ui";
+import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
 import { ListaTarefas } from "@/components/os/tarefas";
 import { MudarStatus } from "@/components/os/status";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { AcoesMecanico, CronometroAtivo } from "@/components/os/acoes-mecanico";
+import { StatusEtiqueta } from "@/components/os/status-etiqueta";
 
 export const metadata: Metadata = { title: "Minhas OS" };
 
@@ -65,7 +66,7 @@ export default async function MinhasOS() {
             </span>
           </Link>
           <div className="flex flex-col items-end gap-1">
-            <Etiqueta cor="laranja">{NOMES_STATUS[l.status]}</Etiqueta>
+            <StatusEtiqueta status={l.status} />
             {l.previsao_entrega && (
               <span className={`text-xs ${atrasado(l.previsao_entrega, l.status) ? "font-semibold text-red-700" : "text-slate-500"}`}>
                 Entrega: {dataHora(l.previsao_entrega)}

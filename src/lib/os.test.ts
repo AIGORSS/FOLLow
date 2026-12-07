@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   atrasado, destinosStatus, duracao, etapaCliente, isoParaLocal, localParaIso, progressoTarefas, relogio, segundosAtuais,
+  tempoNaEtapa,
 } from "./os";
 
 describe("tempo das tarefas", () => {
@@ -59,5 +60,21 @@ describe("datas no horário de Brasília", () => {
     expect(isoParaLocal("2026-12-05T17:30:00.000Z")).toBe("2026-12-05T14:30");
     expect(localParaIso("ontem")).toBeNull();
     expect(isoParaLocal(null)).toBe("");
+  });
+});
+
+describe("tempoNaEtapa", () => {
+  const agora = new Date("2026-12-07T12:00:00Z").getTime();
+  it("mostra minutos, horas e dias", () => {
+    expect(tempoNaEtapa("2026-12-07T11:45:00Z", "recebido", agora)?.texto).toBe("há 15 min");
+    expect(tempoNaEtapa("2026-12-07T09:00:00Z", "em_execucao", agora)?.texto).toBe("há 3 h");
+    expect(tempoNaEtapa("2026-12-06T10:00:00Z", "em_execucao", agora)?.texto).toBe("há 1 dia");
+    expect(tempoNaEtapa("2026-12-04T10:00:00Z", "aguardando_pecas", agora)?.texto).toBe("há 3 dias");
+  });
+  it("destaca quando passa do limite da etapa", () => {
+    expect(tempoNaEtapa("2026-12-07T11:00:00Z", "recebido", agora)?.parado).toBe(false);
+    expect(tempoNaEtapa("2026-12-07T09:00:00Z", "recebido", agora)?.parado).toBe(true);
+    expect(tempoNaEtapa("2026-12-07T09:00:00Z", "controle_qualidade", agora)?.parado).toBe(false);
+    expect(tempoNaEtapa(null, "pronto", agora)).toBeNull();
   });
 });

@@ -3,11 +3,12 @@ import { consultaPlacaConfigurada } from "@/lib/placa-servico";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { NOMES_STATUS, type StatusAtendimento, type Veiculo } from "@/lib/tipos";
+import { type StatusAtendimento, type Veiculo } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
-import { BotaoLink, Cabecalho, Cartao, Etiqueta } from "@/components/ui";
+import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { historicoVeiculo, type ChecklistHistorico } from "@/lib/checklist";
 import { ExcluirVeiculo, FormVeiculo } from "../form-veiculo";
+import { StatusEtiqueta } from "@/components/os/status-etiqueta";
 
 export const metadata: Metadata = { title: "Veículo" };
 
@@ -65,7 +66,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
               <li key={a.id}>
                 <Link href={`/atendimentos/${a.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-marca-700">
                   <span><span className="font-semibold">#{a.numero}</span> · {new Date(a.created_at).toLocaleDateString("pt-BR")}</span>
-                  <Etiqueta cor="laranja">{NOMES_STATUS[a.status]}</Etiqueta>
+                  <StatusEtiqueta status={a.status} />
                 </Link>
               </li>
             ))}

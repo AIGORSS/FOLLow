@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { carregarMidia } from "@/lib/midia";
 import { origemAtual } from "@/lib/origem";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { NOMES_STATUS, type Atendimento, type Checklist } from "@/lib/tipos";
+import { type Atendimento, type Checklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
 import { Alerta, BotaoLink, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
@@ -25,6 +25,7 @@ import { AbasAtendimento, type DefAba } from "@/components/abas";
 import { ContatoRapido } from "@/components/contato";
 import { proximoPasso } from "@/lib/proximo-passo";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
+import { StatusEtiqueta } from "@/components/os/status-etiqueta";
 
 export const metadata: Metadata = { title: "Atendimento" };
 
@@ -329,9 +330,7 @@ export default async function DetalheAtendimento({
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Nº {atendimento.numero}</h1>
             {v && <Link href={`/veiculos/${v.id}`} className="hover:opacity-80"><Placa valor={formatarPlaca(v.placa)} /></Link>}
-            <Etiqueta cor={atendimento.status === "entregue" ? "verde" : atendimento.status === "cancelado" ? "vermelho" : emAtraso ? "vermelho" : "laranja"}>
-              {NOMES_STATUS[atendimento.status]}{emAtraso && " · atrasado"}
-            </Etiqueta>
+            <StatusEtiqueta status={atendimento.status} atrasado={emAtraso} />
           </div>
           <p className="mt-1 truncate text-sm text-slate-600">
             {v && [v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}

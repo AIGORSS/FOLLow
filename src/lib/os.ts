@@ -109,6 +109,26 @@ export function atrasado(previsao: string | null, status: StatusAtendimento, ago
   return new Date(previsao).getTime() < agora;
 }
 
+/** Quanto tempo um carro pode ficar em cada etapa antes de o pátio destacar (em horas). */
+export const LIMITE_ETAPA_HORAS: Partial<Record<StatusAtendimento, number>> = {
+  recebido: 2,
+  em_diagnostico: 24,
+  aguardando_aprovacao: 24,
+  aguardando_pecas: 72,
+  em_execucao: 48,
+  controle_qualidade: 4,
+  pronto: 24,
+};
+
+/** "há 15 min", "há 3 h", "há 2 dias" e se passou do limite da etapa. */
+export function tempoNaEtapa(desde: string | null, status: StatusAtendimento, agora = Date.now()) {
+  if (!desde) return null;
+  const min = Math.max(0, Math.floor((agora - new Date(desde).getTime()) / 60000));
+  const texto = min < 60 ? `há ${min} min` : min < 60 * 24 ? `há ${Math.floor(min / 60)} h` : `há ${Math.floor(min / 1440)} ${Math.floor(min / 1440) === 1 ? "dia" : "dias"}`;
+  const limite = LIMITE_ETAPA_HORAS[status];
+  return { texto, parado: limite !== undefined && min >= limite * 60 };
+}
+
 /** Etapas mostradas ao cliente na página de acompanhamento. */
 export const ETAPAS_CLIENTE: { rotulo: string; status: StatusAtendimento[] }[] = [
   { rotulo: "Recebido", status: ["recebido"] },

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PreferenciasAparencia } from "@/components/aparencia";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Papel } from "@/lib/tipos";
@@ -155,6 +156,9 @@ export function NavInferior({
                   {i.rotulo}
                 </Link>
               ))}
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <PreferenciasAparencia />
             </div>
           </div>
         </div>

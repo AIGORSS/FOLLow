@@ -25,12 +25,14 @@ body {
 }
 
 /*
- * Modo escuro: segue a configuração do aparelho. Em vez de marcar cada tela com "dark:",
- * a escala de cinzas (slate) é invertida e os fundos claros/textos coloridos ganham versões escuras.
- * A barra lateral e os botões coloridos usam cores fixas e não mudam.
+ * Modo escuro: segue a configuração do aparelho ou a escolha da pessoa (Aparência no menu).
+ * O script em app/layout.tsx põe data-tema="escuro" ou "claro" no <html> antes da página aparecer.
+ * Em vez de marcar cada tela com "dark:", a escala de cinzas (slate) é invertida e os fundos
+ * claros/textos coloridos ganham versões escuras. A barra lateral e os botões coloridos não mudam.
+ * Só na tela: a impressão continua clara.
  */
-@media screen and (prefers-color-scheme: dark) {
-  :root {
+@media screen {
+  :root[data-tema="escuro"] {
     color-scheme: dark;
     --color-slate-50: #0b1120;
     --color-slate-100: #1c2536;
@@ -46,7 +48,7 @@ body {
 }
 
 @layer utilities {
-  @media screen and (prefers-color-scheme: dark) {
+  @media screen { :root[data-tema="escuro"] {
     .bg-white { background-color: #111a2b; }
     .bg-white\/95 { background-color: rgb(17 26 43 / 0.95); }
     .border-white { border-color: #111a2b; }
@@ -88,3 +90,7 @@ body {
     .bg-white\/15 { background-color: rgb(255 255 255 / 0.15); }
   }
 }
+}
+
+/* Texto maior (Aparência no menu): tudo é medido em rem, então a tela inteira acompanha. */
+html[data-texto="grande"] { font-size: 112.5%; }

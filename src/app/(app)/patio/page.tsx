@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { atrasado, progressoTarefas } from "@/lib/os";
+import { atrasado, progressoTarefas, tempoNaEtapa } from "@/lib/os";
 import { carregarPessoas, carregarTarefas } from "@/lib/os-dados";
 import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
@@ -26,10 +26,18 @@ export default async function Patio() {
     .order("numero")
     .limit(300);
   const linhas = (data ?? []) as unknown as Linha[];
-  const [pessoas, { tarefas, abertos }] = await Promise.all([
+  const ids = linhas.map((l) => l.id);
+  const [pessoas, { tarefas, abertos }, { data: eventos }] = await Promise.all([
     carregarPessoas(supabase),
-    carregarTarefas(supabase, linhas.map((l) => l.id)),
+    carregarTarefas(supabase, ids),
+    ids.length
+      ? supabase.from("eventos_atendimento").select("atendimento_id, status, created_at")
+          .eq("tipo", "status").in("atendimento_id", ids).order("created_at", { ascending: false }).limit(2000)
+      : Promise.resolve({ data: [] as { atendimento_id: string; status: StatusAtendimento | null; created_at: string }[] }),
   ]);
+  // Desde quando o carro está na etapa atual: a mudança de status mais recente.
+  const desde = new Map<string, string>();
+  for (const e of eventos ?? []) if (!desde.has(e.atendimento_id)) desde.set(e.atendimento_id, e.created_at);
   const nomes = new Map(pessoas.map((p) => [p.id, p.nome.split(" ")[0]]));
 
   const cartoes: CartaoPatio[] = linhas.map((l) => {
@@ -51,6 +59,7 @@ export default async function Patio() {
       concluidas: p.concluidas,
       total: p.total,
       rodando: abertos.some((a) => minhas.some((t) => t.id === a.tarefa_id)),
+      naEtapa: tempoNaEtapa(desde.get(l.id) ?? null, l.status),
     };
   });
 
