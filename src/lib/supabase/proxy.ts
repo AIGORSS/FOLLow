@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const ROTAS_PUBLICAS = ["/entrar", "/cadastro", "/auth", "/c", "/o", "/a", "/ag"];
+const ROTAS_PUBLICAS = ["/entrar", "/cadastro", "/auth", "/c", "/o", "/a", "/ag", "/assinar"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

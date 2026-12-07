@@ -101,6 +101,22 @@ supabase/
 - **Pertences:** lista com foto do que ficou no carro; no check-list de saída vira uma
   conferência de devolução.
 - **Ditado por voz** (pt-BR) nas observações, quando o navegador permite (Chrome/Android, Safari).
+- **Assinatura pelo celular do cliente:** quando o cliente não está na oficina, o botão
+  *Assinar pelo celular do cliente* gera um link (`/assinar/<token>`) para enviar pelo WhatsApp.
+  O cliente confere tudo e assina no próprio celular; ficam registrados nome, data/hora, IP e
+  aparelho. Se a oficina alterar o check-list depois que o cliente abriu o link, a assinatura é
+  recusada e ele precisa conferir de novo.
+- **Entrada × saída:** no check-list de saída, cada item mostra como estava na entrada e um
+  resumo compara km rodado, combustível, itens que melhoraram ou pioraram, avarias novas e
+  pertences não devolvidos. O resumo também aparece no atendimento depois das duas assinaturas.
+- **Medições:** um item de modelo pode ter medida com limites, por exemplo
+  `Pastilha dianteira [mm min 3 atenção 5]`. Ao digitar o valor, a situação é marcada sozinha
+  (abaixo do mínimo = Problema; abaixo do limite de atenção = Atenção).
+- **Modelos prontos** (freios, pneus, revisão, elétrica, funilaria) em Ajustes → Modelos, e
+  **sugestão do modelo** pelo relato do cliente ao abrir o atendimento.
+- **Histórico do veículo:** a ficha do veículo mostra a evolução das medições e os problemas
+  de cada visita; no check-list de entrada dá para copiar as avarias da última visita como
+  *pré-existentes*.
 - Depois de **assinado**, o check-list não pode mais ser alterado nem excluído (garantido no banco).
 - Fotos e assinatura ficam em um bucket **privado**. O link enviado ao cliente (`/c/<token>`)
   mostra as imagens por meio de URLs assinadas válidas por 30 dias; depois disso, use

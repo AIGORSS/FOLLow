@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Avaria, ItemChecklist, ModeloChecklist, SituacaoItem } from "@/lib/tipos";
+import type { Avaria, ItemChecklist, Medida, ModeloChecklist, Pertence, SituacaoItem } from "@/lib/tipos";
 
 /** Agrupa itens por categoria, preservando a ordem de aparição. */
 export function agruparPorCategoria<T extends { categoria: string }>(itens: T[]): [string, (T & { indice: number })[]][] {
@@ -26,15 +26,55 @@ export function resumoItens(itens: ItemChecklist[]) {
 
 /** Cria os itens de um check-list novo a partir do modelo. */
 export const itensDoModelo = (modelo: Pick<ModeloChecklist, "itens">): ItemChecklist[] =>
-  modelo.itens.map((i) => ({ categoria: i.categoria, item: i.item, situacao: null }));
+  modelo.itens.map((i) => ({
+    categoria: i.categoria, item: i.item, situacao: null, ...(i.medida ? { medida: i.medida, valor: null } : {}),
+  }));
+
+type ItemModelo = ModeloChecklist["itens"][number];
+
+const numero = (t: string | undefined) => {
+  if (t == null) return undefined;
+  const n = Number(t.replace(",", "."));
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** Lê "[mm min 1,6 atenção 3]" no fim de um item. */
+export function lerMedida(texto: string): { item: string; medida?: Medida } {
+  const m = texto.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+  if (!m) return { item: texto };
+  const partes = m[2].trim().split(/\s+/);
+  const unidade = partes[0]?.slice(0, 10);
+  if (!unidade || /^\d/.test(unidade)) return { item: texto };
+  const medida: Medida = { unidade };
+  for (let k = 1; k < partes.length; k++) {
+    const chave = partes[k].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const v = numero(partes[k + 1]);
+    if (v === undefined) continue;
+    if (chave === "min") { medida.min = v; k++; }
+    else if (chave === "atencao") { medida.atencao = v; k++; }
+  }
+  return { item: m[1].trim() || texto, medida };
+}
+
+const fmtNum = (n: number) => String(n).replace(".", ",");
+
+export function textoMedida(m: Medida) {
+  return [m.unidade, m.min != null && `min ${fmtNum(m.min)}`, m.atencao != null && `atenção ${fmtNum(m.atencao)}`]
+    .filter(Boolean).join(" ");
+}
 
 /**
  * Texto editável do modelo: uma linha por item, no formato "Categoria: Item".
- * Linhas sem ":" usam a última categoria vista.
+ * Linhas sem ":" usam a última categoria vista. "[unidade min X atenção Y]" no fim
+ * transforma o item numa medição (ex.: "Pneus: Dianteiro esquerdo [mm min 1,6 atenção 3]").
  */
-export function textoParaItensModelo(texto: string): { categoria: string; item: string }[] {
-  const itens: { categoria: string; item: string }[] = [];
+export function textoParaItensModelo(texto: string): ItemModelo[] {
+  const itens: ItemModelo[] = [];
   let categoriaAtual = "Geral";
+  const incluir = (bruto: string) => {
+    const { item, medida } = lerMedida(bruto);
+    itens.push(medida ? { categoria: categoriaAtual, item, medida } : { categoria: categoriaAtual, item });
+  };
   for (const bruta of texto.split("\n")) {
     const linha = bruta.trim();
     if (!linha) continue;
@@ -43,16 +83,24 @@ export function textoParaItensModelo(texto: string): { categoria: string; item: 
       const categoria = linha.slice(0, pos).trim();
       const item = linha.slice(pos + 1).trim();
       categoriaAtual = categoria || categoriaAtual;
-      if (item) itens.push({ categoria: categoriaAtual, item });
+      if (item) incluir(item);
     } else {
-      itens.push({ categoria: categoriaAtual, item: linha });
+      incluir(linha);
     }
   }
   return itens;
 }
 
-export const itensModeloParaTexto = (itens: { categoria: string; item: string }[]) =>
-  itens.map((i) => `${i.categoria}: ${i.item}`).join("\n");
+export const itensModeloParaTexto = (itens: ItemModelo[]) =>
+  itens.map((i) => `${i.categoria}: ${i.item}${i.medida ? ` [${textoMedida(i.medida)}]` : ""}`).join("\n");
+
+/** Situação sugerida pela medição: abaixo do mínimo é Problema, abaixo do limite de atenção é Atenção. */
+export function situacaoPorMedida(valor: number | null | undefined, medida: Medida | undefined): SituacaoItem {
+  if (valor == null || !medida || (medida.min == null && medida.atencao == null)) return null;
+  if (medida.min != null && valor < medida.min) return "avaria";
+  if (medida.atencao != null && valor < medida.atencao) return "atencao";
+  return "ok";
+}
 
 const idCurto = z.string().regex(/^[a-z0-9]{1,16}$/);
 
@@ -70,6 +118,12 @@ export const esquemaDadosChecklist = z.object({
         situacao: z.enum(["ok", "atencao", "avaria", "ausente"]).nullable(),
         obs: z.string().trim().max(300).optional(),
         orcado: z.boolean().optional(),
+        medida: z.object({
+          unidade: z.string().trim().min(1).max(10),
+          min: z.number().optional(),
+          atencao: z.number().optional(),
+        }).optional(),
+        valor: z.number().min(0).max(1_000_000).nullable().optional(),
       }),
     )
     .max(300),
@@ -81,6 +135,7 @@ export const esquemaDadosChecklist = z.object({
         y: z.number().min(0).max(100),
         tipo: z.enum(["risco", "amassado", "quebrado", "faltando", "outro"]),
         descricao: z.string().trim().max(200),
+        preexistente: z.boolean().optional(),
       }),
     )
     .max(60),
@@ -183,3 +238,217 @@ export function textoMarcaDagua(data: Date, placa: string | null) {
   }).replace(",", "");
   return [quando, placa].filter(Boolean).join(" · ");
 }
+
+// ---------------------------------------------------------------------------
+// Comparação entrada × saída
+// ---------------------------------------------------------------------------
+
+type ParaComparar = {
+  km: number | null; combustivel: number | null;
+  itens: ItemChecklist[]; avarias: Avaria[]; pertences?: Pertence[] | null;
+};
+
+const rank: Record<string, number> = { ok: 0, atencao: 1, avaria: 2, ausente: 2 };
+
+export type MudancaItem = {
+  item: string; categoria: string; de: SituacaoItem; para: SituacaoItem;
+  valorDe: number | null; valorPara: number | null; unidade?: string;
+  sentido: "melhorou" | "piorou" | "igual";
+};
+
+export function compararChecklists(entrada: ParaComparar, saida: ParaComparar) {
+  const chave = (i: { categoria: string; item: string }) => `${i.categoria}\u0000${i.item}`;
+  const naEntrada = new Map(entrada.itens.map((i) => [chave(i), i]));
+  const mudancas: MudancaItem[] = [];
+  for (const s of saida.itens) {
+    const e = naEntrada.get(chave(s));
+    if (!e) continue;
+    const mudouSituacao = Boolean(s.situacao && e.situacao && s.situacao !== e.situacao);
+    const mudouValor = s.valor != null && e.valor != null && s.valor !== e.valor;
+    if (!mudouSituacao && !mudouValor) continue;
+    const rs = rank[s.situacao ?? ""] ?? 0;
+    const re = rank[e.situacao ?? ""] ?? 0;
+    mudancas.push({
+      item: s.item, categoria: s.categoria, de: e.situacao, para: s.situacao,
+      valorDe: e.valor ?? null, valorPara: s.valor ?? null, unidade: s.medida?.unidade,
+      sentido: !mudouSituacao ? "igual" : rs < re ? "melhorou" : rs > re ? "piorou" : "igual",
+    });
+  }
+  const pertences = saida.pertences ?? [];
+  return {
+    kmRodados: entrada.km != null && saida.km != null ? saida.km - entrada.km : null,
+    combustivel: { entrada: entrada.combustivel, saida: saida.combustivel },
+    mudancas,
+    pioraram: mudancas.filter((m) => m.sentido === "piorou").length,
+    melhoraram: mudancas.filter((m) => m.sentido === "melhorou").length,
+    avariasEntrada: entrada.avarias.length,
+    avariasNovas: saida.avarias.filter((a) => !a.preexistente).length,
+    pertencesNaoDevolvidos: pertences.filter((p) => !p.devolvido).map((p) => p.descricao),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Histórico de condição do veículo
+// ---------------------------------------------------------------------------
+
+export type ChecklistHistorico = ParaComparar & {
+  id: string; tipo: "entrada" | "saida"; finalizado_em: string | null; numero: number; atendimento_id: string;
+};
+
+export function historicoVeiculo(lista: ChecklistHistorico[]) {
+  const ordenada = [...lista].filter((c) => c.finalizado_em).sort((a, b) => a.finalizado_em!.localeCompare(b.finalizado_em!));
+  const visitas = ordenada.map((c) => {
+    const r = resumoItens(c.itens);
+    return {
+      id: c.id, tipo: c.tipo, data: c.finalizado_em!, numero: c.numero, atendimento_id: c.atendimento_id, km: c.km,
+      problemas: c.itens.filter((i) => i.situacao === "avaria").map((i) => i.item),
+      atencao: c.itens.filter((i) => i.situacao === "atencao").map((i) => i.item),
+      avarias: c.avarias.length, ok: r.ok,
+    };
+  });
+  // Medições ao longo do tempo, por item (ex.: sulco de cada pneu).
+  const medicoes = new Map<string, { item: string; unidade: string; pontos: { data: string; km: number | null; valor: number }[] }>();
+  for (const c of ordenada) {
+    for (const i of c.itens) {
+      if (i.valor == null || !i.medida) continue;
+      const k = `${i.categoria}: ${i.item}`;
+      const m = medicoes.get(k) ?? { item: k, unidade: i.medida.unidade, pontos: [] };
+      m.pontos.push({ data: c.finalizado_em!, km: c.km, valor: i.valor });
+      medicoes.set(k, m);
+    }
+  }
+  const ultimaEntrada = [...ordenada].reverse().find((c) => c.tipo === "entrada");
+  return {
+    visitas: visitas.reverse(),
+    medicoes: [...medicoes.values()],
+    /** Avarias do último check-list de entrada assinado, para marcar como pré-existentes. */
+    avariasAnteriores: ultimaEntrada?.avarias ?? [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Modelos: sugestão pelo relato e modelos prontos
+// ---------------------------------------------------------------------------
+
+const normalizar = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Palavras do relato que apontam para um tema de modelo (chave = início do nome do modelo). */
+const SINONIMOS_MODELO: Record<string, string[]> = {
+  frei: ["frea", "frenag", "pastilh", "disco de freio", "fluido"],
+  pneu: ["calibr", "alinham", "balance", "furad", "estepe"],
+  suspens: ["amortec", "batend", "mola", "bandeja"],
+  revis: ["oleo", "filtro", "troca de oleo", "mil km"],
+  eletric: ["bateri", "farol", "lampad", "partida", "nao liga", "injecao"],
+  funilar: ["amass", "batid", "pintur", "colis", "risco"],
+};
+
+/** Escolhe o modelo cujo nome (ou tema) aparece no relato do cliente (ex.: "frear" → modelo "Freios"). */
+export function sugerirModelo<T extends { id: string; nome: string }>(relato: string, modelos: T[]): T | null {
+  const texto = normalizar(relato);
+  if (texto.trim().length < 3) return null;
+  let melhor: { m: T; pontos: number } | null = null;
+  for (const m of modelos) {
+    const palavras = normalizar(m.nome).split(/[^a-z0-9]+/).filter((p) => p.length >= 4 && p !== "padrao" && p !== "completa" && p !== "completo");
+    const radicais = palavras.flatMap((p) => [
+      p.slice(0, Math.max(4, p.length - 2)),
+      ...Object.entries(SINONIMOS_MODELO).filter(([k]) => p.startsWith(k)).flatMap(([, v]) => v),
+    ]);
+    const pontos = new Set(radicais.filter((r) => texto.includes(r))).size;
+    if (pontos > 0 && (!melhor || pontos > melhor.pontos)) melhor = { m, pontos };
+  }
+  return melhor?.m ?? null;
+}
+
+/** Modelos prontos que o administrador pode adicionar com um toque (formato de texto do modelo). */
+export const MODELOS_PRONTOS: { id: string; nome: string; texto: string }[] = [
+  {
+    id: "freios",
+    nome: "Freios",
+    texto: [
+      "Freios: Pastilha dianteira esquerda [mm min 3 atenção 5]",
+      "Pastilha dianteira direita [mm min 3 atenção 5]",
+      "Disco dianteiro (empeno/desgaste)",
+      "Lona/pastilha traseira",
+      "Fluido de freio (nível e cor)",
+      "Freio de mão",
+      "Ruído ao frear",
+      "Externo: Lataria e para-choques",
+      "Rodas e calotas",
+    ].join("\n"),
+  },
+  {
+    id: "pneus",
+    nome: "Pneus e suspensão",
+    texto: [
+      "Pneus: Dianteiro esquerdo [mm min 1,6 atenção 3]",
+      "Dianteiro direito [mm min 1,6 atenção 3]",
+      "Traseiro esquerdo [mm min 1,6 atenção 3]",
+      "Traseiro direito [mm min 1,6 atenção 3]",
+      "Estepe [mm min 1,6 atenção 3]",
+      "Calibragem",
+      "Suspensão: Amortecedores dianteiros",
+      "Amortecedores traseiros",
+      "Buchas e bandejas",
+      "Terminais e pivôs",
+      "Alinhamento (puxando para o lado)",
+      "Externo: Lataria e para-choques",
+    ].join("\n"),
+  },
+  {
+    id: "revisao",
+    nome: "Revisão completa",
+    texto: [
+      "Motor: Nível do óleo",
+      "Filtro de ar",
+      "Correia dentada/acessórios",
+      "Vazamentos",
+      "Líquido de arrefecimento",
+      "Bateria [V min 12 atenção 12,4]",
+      "Freios: Pastilhas dianteiras [mm min 3 atenção 5]",
+      "Fluido de freio",
+      "Pneus: Dianteiros [mm min 1,6 atenção 3]",
+      "Traseiros [mm min 1,6 atenção 3]",
+      "Estepe",
+      "Elétrica: Faróis e lanternas",
+      "Setas e luz de freio",
+      "Limpadores",
+      "Interno: Painel sem alertas",
+      "Ar-condicionado",
+      "Externo: Lataria e para-choques",
+      "Vidros e retrovisores",
+    ].join("\n"),
+  },
+  {
+    id: "eletrica",
+    nome: "Elétrica e bateria",
+    texto: [
+      "Bateria: Tensão em repouso [V min 12 atenção 12,4]",
+      "Tensão com motor ligado [V min 13,5]",
+      "Terminais (zinabre)",
+      "Iluminação: Faróis baixo/alto",
+      "Lanternas e luz de freio",
+      "Setas e pisca-alerta",
+      "Painel: Luzes de alerta",
+      "Vidros elétricos",
+      "Travas",
+      "Som/multimídia",
+    ].join("\n"),
+  },
+  {
+    id: "funilaria",
+    nome: "Funilaria e pintura",
+    texto: [
+      "Frente: Capô",
+      "Para-choque dianteiro",
+      "Para-lamas",
+      "Laterais: Portas esquerdas",
+      "Portas direitas",
+      "Soleiras",
+      "Traseira: Tampa do porta-malas",
+      "Para-choque traseiro",
+      "Teto: Teto",
+      "Vidros: Para-brisa",
+      "Pintura: Brilho/oxidação",
+    ].join("\n"),
+  },
+];

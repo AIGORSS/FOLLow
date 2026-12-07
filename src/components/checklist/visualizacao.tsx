@@ -12,7 +12,17 @@ type Dados = {
   observacoes: string | null;
   assinado_por: string | null;
   finalizado_em: string | null;
+  assinatura_remota?: boolean;
+  assinatura_agente?: string | null;
 };
+
+/** Resumo legível do aparelho a partir do user-agent. */
+function aparelho(agente: string | null | undefined) {
+  if (!agente) return null;
+  const so = /iPhone|iPad/.test(agente) ? "iPhone/iPad" : /Android/.test(agente) ? "Android" : /Windows/.test(agente) ? "Windows" : /Mac OS/.test(agente) ? "Mac" : null;
+  const nav = /Edg\//.test(agente) ? "Edge" : /CriOS|Chrome\//.test(agente) ? "Chrome" : /Firefox|FxiOS/.test(agente) ? "Firefox" : /Safari\//.test(agente) ? "Safari" : null;
+  return [so, nav].filter(Boolean).join(" · ") || null;
+}
 
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
@@ -95,6 +105,9 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
                   <li key={i.indice} className="flex items-start justify-between gap-3 py-1.5">
                     <span>
                       {i.item}
+                      {i.valor != null && i.medida && (
+                        <span className="ml-1 text-xs font-semibold text-slate-700">· {i.valor.toLocaleString("pt-BR")} {i.medida.unidade}</span>
+                      )}
                       {i.obs && <span className="block text-xs text-slate-500">{i.obs}</span>}
                       <Miniaturas fotos={grupos.item.get(String(i.indice))} rotulo={i.item} />
                     </span>
@@ -119,6 +132,7 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
               {dados.avarias.map((a, i) => (
                 <li key={i} className="break-inside-avoid">
                   <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo}{a.descricao && ` — ${a.descricao}`}
+                  {a.preexistente && <span className="ml-1 text-xs text-amber-700">(pré-existente)</span>}
                   {a.id && <Miniaturas fotos={grupos.avaria.get(a.id)} rotulo={`Avaria ${i + 1}`} />}
                 </li>
               ))}
@@ -192,6 +206,11 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
           <p className="mt-1 border-t border-slate-300 pt-1 text-sm">
             {dados.assinado_por} · {dataHora(dados.finalizado_em)}
           </p>
+          {dados.assinatura_remota && (
+            <p className="mt-1 text-xs text-slate-600">
+              Assinado pelo cliente no próprio celular, pelo link enviado{aparelho(dados.assinatura_agente) ? ` (${aparelho(dados.assinatura_agente)})` : ""}.
+            </p>
+          )}
           <p className="mt-2 text-xs text-slate-500">
             O cliente declara estar de acordo com o estado do veículo descrito neste check-list no momento da entrada.
           </p>

@@ -8,6 +8,7 @@ import { esquemaCliente, esquemaVeiculo, lerForm } from "@/lib/esquemas";
 import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
 import { STATUS_ENCERRADOS } from "@/lib/tipos";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
+import { origemAtual } from "@/lib/origem";
 import type { EstadoForm, ModeloChecklist } from "@/lib/tipos";
 
 const BUCKET = "checklists";
@@ -203,7 +204,7 @@ export async function removerFoto(fotoId: string): Promise<{ erro?: string }> {
 /** Gera URLs temporárias (30 dias) das fotos e da assinatura para a página pública. */
 async function renovarUrlsPublicas(supabase: Awaited<ReturnType<typeof exigirPerfil>>["supabase"], checklistId: string) {
   const [{ data: checklist }, { data: fotos }] = await Promise.all([
-    supabase.from("checklists").select("assinatura_path").eq("id", checklistId).single(),
+    supabase.from("checklists").select("assinatura_path, assinatura_dados").eq("id", checklistId).single(),
     supabase.from("checklist_fotos").select("path, legenda, referencia").eq("checklist_id", checklistId).order("created_at"),
   ]);
   const caminhos = [...(fotos ?? []).map((f) => f.path), ...(checklist?.assinatura_path ? [checklist.assinatura_path] : [])];
@@ -215,7 +216,7 @@ async function renovarUrlsPublicas(supabase: Awaited<ReturnType<typeof exigirPer
   const urlDe = (p: string) => assinadas?.find((a) => a.path === p)?.signedUrl ?? null;
   const urls = {
     fotos: (fotos ?? []).map((f) => ({ url: urlDe(f.path), legenda: f.legenda, referencia: f.referencia })).filter((f) => f.url),
-    assinatura: checklist?.assinatura_path ? urlDe(checklist.assinatura_path) : null,
+    assinatura: checklist?.assinatura_path ? urlDe(checklist.assinatura_path) : (checklist?.assinatura_dados ?? null),
   };
   const expira = new Date(Date.now() + (VALIDADE_LINK_SEG - 3600) * 1000).toISOString();
   const { error: erroUpd } = await supabase
@@ -323,4 +324,40 @@ export async function adicionarAoOrcamento(
   if (error) return { erro: mensagemErroBanco(error) };
   revalidatePath(`/atendimentos/${ck.atendimento_id}`);
   return { orcamentoId };
+}
+
+/**
+ * Gera (ou reaproveita) o link para o cliente revisar e assinar o check-list no próprio celular.
+ * Salva os dados atuais e confere o que é obrigatório antes de liberar o link.
+ */
+export async function gerarLinkAssinatura(
+  checklistId: string, dados: DadosChecklist,
+): Promise<{ erro?: string; url?: string; telefone?: string | null }> {
+  const { supabase } = await exigirEditor();
+  const r = esquemaDadosChecklist.safeParse(dados);
+  if (!r.success) return { erro: "Dados do check-list inválidos." };
+  if (r.data.km == null) return { erro: "Informe a quilometragem antes de enviar para assinatura." };
+
+  const { data: ck } = await supabase
+    .from("checklists")
+    .select("tipo, token_assinatura, finalizado_em, atendimentos(clientes(telefone))")
+    .eq("id", checklistId)
+    .maybeSingle();
+  if (!ck) return { erro: "Check-list não encontrado." };
+  if (ck.finalizado_em) return { erro: "Este check-list já foi assinado." };
+  if (ck.tipo === "entrada") {
+    const { data: refs } = await supabase.from("checklist_fotos").select("referencia").eq("checklist_id", checklistId);
+    const faltam = posicoesFaltando((refs ?? []).map((f) => f.referencia));
+    if (faltam.length) return { erro: `Faltam fotos obrigatórias: ${faltam.map((p) => p.rotulo).join(", ")}.` };
+  }
+
+  const token = (ck.token_assinatura as string | null) ?? crypto.randomUUID();
+  const { error } = await supabase.from("checklists").update({ ...r.data, token_assinatura: token }).eq("id", checklistId);
+  if (error) return { erro: mensagemErroBanco(error) };
+  // Fotos visíveis para o cliente na página de assinatura (30 dias).
+  const urls = await renovarUrlsPublicas(supabase, checklistId);
+  if (urls.erro) return { erro: `Não foi possível preparar as fotos: ${urls.erro}` };
+
+  const telefone = (ck.atendimentos as unknown as { clientes: { telefone: string | null } | null } | null)?.clientes?.telefone ?? null;
+  return { url: `${await origemAtual()}/assinar/${token}`, telefone };
 }

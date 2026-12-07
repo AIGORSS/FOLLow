@@ -5,7 +5,9 @@ import type { MidiaChecklist } from "@/lib/tipos";
 type Cliente = Awaited<ReturnType<typeof createClient>>;
 
 /** URLs assinadas (1 h) das fotos e assinatura de um check-list, para usuários logados. */
-export async function carregarMidia(supabase: Cliente, checklistId: string, assinaturaPath: string | null) {
+export async function carregarMidia(
+  supabase: Cliente, checklistId: string, assinaturaPath: string | null, assinaturaDados: string | null = null,
+) {
   const { data: fotos } = await supabase
     .from("checklist_fotos")
     .select("id, path, legenda, referencia")
@@ -23,7 +25,8 @@ export async function carregarMidia(supabase: Cliente, checklistId: string, assi
         id: f.id as string, url: urlDe(f.path) ?? "", legenda: f.legenda as string | null, referencia: f.referencia as string | null,
       }))
       .filter((f) => f.url),
-    assinatura: assinaturaPath ? urlDe(assinaturaPath) : null,
+    // Assinatura remota fica inline (data URL), sem arquivo no Storage.
+    assinatura: assinaturaPath ? urlDe(assinaturaPath) : assinaturaDados,
   };
   return midia;
 }
