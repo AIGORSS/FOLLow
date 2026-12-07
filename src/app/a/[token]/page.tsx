@@ -4,10 +4,11 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
-import { ETAPAS_CLIENTE, dataHora, etapaCliente } from "@/lib/os";
-import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
+import { ETAPAS_CLIENTE, NOME_STATUS_CLIENTE, dataHora, etapaCliente } from "@/lib/os";
+import type { StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
+import { semCaixaAlta } from "@/lib/texto";
 import { Recarregar } from "./recarregar";
 import { Avaliacao } from "./avaliacao";
 
@@ -84,15 +85,17 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
         detalhe={[formatarTelefone(d.oficina.telefone), d.oficina.endereco].filter(Boolean).join(" · ")}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex items-center gap-3">
         <Placa valor={formatarPlaca(d.veiculo.placa)} />
-        <span className="text-sm text-slate-700">{[d.veiculo.marca, d.veiculo.modelo, d.veiculo.cor].filter(Boolean).join(" · ")}</span>
-        <span className="text-sm text-slate-500">· Atendimento nº {a.numero}</span>
+        <div className="min-w-0">
+          <p className="text-sm text-slate-700">{[d.veiculo.marca, d.veiculo.modelo, d.veiculo.cor].filter(Boolean).map((t) => semCaixaAlta(t)).join(" · ")}</p>
+          <p className="text-xs text-slate-500">Atendimento nº {a.numero}</p>
+        </div>
       </div>
 
       <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Situação atual</p>
-        <h1 className="mt-1 text-2xl font-bold">{NOMES_STATUS[a.status]}</h1>
+        <h1 className="mt-1 text-2xl font-bold">{NOME_STATUS_CLIENTE[a.status]}</h1>
         <p className="mt-1 text-slate-700">{MENSAGENS[a.status]}</p>
         {a.garantia_ate && (
           <p className="mt-2 text-sm">Garantia do serviço até <strong>{new Date(`${a.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</strong></p>
@@ -158,7 +161,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
             {servicos.map((t, i) => (
               <li key={i} className="flex items-center gap-2">
                 <span aria-hidden className={t.status === "concluida" ? "text-green-600" : t.status === "em_andamento" ? "text-marca-600" : "text-slate-300"}>●</span>
-                <span className={t.status === "concluida" ? "text-slate-500 line-through" : ""}>{t.descricao}</span>
+                <span className={t.status === "concluida" ? "text-slate-500 line-through" : ""}>{semCaixaAlta(t.descricao, "frase")}</span>
                 {t.status === "em_andamento" && <span className="text-xs font-medium text-marca-700">em andamento</span>}
               </li>
             ))}
@@ -175,7 +178,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
               <li key={i} className="mb-4 ml-4">
                 <span className={`absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full border-2 border-white ${e.tipo === "status" ? "bg-marca-600" : "bg-sky-500"}`} aria-hidden />
                 <p className="text-xs text-slate-500">{dataHora(e.criado_em)}</p>
-                {e.tipo === "status" && e.status && <p className="text-sm font-semibold">{NOMES_STATUS[e.status]}</p>}
+                {e.tipo === "status" && e.status && <p className="text-sm font-semibold">{NOME_STATUS_CLIENTE[e.status]}</p>}
                 {e.texto && <p className="whitespace-pre-line text-sm">{e.texto}</p>}
                 {url && (
                   <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block">

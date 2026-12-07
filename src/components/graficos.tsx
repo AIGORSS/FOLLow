@@ -78,7 +78,7 @@ export function Numero({
   const conteudo = (
     <>
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{rotulo}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{valor}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl lg:text-xl xl:text-2xl">{valor}</p>
       {variacao != null && (
         <p className={`mt-0.5 text-xs font-semibold ${variacao === 0 ? "text-slate-500" : bom ? "text-green-700" : "text-red-700"}`}>
           {variacao > 0 ? "▲" : variacao < 0 ? "▼" : "="} {Math.abs(variacao)}% <span className="font-normal text-slate-500">vs. período anterior</span>
@@ -88,6 +88,6 @@ export function Numero({
       {href && <p className="mt-1 text-xs font-semibold text-marca-700">Ver lista →</p>}
     </>
   );
-  const caixa = "block rounded-xl border border-slate-200 bg-white p-4 shadow-sm";
+  const caixa = "block rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4";
   return href ? <Link href={href} className={`${caixa} hover:border-marca-500`}>{conteudo}</Link> : <div className={caixa}>{conteudo}</div>;
 }

@@ -56,23 +56,23 @@ body {
     .bg-red-50 { background-color: rgb(127 29 29 / 0.28); }
     .bg-red-100 { background-color: rgb(127 29 29 / 0.45); }
     .border-red-200, .border-red-300 { border-color: rgb(248 113 113 / 0.45); }
-    .text-red-700, .text-red-800 { color: #fca5a5; }
+    .text-red-700, .text-red-800, .text-red-900 { color: #fca5a5; }
 
     .bg-green-50 { background-color: rgb(20 83 45 / 0.3); }
     .bg-green-100 { background-color: rgb(20 83 45 / 0.5); }
     .border-green-200 { border-color: rgb(74 222 128 / 0.4); }
-    .text-green-700, .text-green-800 { color: #86efac; }
+    .text-green-700, .text-green-800, .text-green-900 { color: #86efac; }
     .text-green-600 { color: #4ade80; }
 
     .bg-sky-50 { background-color: rgb(12 74 110 / 0.3); }
     .bg-sky-100 { background-color: rgb(12 74 110 / 0.5); }
     .border-sky-200 { border-color: rgb(56 189 248 / 0.4); }
-    .text-sky-800, .text-sky-900 { color: #bae6fd; }
+    .text-sky-700, .text-sky-800, .text-sky-900 { color: #bae6fd; }
 
     .bg-amber-50 { background-color: rgb(120 53 15 / 0.3); }
     .bg-amber-100 { background-color: rgb(120 53 15 / 0.5); }
     .border-amber-200 { border-color: rgb(251 191 36 / 0.4); }
-    .text-amber-800 { color: #fcd34d; }
+    .text-amber-700, .text-amber-800, .text-amber-900 { color: #fcd34d; }
 
     .bg-violet-100 { background-color: rgb(76 29 149 / 0.5); }
     .text-violet-800 { color: #ddd6fe; }
@@ -80,6 +80,8 @@ body {
     .bg-marca-50 { background-color: rgb(154 52 18 / 0.25); }
     .bg-marca-100 { background-color: rgb(154 52 18 / 0.45); }
     .text-marca-700, .text-marca-600 { color: #fdba74; }
+    .hover\:bg-amber-100:hover { background-color: rgb(120 53 15 / 0.5); }
+    .hover\:bg-red-100:hover { background-color: rgb(127 29 29 / 0.45); }
     .hover\:bg-green-50:hover { background-color: rgb(20 83 45 / 0.3); }
     .hover\:bg-green-100:hover { background-color: rgb(20 83 45 / 0.5); }
     .hover\:bg-red-50:hover { background-color: rgb(127 29 29 / 0.28); }
@@ -90,6 +92,14 @@ body {
     .bg-white\/15 { background-color: rgb(255 255 255 / 0.15); }
   }
 }
+}
+
+/*
+ * Itens de grade podem encolher abaixo do conteúdo (ex.: textos com "truncate"):
+ * sem isso, uma coluna única no celular cresce além da tela e a página rola para o lado.
+ */
+@layer base {
+  .grid > * { min-width: 0; }
 }
 
 /* Texto maior (Aparência no menu): tudo é medido em rem, então a tela inteira acompanha. */

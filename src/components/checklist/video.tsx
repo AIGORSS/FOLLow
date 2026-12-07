@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Icone } from "@/components/icone";
 
 export const DURACAO_MAX_VIDEO = 60;
 export const TAMANHO_MAX_VIDEO = 30 * 1024 * 1024;
@@ -124,7 +125,7 @@ export function GravadorVideo({ onVideo, desabilitado }: { onVideo: (video: Blob
 
   const botaoArquivo = (
     <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100">
-      <span aria-hidden>📁</span> Escolher vídeo
+      <Icone nome="pasta" className="h-5 w-5" /> Escolher vídeo
       <input type="file" accept="video/*" className="sr-only" aria-label="Escolher vídeo" disabled={desabilitado}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void escolherArquivo(f); }} />
     </label>
@@ -136,11 +137,11 @@ export function GravadorVideo({ onVideo, desabilitado }: { onVideo: (video: Blob
         {suportaGravador ? (
           <button type="button" onClick={abrir} disabled={desabilitado}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-50">
-            <span aria-hidden>🎥</span> Gravar vídeo
+            <Icone nome="video" className="h-5 w-5" /> Gravar vídeo
           </button>
         ) : (
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white">
-            <span aria-hidden>🎥</span> Gravar vídeo
+            <Icone nome="video" className="h-5 w-5" /> Gravar vídeo
             <input type="file" accept="video/*" capture="environment" className="sr-only" disabled={desabilitado}
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void escolherArquivo(f); }} />
           </label>

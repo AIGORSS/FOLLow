@@ -10,6 +10,7 @@ import {
 import { Alerta, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { receberPeca } from "./atendimentos/os-actions";
 import { avisar } from "@/components/toast";
+import { Icone, type NomeIcone } from "@/components/icone";
 
 type Numero = { rotulo: string; valor: string | number; filtro?: Filtro; href?: string; alerta?: boolean };
 
@@ -35,7 +36,7 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
             <>
               <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{n.rotulo}</p>
               <p className={cx("mt-1 text-3xl font-bold tabular-nums", n.alerta && "text-red-700")}>{n.valor}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{n.filtro ? (mesmoFiltro(filtro, n.filtro) ? "Toque para fechar" : "Toque para ver a lista") : "Abrir →"}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{n.filtro ? (mesmoFiltro(filtro, n.filtro) ? "Fechar lista" : "Ver lista") : "Abrir →"}</p>
             </>
           );
           return n.filtro ? (
@@ -53,7 +54,7 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
           <Cartao className="mb-6">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="font-semibold">{tituloFiltro(filtro)} <span className="text-slate-500">({lista.length})</span></h2>
-              <button type="button" className="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100" onClick={() => setFiltro(null)}>Fechar ✕</button>
+              <button type="button" className="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100" onClick={() => setFiltro(null)}>Fechar</button>
             </div>
             {lista.length === 0 ? (
               <p className="py-4 text-center text-sm text-slate-500">Nenhum veículo aqui agora.</p>
@@ -80,12 +81,12 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
         )}
       </div>
 
-      <Cartao className="mb-6">
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-          <h2 className="font-semibold">Pátio por etapa</h2>
-          <span className="text-xs text-slate-500">Toque numa etapa para ver os carros</span>
-        </div>
-        <ul className="flex flex-col gap-1">
+      <details className="group/etapas mb-6 rounded-xl border border-slate-200 bg-white shadow-sm">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span className="font-semibold">Pátio por etapa <span className="font-normal text-slate-500">· {carros.length} {carros.length === 1 ? "carro" : "carros"}</span></span>
+          <span className="text-sm text-slate-500"><span className="group-open/etapas:hidden">Mostrar ▾</span><span className="hidden group-open/etapas:inline">Esconder ▴</span></span>
+        </summary>
+        <ul className="flex flex-col gap-1 px-2 pb-4 sm:px-4">
           {etapas.map((e) => {
             const f: Filtro = { tipo: "status", status: e.status };
             const ativo = mesmoFiltro(filtro, f);
@@ -101,7 +102,7 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
                   <span className={cx("truncate", ativo && "font-semibold")}>{e.rotulo}</span>
                   <span className="h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                     <span
-                      className="block h-full rounded-full bg-marca-600 transition-[width] group-hover:bg-marca-700"
+                      className={cx("block h-full rounded-full transition-[width]", ativo ? "bg-marca-600" : "bg-slate-400 group-hover:bg-slate-500")}
                       style={{ width: e.quantidade ? `max(6px, ${(e.quantidade / maxEtapa) * 100}%)` : 0 }}
                     />
                   </span>
@@ -111,7 +112,7 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
             );
           })}
         </ul>
-      </Cartao>
+      </details>
     </>
   );
 }
@@ -120,8 +121,17 @@ const COR_MOTIVO: Record<Atencao["motivo"], "vermelho" | "laranja" | "verde" | "
   atrasado: "vermelho", orcamento: "laranja", pronto: "verde", pecas: "cinza", sem_responsavel: "cinza",
 };
 
-/** Fila do que precisa de ação, com atalhos de 1 toque. */
-export function PrecisaAtencao({ itens }: { itens: Atencao[] }) {
+/** Pendência da oficina (conta, estoque, pós-venda…) mostrada no topo do bloco "Agora". */
+export type Pendencia = { chave: string; icone: NomeIcone; texto: string; href: string; acao: string; tom: "vermelho" | "ambar" | "verde" };
+
+const TOM_PENDENCIA: Record<Pendencia["tom"], string> = {
+  vermelho: "bg-red-100 text-red-700",
+  ambar: "bg-amber-100 text-amber-800",
+  verde: "bg-green-100 text-green-700",
+};
+
+/** Bloco "Agora": o que precisa de ação, com atalhos de 1 toque. Fica no topo do painel. */
+export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: Atencao[]; pendencias?: Pendencia[]; className?: string }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -142,11 +152,26 @@ export function PrecisaAtencao({ itens }: { itens: Atencao[] }) {
   }
 
   return (
-    <Cartao className="mb-6">
-      <h2 className="mb-3 font-semibold">Precisa de atenção{itens.length > 0 && <span className="text-slate-500"> ({itens.length})</span>}</h2>
+    <Cartao className={className}>
+      <h2 className="mb-3 font-semibold">Agora{itens.length + pendencias.length > 0 && <span className="text-slate-500"> ({itens.length + pendencias.length})</span>}</h2>
       {erro && <div className="mb-3"><Alerta>{erro}</Alerta></div>}
+      {pendencias.length > 0 && (
+        <ul className={cx("flex flex-col", itens.length > 0 && "mb-3")}>
+          {pendencias.map((p) => (
+            <li key={p.chave}>
+              <Link href={p.href} className="-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
+                <span aria-hidden className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", TOM_PENDENCIA[p.tom])}>
+                  <Icone nome={p.icone} />
+                </span>
+                <span className="min-w-0 flex-1">{p.texto}</span>
+                <span className="shrink-0 font-medium text-marca-700">{p.acao} <span aria-hidden>→</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {itens.length === 0 ? (
-        <p className="text-sm text-slate-500">Tudo em dia: nenhum carro atrasado, orçamento parado ou peça esperando.</p>
+        pendencias.length === 0 && <p className="text-sm text-slate-500">Tudo em dia: nenhum carro atrasado, orçamento parado ou peça esperando.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {visiveis.map((i) => (

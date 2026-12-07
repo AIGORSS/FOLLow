@@ -28,6 +28,7 @@ import {
   adicionarAoOrcamento, finalizarChecklist, gerarLinkAssinatura, registrarFoto, removerFoto, salvarChecklist,
 } from "../../actions";
 import { BotaoCamera, Miniaturas, type Foto } from "./fotos";
+import { Icone } from "@/components/icone";
 
 type StatusSalvar = "salvo" | "pendente" | "salvando" | "erro" | "offline";
 
@@ -500,7 +501,7 @@ export function EditorChecklist({
                     "flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed p-2 text-center text-xs font-semibold",
                     p.obrigatoria && !saida ? "border-marca-500 text-marca-700" : "border-slate-300 text-slate-600",
                   )}>
-                    <span aria-hidden className="text-2xl">📷</span>
+                    <Icone nome="camera" className="h-7 w-7" />
                     {p.rotulo}{p.obrigatoria && !saida && " *"}
                     <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`Foto: ${p.rotulo}`}
                       onChange={(e) => { enviarFotos(e.target.files, `slot:${p.id}`); e.target.value = ""; }} />

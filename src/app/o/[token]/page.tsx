@@ -60,14 +60,14 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
         acoes={<BotaoImprimir />}
       />
 
-      <h1 className="text-2xl font-bold tracking-tight">
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
         {o.complementar ? "Orçamento complementar" : "Orçamento"} · atendimento nº {d.atendimento.numero}
         {o.versao > 1 && <span className="text-base font-medium text-slate-500"> (versão {o.versao})</span>}
       </h1>
-      <div className="mb-2 mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
+      <div className="mb-2 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
         <Placa valor={formatarPlaca(v.placa)} />
         <span>{[v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}</span>
-        <span>· Cliente: {d.cliente.nome}</span>
+        <span className="w-full sm:w-auto">Cliente: {d.cliente.nome}</span>
       </div>
       <p className="mb-6 text-sm text-slate-600">
         {o.enviado_em && `Emitido em ${dataHora(o.enviado_em)}`}

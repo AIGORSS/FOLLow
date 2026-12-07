@@ -1,4 +1,5 @@
 "use client";
+import { Icone } from "@/components/icone";
 
 /** `pendente`: tirada sem internet, guardada no aparelho aguardando envio. */
 export type Foto = { id: string; url: string; referencia: string | null; pendente?: boolean };
@@ -25,7 +26,7 @@ export function BotaoCamera({
         className,
       )}
     >
-      <span aria-hidden>📷</span> {rotulo}
+      <Icone nome="camera" className="h-5 w-5" /> {rotulo}
       <input
         type="file"
         accept="image/*"

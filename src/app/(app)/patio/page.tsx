@@ -67,7 +67,7 @@ export default async function Patio() {
     <>
       <Cabecalho
         titulo="Pátio"
-        descricao={`${cartoes.length} veículo(s) na oficina · arraste os cartões ou use "Mover para" · atualiza sozinho`}
+        descricao={`${cartoes.length} ${cartoes.length === 1 ? "veículo" : "veículos"} na oficina · atualiza sozinho`}
       />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} />
       {cartoes.length === 0 ? (

@@ -14,12 +14,13 @@ import { diaDe, horaDe, limitesDoDia, precisaLembrete, somarDias, type StatusAge
 import { abaixoDoMinimo } from "@/lib/estoque";
 import { carregarPosVenda } from "@/lib/pos-venda-dados";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
-import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
+import { Cabecalho, Cartao } from "@/components/ui";
+import { Icone } from "@/components/icone";
+import { semCaixaAlta } from "@/lib/texto";
 import { AvisoPendente } from "@/components/os/avisos";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { ColunasToque } from "@/components/colunas-toque";
-import { CampoBusca } from "./buscar/campo-busca";
-import { PainelPatio, PrecisaAtencao } from "./painel-interativo";
+import { PainelPatio, PrecisaAtencao, type Pendencia } from "./painel-interativo";
 import { PrimeirosPassos } from "./painel-dono";
 import { inicioDoMes, progressoMeta } from "@/lib/metas";
 import { primeirosPassos } from "@/lib/primeiros-passos";
@@ -57,8 +58,8 @@ export default async function Painel() {
     numero: l.numero,
     status: l.status,
     placa: l.veiculos ? formatarPlaca(l.veiculos.placa) : "—",
-    veiculo: [l.veiculos?.marca, l.veiculos?.modelo].filter(Boolean).join(" "),
-    cliente: l.clientes?.nome ?? "",
+    veiculo: semCaixaAlta([l.veiculos?.marca, l.veiculos?.modelo].filter(Boolean).join(" ")),
+    cliente: semCaixaAlta(l.clientes?.nome ?? ""),
     previsao: l.previsao_entrega ? previsaoCurta(l.previsao_entrega) : null,
     atrasado: atrasado(l.previsao_entrega, l.status, agora),
     previsaoIso: l.previsao_entrega,
@@ -194,15 +195,27 @@ export default async function Painel() {
   const carrosTela: CarroPainel[] = carros.map(({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }) =>
     ({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }));
 
+  // Pendências da oficina que entram no topo do bloco "Agora".
+  const pendencias: Pendencia[] = [];
+  if (contasVencendo > 0) pendencias.push({
+    chave: "contas", icone: "dinheiro", tom: "vermelho", href: "/financeiro#pagar", acao: "Pagar",
+    texto: `${contasVencendo} ${contasVencendo === 1 ? "conta vencida ou vencendo hoje" : "contas vencidas ou vencendo hoje"} · ${moeda(valorContas)}`,
+  });
+  if (pecasRepor > 0) pendencias.push({
+    chave: "estoque", icone: "caixa", tom: "ambar", href: "/estoque?f=baixo", acao: "Repor",
+    texto: `${pecasRepor} ${pecasRepor === 1 ? "peça abaixo do estoque mínimo" : "peças abaixo do estoque mínimo"}`,
+  });
+  if (lembretesAmanha > 0) pendencias.push({
+    chave: "lembretes", icone: "celular", tom: "verde", href: `/agenda?dia=${somarDias(hojeDia, 1)}`, acao: "Lembrar",
+    texto: `${lembretesAmanha} ${lembretesAmanha === 1 ? "cliente para lembrar" : "clientes para lembrar"} do horário de amanhã`,
+  });
+  if (resumoPv.length > 0) pendencias.push({
+    chave: "posvenda", icone: "posvenda", tom: "verde", href: "/pos-venda", acao: "Abrir", texto: `Pós-venda: ${resumoPv.join(" · ")}`,
+  });
+
   return (
     <>
-      <Cabecalho
-        titulo={`Olá, ${perfil.nome.split(" ")[0]}`}
-        descricao="Resumo da oficina · atualiza sozinho"
-        acoes={editor
-          ? <BotaoLink href="/atendimentos/novo">Novo atendimento</BotaoLink>
-          : <BotaoLink href="/minhas">Minhas OS</BotaoLink>}
-      />
+      <Cabecalho titulo={`Olá, ${perfil.nome.split(" ")[0]}`} descricao="Resumo da oficina · atualiza sozinho" />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
         tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
@@ -210,127 +223,107 @@ export default async function Painel() {
 
       {passos && <PrimeirosPassos passos={passos} />}
 
-      {progresso && meta && (
-        <Cartao className="mb-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-semibold">Meta do mês</h2>
-            <Link href="/ajustes/oficina" className="text-xs font-medium text-slate-500 hover:underline">Alterar meta</Link>
-          </div>
-          <p className="mt-1 text-2xl font-bold tabular-nums">
-            {moeda(recebidoMes)} <span className="text-base font-medium text-slate-500">de {moeda(meta)}</span>
-          </p>
-          <div className="my-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={Math.min(progresso.pct, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Meta do mês">
-            <div className={`h-full rounded-full ${progresso.batida ? "bg-green-600" : progresso.noRitmo ? "bg-marca-600" : "bg-amber-500"}`} style={{ width: `${Math.min(progresso.pct, 100)}%` }} />
-          </div>
-          <p className="text-sm text-slate-600">
-            {progresso.batida
-              ? `🎉 Meta batida: ${progresso.pct}% do objetivo.`
-              : `${progresso.pct}% · faltam ${moeda(progresso.falta)} em ${progresso.diasRestantes} ${progresso.diasRestantes === 1 ? "dia" : "dias"} (≈ ${moeda(progresso.porDia)} por dia) · ${progresso.noRitmo ? "no ritmo" : "abaixo do ritmo"}`}
-          </p>
-        </Cartao>
-      )}
+      {editor && (
+        // 1º o que pede ação agora; depois números; por último o dinheiro do período.
+        <div className="mb-6 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+          <PrecisaAtencao itens={atencao} pendencias={pendencias} />
+          <div className="flex flex-col gap-6">
+            <Cartao>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold">Agenda de hoje{agendaHoje.length > 0 && <span className="text-slate-500"> ({agendaHoje.length})</span>}</h2>
+                <Link href="/agenda" className="text-sm font-medium text-marca-700 hover:underline">Abrir agenda →</Link>
+              </div>
+              {agendaHoje.length === 0 ? (
+                <p className="text-sm text-slate-500">Nenhum horário marcado para hoje. <Link href="/agenda/novo" className="font-medium text-marca-700 underline">Marcar horário</Link></p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {agendaHoje.map((a) => {
+                    const placa = a.veiculos?.placa ?? a.placa;
+                    return (
+                      <li key={a.id} className="flex items-center gap-3 py-2">
+                        <span className="w-12 shrink-0 font-bold tabular-nums">{horaDe(a.inicio)}</span>
+                        <span className="min-w-0 flex-1 text-sm">
+                          <span className="block truncate font-medium">{semCaixaAlta(a.nome)}</span>
+                          <span className="block truncate text-slate-500">
+                            {placa && <span className="font-mono">{formatarPlaca(placa)} · </span>}{a.servico}
+                          </span>
+                        </span>
+                        {a.atendimento_id ? (
+                          <Link href={`/atendimentos/${a.atendimento_id}`} className="shrink-0 text-sm font-semibold text-green-700">Chegou ✓</Link>
+                        ) : a.status === "faltou" ? (
+                          <span className="shrink-0 text-sm font-semibold text-red-700">Faltou</span>
+                        ) : (
+                          <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:border-marca-500 hover:text-marca-700">
+                            Chegou
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Cartao>
 
-      <Cartao className="mb-6">
-        <h2 className="mb-3 font-semibold">Buscar placa, cliente ou telefone</h2>
-        <CampoBusca />
-      </Cartao>
+            {avisos && avisos.length > 0 && (
+              <Cartao>
+                <h2 className="mb-3 font-semibold">Avisar clientes <span className="text-slate-500">({avisos.length})</span></h2>
+                <div className="flex flex-col gap-2">
+                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
+                </div>
+              </Cartao>
+            )}
+          </div>
+        </div>
+      )}
 
       <PainelPatio carros={carrosTela} numeros={numeros} />
 
       {editor && (
-        <>
-          {resumoPv.length > 0 && (
-            <Link href="/pos-venda" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-900 hover:bg-green-100">
-              <span>💬 Pós-venda: {resumoPv.join(" · ")}</span>
-              <span aria-hidden>Abrir →</span>
-            </Link>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {progresso && meta && (
+            <Cartao>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold">Meta do mês</h2>
+                <Link href="/ajustes/oficina" className="text-xs font-medium text-slate-500 hover:underline">Alterar meta</Link>
+              </div>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {moeda(recebidoMes)} <span className="text-base font-medium text-slate-500">de {moeda(meta)}</span>
+              </p>
+              <div className="my-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={Math.min(progresso.pct, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Meta do mês">
+                <div className={`h-full rounded-full ${progresso.batida || progresso.noRitmo ? "bg-green-600" : "bg-amber-500"}`} style={{ width: `${Math.min(progresso.pct, 100)}%` }} />
+              </div>
+              <p className="text-sm text-slate-600">
+                {progresso.batida
+                  ? <><Icone nome="festa" className="mr-1 h-4 w-4 text-green-700" />Meta batida: {progresso.pct}% do objetivo.</>
+                  : `${progresso.pct}% · faltam ${moeda(progresso.falta)} em ${progresso.diasRestantes} ${progresso.diasRestantes === 1 ? "dia" : "dias"} (≈ ${moeda(progresso.porDia)} por dia) · ${progresso.noRitmo ? "no ritmo" : "abaixo do ritmo"}`}
+              </p>
+            </Cartao>
           )}
-          {contasVencendo > 0 && (
-            <Link href="/financeiro#pagar" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 hover:bg-amber-100">
-              <span>💸 {contasVencendo} {contasVencendo === 1 ? "conta vencida ou vencendo hoje" : "contas vencidas ou vencendo hoje"} · {moeda(valorContas)}</span>
-              <span aria-hidden>Pagar →</span>
-            </Link>
-          )}
-          {pecasRepor > 0 && (
-            <Link href="/estoque?f=baixo" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 hover:bg-red-100">
-              <span>📦 {pecasRepor} {pecasRepor === 1 ? "peça abaixo do estoque mínimo" : "peças abaixo do estoque mínimo"}</span>
-              <span aria-hidden>Repor →</span>
-            </Link>
-          )}
-          <Cartao className="mb-6">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-semibold">Agenda de hoje{agendaHoje.length > 0 && ` (${agendaHoje.length})`}</h2>
-              <Link href="/agenda" className="text-sm font-medium text-marca-700 hover:underline">Abrir agenda →</Link>
+
+          <Cartao>
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Recebido nos últimos 7 dias</h2>
+              <Link href="/relatorios" className="text-sm font-medium text-marca-700 hover:underline">Ver indicadores →</Link>
             </div>
-            {lembretesAmanha > 0 && (
-              <Link href={`/agenda?dia=${somarDias(hojeDia, 1)}`} className="mb-3 flex items-center justify-between gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm font-medium text-green-900 hover:bg-green-100">
-                <span>📲 {lembretesAmanha} {lembretesAmanha === 1 ? "cliente para lembrar" : "clientes para lembrar"} do horário</span>
-                <span aria-hidden>→</span>
-              </Link>
-            )}
-            {agendaHoje.length === 0 ? (
-              <p className="text-sm text-slate-500">Nenhum horário marcado para hoje. <Link href="/agenda/novo" className="font-medium text-marca-700 underline">Marcar horário</Link></p>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {agendaHoje.map((a) => {
-                  const placa = a.veiculos?.placa ?? a.placa;
-                  return (
-                    <li key={a.id} className="flex items-center gap-3 py-2">
-                      <span className="w-12 shrink-0 font-bold tabular-nums">{horaDe(a.inicio)}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm">
-                        <span className="font-medium">{a.nome}</span>
-                        {placa && <span className="ml-1 font-mono text-xs text-slate-500">{formatarPlaca(placa)}</span>}
-                        <span className="text-slate-500"> · {a.servico}</span>
-                      </span>
-                      {a.atendimento_id ? (
-                        <Link href={`/atendimentos/${a.atendimento_id}`} className="shrink-0 text-xs font-semibold text-sky-700">Chegou ✓</Link>
-                      ) : a.status === "faltou" ? (
-                        <span className="shrink-0 text-xs font-semibold text-red-700">Faltou</span>
-                      ) : (
-                        <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="shrink-0 rounded-lg bg-marca-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-marca-700">
-                          Chegou
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <p className="mb-3 text-2xl font-bold tabular-nums">{moeda(totalSemana)}</p>
+            <ColunasToque
+              titulo="Recebido por dia nos últimos 7 dias"
+              dados={serie}
+              rotulos={serie.map((d) => `${diaDaSemana(d.dia)} ${diaCurto(d.dia)}`)}
+              valores={serie.map((d) => moeda(d.valor))}
+              curtos={serie.map((d) => valorCurto(d.valor))}
+              vazio="Nenhum recebimento nos últimos 7 dias."
+            />
           </Cartao>
-
-          <PrecisaAtencao itens={atencao} />
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Cartao>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">Avisar clientes{avisos && avisos.length > 0 && ` (${avisos.length})`}</h2>
-              </div>
-              {!avisos?.length ? (
-                <p className="text-sm text-slate-500">Nenhum aviso pendente. Quando um carro mudar de etapa, a mensagem para o cliente aparece aqui.</p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
-                </div>
-              )}
-            </Cartao>
-
-            <Cartao>
-              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold">Recebido nos últimos 7 dias</h2>
-                <Link href="/relatorios" className="text-sm font-medium text-marca-700 hover:underline">Ver indicadores →</Link>
-              </div>
-              <p className="mb-3 text-2xl font-bold tabular-nums">{moeda(totalSemana)}</p>
-              <ColunasToque
-                titulo="Recebido por dia nos últimos 7 dias"
-                dados={serie}
-                rotulos={serie.map((d) => `${diaDaSemana(d.dia)} ${diaCurto(d.dia)}`)}
-                valores={serie.map((d) => moeda(d.valor))}
-                vazio="Nenhum recebimento nos últimos 7 dias."
-              />
-            </Cartao>
-          </div>
-        </>
+        </div>
       )}
     </>
   );
+}
+
+/** "R$ 1.450,00" → "1,4 mil"; usado em cima das colunas do gráfico. */
+function valorCurto(v: number) {
+  if (v <= 0) return "";
+  if (v >= 1000) return `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+  return Math.round(v).toLocaleString("pt-BR");
 }

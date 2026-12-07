@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Alerta, Botao } from "@/components/ui";
 import { avisar } from "@/components/toast";
 import { acaoTarefa, anotarRapido, registrarFotoServico, solicitarPeca } from "@/app/(app)/atendimentos/os-actions";
+import { Icone } from "@/components/icone";
 
 const grande = "min-h-14 w-full text-base";
 
@@ -51,7 +52,7 @@ export function CronometroAtivo({
       </p>
       {erro && <div className="mb-2"><Alerta>{erro}</Alerta></div>}
       <div className="grid grid-cols-2 gap-3">
-        <Botao variante="secundario" className={grande} disabled={pendente} onClick={() => executar("pausar")}>⏸ Pausar</Botao>
+        <Botao variante="secundario" className={grande} disabled={pendente} onClick={() => executar("pausar")}><Icone nome="pausa" className="mr-1.5 h-5 w-5" />Pausar</Botao>
         <Botao className={`${grande} bg-green-700 hover:bg-green-800`} disabled={pendente} onClick={() => executar("concluir")}>✓ Concluir</Botao>
       </div>
     </section>
@@ -122,7 +123,7 @@ export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimen
       {erro && <Alerta>{erro}</Alerta>}
       <div className="grid grid-cols-3 gap-2">
         <label className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-600 ${grande} ${enviando ? "opacity-60" : ""}`}>
-          {enviando ? "Enviando…" : "📷 Foto"}
+          {enviando ? "Enviando…" : <><Icone nome="camera" className="h-5 w-5" />Foto</>}
           <input
             type="file"
             accept="image/*"
@@ -134,11 +135,11 @@ export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimen
         </label>
         <Botao variante="secundario" className={`${grande} whitespace-nowrap px-2`} aria-expanded={pedindo} aria-label="Pedir peça"
           onClick={() => { setPedindo((p) => !p); setAnotando(false); }}>
-          🔩 Peça
+          <Icone nome="peca" className="mr-1.5 h-5 w-5" />Peça
         </Botao>
         <Botao variante="secundario" className={`${grande} whitespace-nowrap px-2`} aria-expanded={anotando} aria-label="Anotar"
           onClick={() => { setAnotando((a) => !a); setPedindo(false); }}>
-          📝 Anotar
+          <Icone nome="nota" className="mr-1.5 h-5 w-5" />Anotar
         </Botao>
       </div>
       {anotando && (

@@ -10,6 +10,7 @@ import { Alerta, Botao, Campo, Selecao } from "@/components/ui";
 import { avisar } from "@/components/toast";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { acaoTarefa, adicionarTarefa, atribuirTarefa, excluirTarefa } from "@/app/(app)/atendimentos/os-actions";
+import { semCaixaAlta } from "@/lib/texto";
 
 export type Pessoa = { id: string; nome: string };
 
@@ -65,37 +66,20 @@ export function ListaTarefas({
     });
   }
 
-  if (tarefas.length === 0) {
-    return <p className="text-sm text-slate-500">Nenhuma tarefa. Elas são criadas quando o cliente aprova o orçamento.</p>;
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      {mostrarProgresso && (
-        <div>
-          <div className="mb-1 flex justify-between text-xs text-slate-600">
-            <span>{progresso.concluidas} de {progresso.total} concluídas</span>
-            <span>{progresso.pct}%</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={progresso.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso das tarefas">
-            <div className="h-full bg-green-500 transition-all" style={{ width: `${progresso.pct}%` }} />
-          </div>
-        </div>
-      )}
-      {erro && <Alerta>{erro}</Alerta>}
-      <ul className="divide-y divide-slate-100">
-        {tarefas.map((t) => {
+  const abertas = tarefas.filter((t) => t.status !== "concluida");
+  const feitas = tarefas.filter((t) => t.status === "concluida");
+  const linha = (t: Tarefa) => {
           const meu = abertos.some((a) => a.tarefa_id === t.id && a.mecanico_id === usuarioId);
           const rodando = abertos.some((a) => a.tarefa_id === t.id);
           const segundos = segundosAtuais(t, abertos, agora);
           const ocupado = pendente && ocupada === t.id;
           const concluida = t.status === "concluida";
           return (
-            <li key={t.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <li key={t.id} className={`flex gap-2 py-3 sm:flex-row sm:items-center sm:justify-between ${concluida ? "flex-row items-center justify-between" : "flex-col"}`}>
               <div className="min-w-0">
                 <p className={`font-medium ${grande ? "text-base" : ""} ${concluida ? "text-slate-500 line-through" : ""}`}>
                   {t.tipo === "peca" && <span className="mr-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-violet-800 no-underline">Peça</span>}
-                  {t.descricao}
+                  {semCaixaAlta(t.descricao, "frase")}
                   {t.tipo === "peca" && Number(t.quantidade) !== 1 && <span className="text-slate-500"> × {Number(t.quantidade).toLocaleString("pt-BR")}</span>}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
@@ -111,7 +95,7 @@ export function ListaTarefas({
                   {!editor && nome(t.mecanico_id) && <span>· {nome(t.mecanico_id)}</span>}
                 </p>
               </div>
-              <div className={`flex flex-wrap items-center gap-2 ${grande ? "w-full sm:w-auto" : ""}`}>
+              <div className={`flex flex-wrap items-center gap-2 ${grande && !concluida ? "w-full sm:w-auto" : ""}`}>
                 {editor && !encerrado && t.tipo === "servico" && (
                   <select
                     aria-label={`Responsável por ${t.descricao}`}
@@ -139,7 +123,7 @@ export function ListaTarefas({
                   </Botao>
                 )}
                 {!encerrado && concluida && (
-                  <Botao variante="fantasma" className={tam} disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "reabrir"), "Tarefa reaberta.")}>
+                  <Botao variante="fantasma" disabled={ocupado} onClick={() => executar(t.id, () => acaoTarefa(t.id, "reabrir"), "Tarefa reaberta.")}>
                     {t.tipo === "peca" ? "Desfazer" : "Reabrir"}
                   </Botao>
                 )}
@@ -157,8 +141,42 @@ export function ListaTarefas({
               </div>
             </li>
           );
-        })}
+  };
+
+  if (tarefas.length === 0) {
+    return <p className="text-sm text-slate-500">Nenhuma tarefa. Elas são criadas quando o cliente aprova o orçamento.</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {mostrarProgresso && (
+        <div>
+          <div className="mb-1 flex justify-between text-xs text-slate-600">
+            <span>{progresso.concluidas} de {progresso.total} concluídas</span>
+            <span>{progresso.pct}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={progresso.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso das tarefas">
+            <div className="h-full bg-green-500 transition-all" style={{ width: `${progresso.pct}%` }} />
+          </div>
+        </div>
+      )}
+      {erro && <Alerta>{erro}</Alerta>}
+      <ul className="divide-y divide-slate-100">
+        {abertas.map(linha)}
       </ul>
+      {/* As concluídas ficam recolhidas: o que falta fazer aparece primeiro. */}
+      {feitas.length > 0 && (
+        <details className="group/feitas rounded-lg border border-slate-200 px-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-slate-600 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-green-100 text-xs text-green-700">✓</span>
+            {feitas.length} {feitas.length === 1 ? "concluída" : "concluídas"}
+            <span aria-hidden className="ml-auto text-slate-400 group-open/feitas:rotate-180">▾</span>
+          </summary>
+          <ul className="divide-y divide-slate-100 border-t border-slate-100">
+            {feitas.map(linha)}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
 import { BotaoImprimir } from "@/app/c/[token]/imprimir";
+import { rotuloBox } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Ordem de serviço", robots: { index: false, follow: false } };
 
@@ -59,7 +60,7 @@ export default async function ImprimirOS({ params }: { params: Promise<{ id: str
       <section className="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-300 p-3 text-sm">
         <div>
           <p className="text-xs uppercase text-slate-500">Veículo</p>
-          {v && <p className="flex items-center gap-2"><Placa valor={formatarPlaca(v.placa)} /> {[v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}</p>}
+          {v && <p className="flex flex-wrap items-center gap-x-2 gap-y-1"><Placa valor={formatarPlaca(v.placa)} /> {[v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}</p>}
           <p className="mt-1">KM: {km?.km?.toLocaleString("pt-BR") ?? v?.km_atual?.toLocaleString("pt-BR") ?? "—"}</p>
         </div>
         <div>
@@ -69,7 +70,7 @@ export default async function ImprimirOS({ params }: { params: Promise<{ id: str
         </div>
         <div>
           <p className="text-xs uppercase text-slate-500">Responsável</p>
-          <p>{nome(a.mecanico_id) || "—"}{a.box ? ` · Box ${a.box}` : ""}</p>
+          <p>{nome(a.mecanico_id) || "—"}{a.box ? ` · ${rotuloBox(a.box)}` : ""}</p>
         </div>
         <div>
           <p className="text-xs uppercase text-slate-500">Previsão de entrega</p>

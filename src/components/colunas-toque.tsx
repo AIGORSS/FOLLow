@@ -5,12 +5,14 @@ import { useState } from "react";
  * Colunas de uma série (uma cor) que respondem a mouse, toque e teclado:
  * a coluna escolhida fica destacada e o valor aparece no topo. Começa no último dia.
  */
-export function ColunasToque({ dados, rotulos, valores, titulo, vazio }: {
+export function ColunasToque({ dados, rotulos, valores, curtos, titulo, vazio }: {
   dados: { dia: string; valor: number }[];
   /** Rótulo curto de cada dia (ex.: "seg 30/11"). */
   rotulos: string[];
   /** Valor já formatado de cada dia (ex.: "R$ 140,00"). */
   valores: string[];
+  /** Valor curto mostrado em cima de cada coluna (ex.: "1,4 mil"). */
+  curtos?: string[];
   titulo: string;
   vazio: string;
 }) {
@@ -36,11 +38,13 @@ export function ColunasToque({ dados, rotulos, valores, titulo, vazio }: {
             onMouseEnter={() => setSel(i)}
             onFocus={() => setSel(i)}
             onClick={() => setSel(i)}
-            className="group flex h-full flex-1 items-end rounded-t focus-visible:outline-2 focus-visible:outline-marca-600"
+            className="group flex h-full flex-1 flex-col justify-end rounded-t focus-visible:outline-2 focus-visible:outline-marca-600"
           >
+            {curtos?.[i] && <span aria-hidden className="mb-0.5 block truncate text-center text-[11px] font-medium tabular-nums text-slate-600">{curtos[i]}</span>}
+            {/* Cor neutra; só a coluna escolhida ganha a cor da marca. */}
             <span
-              className={`block w-full rounded-t ${i === sel ? "bg-marca-700" : "bg-marca-600 group-hover:bg-marca-700"}`}
-              style={{ height: d.valor > 0 ? `max(3px, ${(d.valor / max) * 100}%)` : 0 }}
+              className={`block w-full rounded-t ${i === sel ? "bg-marca-600" : "bg-slate-300 group-hover:bg-slate-400"}`}
+              style={{ height: d.valor > 0 ? `max(3px, ${(d.valor / max) * 85}%)` : 0 }}
             />
           </button>
         ))}
