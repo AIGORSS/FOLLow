@@ -241,12 +241,13 @@ export default async function Painel() {
                     const placa = a.veiculos?.placa ?? a.placa;
                     return (
                       <li key={a.id} className="flex items-center gap-3 py-2">
-                        <span className="w-12 shrink-0 font-bold tabular-nums">{horaDe(a.inicio)}</span>
+                        <span className="w-12 shrink-0 self-start pt-0.5 font-bold tabular-nums">{horaDe(a.inicio)}</span>
                         <span className="min-w-0 flex-1 text-sm">
-                          <span className="block truncate font-medium">{semCaixaAlta(a.nome)}</span>
-                          <span className="block truncate text-slate-500">
-                            {placa && <span className="font-mono">{formatarPlaca(placa)} · </span>}{a.servico}
+                          <span className="block truncate font-medium">
+                            {semCaixaAlta(a.nome)}
+                            {placa && <span className="ml-1.5 font-mono text-xs font-normal text-slate-500">{formatarPlaca(placa)}</span>}
                           </span>
+                          {a.servico && <span className="line-clamp-2 text-slate-500">{a.servico}</span>}
                         </span>
                         {a.atendimento_id ? (
                           <Link href={`/atendimentos/${a.atendimento_id}`} className="shrink-0 text-sm font-semibold text-green-700">Chegou ✓</Link>
@@ -266,10 +267,11 @@ export default async function Painel() {
 
             {avisos && avisos.length > 0 && (
               <Cartao>
-                <h2 className="mb-3 font-semibold">Avisar clientes <span className="text-slate-500">({avisos.length})</span></h2>
-                <div className="flex flex-col gap-2">
-                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
-                </div>
+                <h2 className="mb-1 font-semibold">Avisar clientes <span className="text-slate-500">({avisos.length})</span></h2>
+                <p className="mb-2 text-xs text-slate-500">Mudou a etapa do carro: mande a mensagem pronta.</p>
+                <ul className="divide-y divide-slate-100">
+                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} compacto />)}
+                </ul>
               </Cartao>
             )}
           </div>

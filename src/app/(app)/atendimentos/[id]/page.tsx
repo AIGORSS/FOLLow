@@ -41,11 +41,31 @@ export default async function DetalheAtendimento({
   const ehSaida = assinado === "saida";
   const { supabase, perfil } = await exigirPerfil();
 
-  const { data: a } = await supabase
-    .from("atendimentos")
-    .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor), oficinas(nome)")
-    .eq("id", id)
-    .maybeSingle();
+  const editor = podeEditarCadastros(perfil.papel);
+  // Tudo o que só depende do id sai junto (antes era uma consulta depois da outra).
+  const [
+    { data: a }, { data: ck }, { data: listaOrcamentos }, pessoas,
+    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos,
+  ] = await Promise.all([
+    supabase
+      .from("atendimentos")
+      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor), oficinas(nome)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.from("checklists").select("*, urls_expiram_em").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle(),
+    supabase
+      .from("orcamentos")
+      .select("id, versao, complementar, status, total, total_aprovado, created_at")
+      .eq("atendimento_id", id)
+      .order("versao", { ascending: false }),
+    carregarPessoas(supabase),
+    carregarTarefas(supabase, [id]),
+    supabase.from("checklists").select("*").eq("atendimento_id", id).eq("tipo", "saida").maybeSingle(),
+    editor
+      ? supabase.from("pagamentos").select("id, forma, valor, parcelas, observacao, recebido_em").eq("atendimento_id", id).order("recebido_em")
+      : Promise.resolve({ data: [] }),
+    editor ? carregarAvisos(supabase, { atendimentoId: id, limite: 10 }) : Promise.resolve([]),
+  ]);
   if (!a) notFound();
 
   const atendimento = a as Atendimento & {
@@ -53,41 +73,22 @@ export default async function DetalheAtendimento({
     veiculos: { id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null } | null;
     oficinas: { nome: string } | null;
   };
-  const { data: ck } = await supabase
-    .from("checklists")
-    .select("*, urls_expiram_em")
-    .eq("atendimento_id", id)
-    .eq("tipo", "entrada")
-    .maybeSingle();
   const checklist = ck as (Checklist & { urls_expiram_em: string | null }) | null;
   const finalizado = Boolean(checklist?.finalizado_em);
-  const midia = checklist && finalizado ? await carregarMidia(supabase, checklist.id, checklist.assinatura_path, checklist.assinatura_dados ?? null) : null;
-
-  const { data: listaOrcamentos } = await supabase
-    .from("orcamentos")
-    .select("id, versao, complementar, status, total, total_aprovado, created_at")
-    .eq("atendimento_id", id)
-    .order("versao", { ascending: false });
   const orcamentos = (listaOrcamentos ?? []) as {
     id: string; versao: number; complementar: boolean; status: StatusOrcamento; total: number; total_aprovado: number | null; created_at: string;
   }[];
   const temOrcamentoAberto = orcamentos.some((o) => o.status === "rascunho" || o.status === "enviado");
   const temAprovado = orcamentos.some((o) => o.status === "aprovado" || o.status === "aprovado_parcial");
 
-  const editor = podeEditarCadastros(perfil.papel);
   const encerrado = atendimento.status === "entregue" || atendimento.status === "cancelado";
-  const pessoas = await carregarPessoas(supabase);
   const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
-  const [{ tarefas, abertos }, eventos, { data: ckSaida }, { data: listaPagamentos }] = await Promise.all([
-    carregarTarefas(supabase, [id]),
-    carregarEventos(supabase, id, nomes),
-    supabase.from("checklists").select("*").eq("atendimento_id", id).eq("tipo", "saida").maybeSingle(),
-    editor
-      ? supabase.from("pagamentos").select("id, forma, valor, parcelas, observacao, recebido_em").eq("atendimento_id", id).order("recebido_em")
-      : Promise.resolve({ data: [] }),
-  ]);
   const checklistSaida = ckSaida as Checklist | null;
-  const midiaSaida = checklistSaida?.finalizado_em ? await carregarMidia(supabase, checklistSaida.id, checklistSaida.assinatura_path, checklistSaida.assinatura_dados ?? null) : null;
+  const [eventos, midia, midiaSaida] = await Promise.all([
+    carregarEventos(supabase, id, nomes),
+    checklist && finalizado ? carregarMidia(supabase, checklist.id, checklist.assinatura_path, checklist.assinatura_dados ?? null) : Promise.resolve(null),
+    checklistSaida?.finalizado_em ? carregarMidia(supabase, checklistSaida.id, checklistSaida.assinatura_path, checklistSaida.assinatura_dados ?? null) : Promise.resolve(null),
+  ]);
   const pagamentos = (listaPagamentos ?? []) as Pagamento[];
   const totalAprovado = orcamentos
     .filter((o) => o.status === "aprovado" || o.status === "aprovado_parcial")
@@ -111,7 +112,6 @@ export default async function DetalheAtendimento({
     `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
     `Acompanhe o serviço do seu veículo ${v ? formatarPlaca(v.placa) : ""} por este link: ${linkAcompanhamento}`,
   );
-  const avisos = editor ? await carregarAvisos(supabase, { atendimentoId: id, limite: 10 }) : [];
   const avisoPendente = avisos.find((n) => n.canal === "whatsapp" && n.situacao === "pendente");
   const responsavel = atendimento.mecanico_id ? nomes.get(atendimento.mecanico_id) : null;
   const emAtraso = atrasado(atendimento.previsao_entrega, atendimento.status);
@@ -146,7 +146,6 @@ export default async function DetalheAtendimento({
           {atendimento.garantia_ate && <span>Garantia até {new Date(`${atendimento.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</span>}
           <span>Aberto em {data(atendimento.created_at)}</span>
         </div>
-        <MudarStatus atendimentoId={id} status={atendimento.status} editor={editor} />
         {avisoPendente && <div className="mt-3"><AvisoPendente aviso={avisoPendente} /></div>}
         <HistoricoAvisos avisos={avisos} />
         {editor && !encerrado && (
@@ -339,7 +338,10 @@ export default async function DetalheAtendimento({
             {c?.telefone && <span className="text-slate-500"> · {formatarTelefone(c.telefone)}</span>}
           </p>
         </div>
-        {c && <ContatoRapido telefone={c.telefone} nome={c.nome} />}
+        <div className="flex shrink-0 items-center gap-2">
+          <MudarStatus atendimentoId={id} status={atendimento.status} editor={editor} menu />
+          {c && <ContatoRapido telefone={c.telefone} nome={c.nome} />}
+        </div>
       </header>
 
       {assinado && <div className="mb-4"><Alerta tipo="sucesso">{ehSaida ? "Check-list de saída assinado e salvo." : "Check-list assinado e salvo."}</Alerta></div>}

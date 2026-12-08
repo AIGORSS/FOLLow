@@ -26,6 +26,35 @@ export function EsqueletoTela({ cartoes = 3 }: { cartoes?: number }) {
   );
 }
 
+/** Esqueleto com a forma da tela do atendimento: cabeçalho, próximo passo, abas e um cartão. */
+export function EsqueletoAtendimento() {
+  return (
+    <div role="status" aria-label="Carregando atendimento" aria-busy="true">
+      <Bloco className="mb-3 h-4 w-28" />
+      <div className="mb-2 flex items-center gap-2">
+        <Bloco className="h-8 w-20" />
+        <Bloco className="h-7 w-24" />
+        <Bloco className="h-6 w-28 rounded-full" />
+      </div>
+      <Bloco className="mb-5 h-4 w-80 max-w-full" />
+      <div className="mb-4 rounded-xl border-2 border-slate-200 bg-white p-4">
+        <Bloco className="mb-2 h-3 w-24" />
+        <Bloco className="mb-3 h-5 w-48" />
+        <Bloco className="h-11 w-full sm:w-36" />
+      </div>
+      <div className="mb-4 flex gap-4 border-b border-slate-200 pb-3">
+        {Array.from({ length: 4 }, (_, i) => <Bloco key={i} className="h-5 w-20" />)}
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+        <Bloco className="mb-3 h-4 w-3/4" />
+        <Bloco className="mb-2 h-4 w-full" />
+        <Bloco className="h-4 w-2/3" />
+      </div>
+      <span className="sr-only">Carregando…</span>
+    </div>
+  );
+}
+
 export function EsqueletoPublico() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">

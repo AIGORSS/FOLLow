@@ -11,6 +11,8 @@ export type ProximoPasso = {
   href?: string;
   /** Aba desta tela onde a ação acontece. */
   aba?: Aba;
+  /** A ação é mudar a etapa: o botão abre o menu "Mudar etapa" do cabeçalho. */
+  etapa?: boolean;
   rotulo?: string;
   tom: "acao" | "espera" | "feito" | "alerta";
 };
@@ -68,13 +70,13 @@ export function proximoPasso(s: SituacaoAtendimento): ProximoPasso | null {
   }
 
   if (s.status === "controle_qualidade") {
-    return { titulo: "Conferir o serviço", detalhe: "Depois da conferência, mude para \"Pronto para retirada\".", aba: "resumo", rotulo: "Mudar etapa", tom: "acao" };
+    return { titulo: "Conferir o serviço", detalhe: "Depois da conferência, mude para \"Pronto para retirada\".", aba: "resumo", etapa: true, rotulo: "Mudar etapa", tom: "acao" };
   }
 
   if (s.tarefasServico.total > 0) {
     const feitas = s.tarefasServico.total - s.tarefasServico.abertas;
     if (s.tarefasServico.abertas === 0) {
-      return { titulo: "Serviço concluído", detalhe: "Mande para o controle de qualidade.", aba: "resumo", rotulo: "Mudar etapa", tom: "acao" };
+      return { titulo: "Serviço concluído", detalhe: "Mande para o controle de qualidade.", aba: "resumo", etapa: true, rotulo: "Mudar etapa", tom: "acao" };
     }
     if (!s.temResponsavel && s.editor) {
       return { titulo: "Definir o mecânico responsável", detalhe: `${feitas} de ${s.tarefasServico.total} tarefas feitas.`, aba: "servico", rotulo: "Atribuir tarefas", tom: "alerta" };

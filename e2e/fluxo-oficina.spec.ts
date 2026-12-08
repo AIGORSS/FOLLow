@@ -116,9 +116,9 @@ test("fluxo completo: atendimento, orçamento, OS, avisos, entrega e indicadores
     await cartao.dragTo(p.locator('section[aria-label="Pronto para retirada"]'));
     await salvo;
     await p.goto("/");
-    const aviso = p.locator("div", { hasText: "Pronto para retirada · avisar Maria" }).last();
+    const aviso = p.locator("li", { hasText: "Pronto para retirada" }).filter({ hasText: "avisar Maria" }).last();
     await expect(aviso).toBeVisible();
-    const link = aviso.getByRole("link", { name: "Enviar pelo WhatsApp" });
+    const link = aviso.getByRole("link", { name: "Enviar aviso para Maria pelo WhatsApp" });
     const href = decodeURIComponent((await link.getAttribute("href"))!);
     expect(href).toContain("https://wa.me/5511988887777?text=");
     expect(href).toContain("está pronto para retirada");
@@ -126,7 +126,7 @@ test("fluxo completo: atendimento, orçamento, OS, avisos, entrega e indicadores
     const popup = p.waitForEvent("popup");
     await link.click();
     await (await popup).close();
-    await expect(p.getByText("Nenhum aviso pendente.")).toBeVisible();
+    await expect(aviso).toHaveCount(0);
     await p.goto(atendimento);
     await expect(p.getByText(/WhatsApp · Pronto para retirada · enviado em/)).toBeVisible();
   });

@@ -2,12 +2,14 @@
 import Link from "next/link";
 import { useTransition } from "react";
 import { horaDe, NOMES_STATUS_AGENDAMENTO, type StatusAgendamento } from "@/lib/agenda";
-import { formatarPlaca } from "@/lib/validacao";
+import { formatarPlaca, somenteDigitos } from "@/lib/validacao";
 import { ContatoRapido } from "@/components/contato";
 import { avisar } from "@/components/toast";
 import { mudarStatusAgendamento, registrarLembrete } from "./actions";
 import { Icone } from "@/components/icone";
-import { manterNaTela } from "@/components/mais-acoes";
+import { MaisAcoes } from "@/components/mais-acoes";
+
+const ITEM_MENU = "flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm hover:bg-slate-100";
 
 export type CartaoAg = {
   id: string; nome: string; telefone: string | null; placa: string | null; veiculo: string | null;
@@ -41,6 +43,8 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
   }
 
   const whats = ag.precisaLembrete ? ag.whatsLembrete : ag.whatsConfirmacao;
+  const digitos = somenteDigitos(ag.telefone ?? "");
+  const tel = digitos.length >= 10 ? `tel:+55${digitos.slice(-11)}` : null;
 
   return (
     <article
@@ -72,7 +76,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
       </div>
 
       {editor && (
-        <div className="flex flex-wrap items-center gap-2 sm:max-w-72 sm:justify-end">
+        <div className="flex flex-wrap items-center gap-2 sm:max-w-80 sm:justify-end">
           {ag.atendimentoId ? (
             <Link href={`/atendimentos/${ag.atendimentoId}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
               Ver atendimento
@@ -91,27 +95,23 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={enviouWhats}
-                  className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold ${
-                    ag.precisaLembrete ? "border-green-600 bg-green-600 text-white hover:bg-green-700" : "border-green-300 bg-green-50 text-green-800 hover:bg-green-100"
-                  }`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-800 hover:bg-green-100"
                 >
-                  {ag.precisaLembrete ? "Lembrar no WhatsApp" : ag.lembreteEnviado ? "Reenviar WhatsApp" : "Pedir confirmação"}
+                  <Icone nome="conversa" />
+                  {ag.precisaLembrete ? "Lembrar" : ag.lembreteEnviado ? "Reenviar" : "Pedir confirmação"}
                 </a>
               )}
-              {ag.status === "agendado" && (
-                <button type="button" disabled={pendente} onClick={() => mudar("confirmado", "Agendamento confirmado.")}
-                  className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
-                  Confirmado
-                </button>
-              )}
-              <details className="relative" onToggle={manterNaTela}>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">Mais ▾</summary>
-                <div className="absolute right-0 z-10 mt-1 flex w-44 flex-col rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                  <Link href={`/agenda/${ag.id}`} className="rounded px-3 py-2 text-sm hover:bg-slate-100">Editar / remarcar</Link>
-                  <button type="button" disabled={pendente} onClick={() => mudar("faltou", "Marcado como falta.")} className="rounded px-3 py-2 text-left text-sm hover:bg-slate-100">Não veio (falta)</button>
-                  <button type="button" disabled={pendente} onClick={() => mudar("cancelado", "Agendamento cancelado.")} className="rounded px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50">Cancelar</button>
-                </div>
-              </details>
+              <MaisAcoes rotulo={`Mais ações para o horário de ${ag.nome}`}>
+                {ag.status === "agendado" && (
+                  <button type="button" disabled={pendente} onClick={() => mudar("confirmado", "Agendamento confirmado.")} className={ITEM_MENU}>
+                    Marcar como confirmado
+                  </button>
+                )}
+                {tel && <a href={tel} className={ITEM_MENU}>Ligar para o cliente</a>}
+                <Link href={`/agenda/${ag.id}`} className={ITEM_MENU}>Editar / remarcar</Link>
+                <button type="button" disabled={pendente} onClick={() => mudar("faltou", "Marcado como falta.")} className={ITEM_MENU}>Não veio (falta)</button>
+                <button type="button" disabled={pendente} onClick={() => mudar("cancelado", "Agendamento cancelado.")} className={`${ITEM_MENU} text-red-700 hover:bg-red-50`}>Cancelar</button>
+              </MaisAcoes>
             </>
           ) : (
             <button type="button" disabled={pendente} onClick={() => mudar("agendado", "Agendamento reaberto.")}
@@ -119,7 +119,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
               Reabrir
             </button>
           )}
-          <ContatoRapido telefone={ag.telefone} nome={ag.nome} />
+          {!ativo && <ContatoRapido telefone={ag.telefone} nome={ag.nome} />}
         </div>
       )}
     </article>

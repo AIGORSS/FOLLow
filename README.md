@@ -202,7 +202,7 @@ supabase/
 - Cada mudança de status marcada em **Ajustes → Oficina → Avisos ao cliente** gera um aviso
   (padrão: serviço iniciado, pronto para retirada e entrega). O aviso nasce no banco, por gatilho,
   e uma nova mudança de status descarta o aviso anterior que ainda não foi enviado.
-- **WhatsApp**: os avisos pendentes aparecem no painel ("Avisar clientes") e na tela do atendimento.
+- **WhatsApp**: os avisos pendentes aparecem no painel ("Avisar clientes", uma linha por carro com o botão "Enviar"; "Ver mensagem" e "Não avisar" ficam no ⋯) e na tela do atendimento. A etapa do atendimento muda pelo botão "Mudar etapa" no cabeçalho.
   **Enviar pelo WhatsApp** abre a conversa com a mensagem pronta (etapa, veículo, link de acompanhamento)
   e marca o aviso como enviado. **Não avisar** descarta.
 - **E-mail** (opcional): defina `RESEND_API_KEY` e `EMAIL_REMETENTE` (domínio verificado no

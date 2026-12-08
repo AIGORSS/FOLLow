@@ -1,17 +1,30 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { destinosStatus } from "@/lib/os";
 import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { Botao } from "@/components/ui";
 import { mudarStatus } from "@/app/(app)/atendimentos/os-actions";
 import { avisar } from "@/components/toast";
+import { manterNaTela } from "@/components/mais-acoes";
 
 /** Seletor de status com comentário opcional (vai para a linha do tempo). */
 export function MudarStatus({
-  atendimentoId, status, editor, compacto = false,
-}: { atendimentoId: string; status: StatusAtendimento; editor: boolean; compacto?: boolean }) {
+  atendimentoId, status, editor, compacto = false, menu = false,
+}: { atendimentoId: string; status: StatusAtendimento; editor: boolean; compacto?: boolean; menu?: boolean }) {
   const router = useRouter();
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const fechar = (e: Event) => {
+      const el = ref.current;
+      if (!el?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener("pointerdown", fechar);
+    document.addEventListener("keydown", fechar);
+    return () => { document.removeEventListener("pointerdown", fechar); document.removeEventListener("keydown", fechar); };
+  }, [menu]);
   const destinos = destinosStatus(status, editor);
   const [destino, setDestino] = useState<StatusAtendimento | "">("");
   const [comentario, setComentario] = useState("");
@@ -29,6 +42,43 @@ export function MudarStatus({
       else { setDestino(""); setComentario(""); avisar(`Movido para ${NOMES_STATUS[novo]}.`); }
       router.refresh();
     });
+  }
+
+  if (menu) {
+    // Botão "Mudar etapa" no cabeçalho do atendimento: abre a lista de destinos com comentário opcional.
+    return (
+      <details ref={ref} id="mudar-etapa" className="relative" onToggle={manterNaTela}>
+        <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
+          {pendente ? "Salvando…" : <>Mudar etapa <span aria-hidden>▾</span></>}
+        </summary>
+        <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+          <label className="mb-1 block text-xs font-medium text-slate-500" htmlFor={`coment-${atendimentoId}`}>Comentário (opcional, o cliente vê)</label>
+          <input
+            id={`coment-${atendimentoId}`}
+            maxLength={500}
+            className="mb-2 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm"
+            value={comentario}
+            onChange={(e) => setComentario(e.target.value)}
+          />
+          <p className="mb-1 text-xs font-medium text-slate-500">Mover para</p>
+          <ul className="flex flex-col gap-0.5">
+            {destinos.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  disabled={pendente}
+                  onClick={() => { if (ref.current) ref.current.open = false; confirmar(s); }}
+                  className={`flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm hover:bg-slate-100 disabled:opacity-60 ${s === "cancelado" ? "text-red-700 hover:bg-red-50" : ""}`}
+                >
+                  {NOMES_STATUS[s]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {erro && <p className="absolute right-0 mt-1 w-72 text-right text-xs text-red-700">{erro}</p>}
+      </details>
+    );
   }
 
   if (compacto) {

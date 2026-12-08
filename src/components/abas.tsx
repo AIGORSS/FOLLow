@@ -16,6 +16,16 @@ const TONS: Record<ProximoPasso["tom"], { caixa: string; icone: string }> = {
  * Abas da tela do atendimento + cartão "Próximo passo". Todo o conteúdo já vem do servidor;
  * trocar de aba só mostra/esconde (formulários abertos não perdem o que foi digitado).
  */
+/** Abre o menu "Mudar etapa" do cabeçalho, se existir. Devolve true quando abriu. */
+function abrirEtapa(): boolean {
+  const menu = document.getElementById("mudar-etapa") as HTMLDetailsElement | null;
+  if (!menu) return false;
+  menu.open = true;
+  menu.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  menu.querySelector("input")?.focus({ preventScroll: true });
+  return true;
+}
+
 export function AbasAtendimento({ abas, inicial, passo }: { abas: DefAba[]; inicial?: string; passo: ProximoPasso | null }) {
   const [atual, setAtual] = useState<Aba>(abas.find((a) => a.id === inicial)?.id ?? abas[0].id);
 
@@ -47,7 +57,7 @@ export function AbasAtendimento({ abas, inicial, passo }: { abas: DefAba[]; inic
               {passo.rotulo}
             </Link>
           ) : passo.aba ? (
-            <button type="button" onClick={() => ir(passo.aba!)} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+            <button type="button" onClick={() => (passo.etapa && abrirEtapa()) || ir(passo.aba!)} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
               {passo.rotulo}
             </button>
           ) : null)}
