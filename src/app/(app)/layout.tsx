@@ -7,6 +7,7 @@ import { RegistrarServiceWorker } from "@/components/service-worker";
 import { PreferenciasAparencia } from "@/components/aparencia";
 import { Sino } from "@/components/sino";
 import { BotaoPaleta, PaletaComandos } from "@/components/paleta";
+import { Principal } from "@/components/principal";
 import { sair } from "../(auth)/actions";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
@@ -64,7 +65,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 md:px-8 md:pb-10 md:pt-10">{children}</main>
+      <Principal>{children}</Principal>
       <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} />
       <PaletaComandos papel={perfil.papel} />
       <Toasts />
