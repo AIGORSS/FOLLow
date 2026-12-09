@@ -1,0 +1,65 @@
+# Plano de adequação por etapas
+
+> Frente 01 — Desenvolvimento do Sistema · 09/12/2026
+> Base: [Diagnóstico](DIAGNOSTICO.md). Regra: cada etapa é um PR pequeno, com migração **aditiva**, testes (Vitest + RLS + E2E) e sem quebrar o que funciona.
+
+## Etapa 1 — Fechamento correto da OS (P0)
+
+Objetivo: cumprir o §7.8–7.10 e a regra de encerramento do §7.10.
+
+1. **Revisão final obrigatória.** `pronto` exige um check-list de saída finalizado com resultado "aprovado". Se houver pendência, ela é registrada e o carro não avança, a menos que haja uma exceção com justificativa do gestor.
+2. **Status financeiro separado** (calculado e gravado): em aberto, parcial, quitado ou crédito autorizado. Aparece no atendimento, no pátio e no financeiro.
+3. **Checkout + encerramento.** Novo status `encerrado`. `entregue` continua significando "veículo saiu". A OS só passa a `encerrado` quando:
+   - os serviços autorizados estão concluídos;
+   - a revisão final foi aprovada;
+   - a entrega foi registrada;
+   - o financeiro está quitado ou há crédito autorizado.
+
+   O encerramento é automático quando tudo isso fecha.
+4. **Exceções** (tabela única): crédito/faturamento, entrega com pendência. Exigem papel admin/gestor e justificativa, e entram na linha do tempo.
+5. Telas: aba Entrega vira **Entrega e checkout**, e o pátio ganha uma coluna/filtro "Entregue com saldo".
+
+Critério de pronto: o E2E cobre pronto → entrega → pagamento parcial → saldo → quitação → encerrada.
+
+## Etapa 2 — Só executa o que foi autorizado (P0)
+
+1. A **tarefa avulsa** deixa de aceitar o tipo serviço cobrável e passa a ser "tarefa interna". O botão "Serviço adicional" abre um orçamento complementar.
+2. O mecânico vê, na OS, as seções **Autorizado** / **Aguardando aprovação** / **Recusado — não executar**.
+3. O mecânico pode **sugerir serviço adicional** (descrição, prioridade, justificativa, foto). A sugestão vira item do orçamento complementar em rascunho, e a OS ganha a flag "adicional pendente de aprovação".
+4. A decisão do cliente por item passa a ter três valores: aprovado, recusado ou **lembrar depois**. "Lembrar depois" alimenta o pós-venda e o histórico do veículo.
+
+## Etapa 3 — Diagnóstico técnico estruturado (P0)
+
+1. **Catálogo hierárquico**: grupos → subgrupos → serviços, configurável por oficina, com carga padrão (Suspensão: amortecedores, bieletas, buchas, bandejas, terminais, braços axiais; Freios; Elétrica; Motor; Transmissão; Ar-condicionado; Direção). Os serviços atuais ficam em "Sem grupo".
+2. **Diagnóstico** por atendimento: sintoma (vem do relato), achados por item (grupo/subgrupo, peça e quantidade, mão de obra, prioridade **com justificativa**, fotos), responsável e data/hora.
+3. "Enviar para orçamento": os achados viram itens do orçamento em rascunho. O consultor só precifica: marca, fornecedor, preço e desconto.
+4. O cliente vê, em `/o`, o achado com a justificativa e a foto.
+
+## Etapa 4 — Confirmações e entrega (P1)
+
+1. Check-list sem cliente: estado explícito "enviado, aguardando confirmação" e registro de quem conferiu na oficina. Se isso bloqueia ou só alerta depende da decisão D-06.
+2. **Confirmação digital de recebimento** (link no WhatsApp, como a assinatura remota) e registro de **representante** (nome + documento).
+3. Novos tipos de avaria: trinca e observação. **Região nomeada** automaticamente a partir do ponto no desenho (já sugerido na revisão dos check-lists).
+
+## Etapa 5 — Segurança e auditoria (P1)
+
+1. **Auditoria genérica** por gatilho: pagamentos, orçamentos, cadastros, perfis e exceções (antes/depois, usuário, data).
+2. **Expiração e revogação** dos links públicos, com botão "Gerar novo link". Log de acesso aos links.
+3. LGPD: termo/aviso no link do cliente, exportação e eliminação dos dados de um cliente, política de retenção de mídia (depende do jurídico).
+4. Papel **gestor** separado do admin, se a decisão D-15 confirmar.
+
+## Etapa 6 — Inteligência operacional (P2)
+
+Tempos por etapa (a partir de `eventos_atendimento`), espera de aprovação e de peças, permanência total, ocupação de box, orçado × aprovado, retrabalho. Depois disso: estimativa de duração e sugestão de horário na agenda (§11.1), sempre como previsão.
+
+## Etapa 7 — Experiência do cliente e marca (P2)
+
+Portal "meus veículos" por link seguro, alternativas de marca/preço no orçamento e, após a decisão D-16, a renomeação para AutoSyn (nome, paleta, ícone do PWA, textos e e-mails).
+
+## Em paralelo (já combinado antes)
+
+As melhorias de usabilidade do check-list (Tudo OK, etapas com barra de progresso, avarias rápidas, resumo antes da assinatura, ajustes no link `/c`) podem entrar entre as etapas 1 e 2. Elas não dependem das decisões pendentes.
+
+## Próxima tarefa técnica recomendada
+
+**Etapa 1, item 1 + 2:** revisão final obrigatória para `pronto` e status financeiro calculado. São mudanças só no banco e na aba Entrega, de baixo risco, e fecham a regra mais crítica do documento ("a OS só termina depois da revisão final, da entrega e do checkout").
