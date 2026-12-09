@@ -1,8 +1,8 @@
 "use client";
 import { usePathname } from "next/navigation";
 
-/** Telas de quadro (Pátio) usam a largura toda; as demais ficam numa coluna de leitura confortável. */
-const LARGURA_TOTAL = ["/patio"];
+/** Telas de quadro e listas grandes (Pátio, Atendimentos) usam a largura toda; as demais ficam numa coluna de leitura confortável. */
+const LARGURA_TOTAL = ["/patio", "/atendimentos"];
 
 export function Principal({ children }: { children: React.ReactNode }) {
   const larga = LARGURA_TOTAL.includes(usePathname());
