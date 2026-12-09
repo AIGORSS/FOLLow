@@ -1,5 +1,5 @@
-import { EsqueletoTela } from "@/components/esqueleto";
+import { TelaCarregando } from "@/components/carregando";
 
 export default function Carregando() {
-  return <EsqueletoTela />;
+  return <TelaCarregando />;
 }
