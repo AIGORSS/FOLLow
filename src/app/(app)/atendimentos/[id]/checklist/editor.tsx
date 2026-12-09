@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, resumoItens, rotuloSituacao,
+  POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
   situacaoPorMedida, textoMarcaDagua, type DadosChecklist,
 } from "@/lib/checklist";
 import { comprimirImagem } from "@/lib/imagem";
@@ -715,10 +715,11 @@ export function EditorChecklist({
                       Remover
                     </button>
                   </div>
+                  <p className="mt-1 pl-7 text-xs text-slate-500">{regiaoAvaria(a.x, a.y)}</p>
                   <div className="mt-2 flex gap-1.5">
                     <input
                       aria-label={`Descrição da avaria ${k + 1}`}
-                      placeholder={a.tipo === "faltando" ? "Qual peça está faltando?" : "Descrição (ex.: risco na porta)"}
+                      placeholder={a.tipo === "faltando" ? "Qual peça está faltando?" : a.tipo === "observacao" ? "O que observou (ex.: adesivo, película)" : "Descrição (opcional)"}
                       value={a.descricao}
                       maxLength={200}
                       onFocus={() => setAvariaSelecionada(k)}

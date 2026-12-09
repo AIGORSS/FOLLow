@@ -6,8 +6,9 @@ import { avisar } from "@/components/toast";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import type { ContatoPosVenda } from "@/lib/pos-venda-dados";
 import { registrarContato } from "./actions";
+import { Icone } from "@/components/icone";
 
-const ROTULO_WHATS = { pesquisa: "Pedir avaliação", revisao: "Lembrar revisão", garantia: "Avisar garantia" };
+const ROTULO_WHATS = { pesquisa: "Pedir avaliação", revisao: "Lembrar revisão", garantia: "Avisar garantia", pendencia: "Lembrar serviço" };
 
 export function CartaoContato({ c, detalhe }: { c: ContatoPosVenda; detalhe: string }) {
   const router = useRouter();
@@ -36,7 +37,8 @@ export function CartaoContato({ c, detalhe }: { c: ContatoPosVenda; detalhe: str
       <div className="flex shrink-0 flex-wrap gap-2">
         {c.whatsapp && (
           <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => concluir()}
-            className="inline-flex min-h-11 items-center rounded-lg bg-green-700 px-4 text-sm font-semibold text-white hover:bg-green-800">
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-4 text-sm font-semibold text-green-800 hover:bg-green-100">
+            <Icone nome="conversa" />
             {ROTULO_WHATS[c.tipo]}
           </a>
         )}

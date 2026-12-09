@@ -4,7 +4,7 @@ import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { limparBusca } from "@/lib/validacao";
 import { moeda } from "@/lib/orcamento";
 import { abaixoDoMinimo, quantidade, type PecaEstoque } from "@/lib/estoque";
-import { BotaoLink, Cabecalho, Etiqueta, Vazio } from "@/components/ui";
+import { BotaoLink, Cabecalho, Vazio } from "@/components/ui";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 
 export const metadata: Metadata = { title: "Estoque" };
@@ -86,8 +86,10 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {baixo && <Etiqueta cor="vermelho">Repor</Etiqueta>}
-                    <p className={cx("min-w-12 text-right text-xl font-bold tabular-nums", baixo && "text-red-700")}>{quantidade(p.estoque_atual)}</p>
+                    <p className={cx("min-w-12 text-right text-xl font-bold tabular-nums", baixo && "text-red-700")}>
+                      {quantidade(p.estoque_atual)}
+                      {baixo && <span className="sr-only"> (abaixo do mínimo, repor)</span>}
+                    </p>
                     <span aria-hidden className="text-slate-400">›</span>
                   </div>
                 </Link>

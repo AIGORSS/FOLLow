@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { exigirPerfil } from "@/lib/sessao";
 import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
+import { buscaPorDescricao } from "@/lib/veiculo-modelo";
 import { formatarPlaca, formatarTelefone, limparBusca, normalizarPlaca, somenteDigitos, validarPlaca } from "@/lib/validacao";
 import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
 import { ContatoRapido } from "@/components/contato";
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "Buscar" };
 
 type Veic = {
   id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null;
+  cor: string | null; motorizacao: string | null; combustivel: string | null;
   clientes: { id: string; nome: string; telefone: string | null } | null;
   atendimentos: { id: string; numero: number; status: StatusAtendimento }[];
 };
@@ -30,21 +32,23 @@ export default async function PaginaBuscar({ searchParams }: { searchParams: Pro
   let atendimentos: Atd[] = [];
 
   if (q.length >= 2) {
-    const filtrosVeic = [`modelo.ilike.%${q}%`, `marca.ilike.%${q}%`];
+    const descricao = buscaPorDescricao(q);
+    const filtrosVeic = descricao?.filtros ?? [`modelo.ilike.%${q}%`, `marca.ilike.%${q}%`, `motorizacao.ilike.%${q}%`];
     if (placa.length >= 3 && /[A-Z]/.test(placa)) filtrosVeic.push(`placa.like.%${placa}%`);
     const filtrosCli = [`nome.ilike.%${q}%`];
     if (digitos.length >= 4) filtrosCli.push(`telefone.like.%${digitos}%`, `documento.like.%${digitos}%`);
 
     const [v, c, a] = await Promise.all([
       supabase.from("veiculos")
-        .select("id, placa, marca, modelo, ano, clientes(id, nome, telefone), atendimentos(id, numero, status)")
-        .or(filtrosVeic.join(",")).order("placa").limit(20),
+        .select("id, placa, marca, modelo, ano, cor, motorizacao, combustivel, clientes(id, nome, telefone), atendimentos(id, numero, status)")
+        .or(filtrosVeic.join(",")).order("placa").limit(descricao ? 100 : 20),
       supabase.from("clientes").select("id, nome, telefone, veiculos(placa)").or(filtrosCli.join(",")).order("nome").limit(20),
       soNumero
         ? supabase.from("atendimentos").select("id, numero, status, veiculos(placa, modelo), clientes(nome)").eq("numero", Number(q.replace("#", ""))).limit(5)
         : Promise.resolve({ data: [] }),
     ]);
-    veiculos = (v.data ?? []) as unknown as Veic[];
+    veiculos = ((v.data ?? []) as unknown as Veic[])
+      .filter((x) => !descricao || descricao.confere(x) || (placa.length >= 3 && x.placa.includes(placa))).slice(0, 20);
     clientes = (c.data ?? []) as unknown as Cli[];
     atendimentos = (a.data ?? []) as unknown as Atd[];
   }
@@ -52,7 +56,7 @@ export default async function PaginaBuscar({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <Cabecalho titulo="Buscar" descricao="Placa, nome do cliente, telefone ou número do atendimento" />
+      <Cabecalho titulo="Buscar" descricao="Placa, cliente, telefone, nº do atendimento ou o carro (ex.: civic 2018)" />
       <Cartao className="mb-6"><CampoBusca inicial={q} focar={!q} /></Cartao>
 
       {nada && (
@@ -87,7 +91,7 @@ export default async function PaginaBuscar({ searchParams }: { searchParams: Pro
                 <Link href={`/veiculos/${v.id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:text-marca-700">
                   <Placa valor={formatarPlaca(v.placa)} />
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{[v.marca, v.modelo, v.ano].filter(Boolean).join(" ") || "—"}</span>
+                    <span className="block truncate font-medium">{[v.marca, v.modelo, v.ano, v.motorizacao].filter(Boolean).join(" ") || "—"}</span>
                     <span className="block truncate text-sm text-slate-500">{v.clientes?.nome}</span>
                   </span>
                 </Link>

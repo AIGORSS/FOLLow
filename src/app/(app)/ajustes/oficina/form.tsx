@@ -64,7 +64,7 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
           <span className="text-xs text-slate-500">Usada no topo e nos botões das páginas do cliente.</span>
         </label>
       </div>
-      <h2 className="mt-2 font-semibold">Orçamentos e garantia</h2>
+      <h2 className="mt-2 font-semibold">Orçamentos, garantia e entrega</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Margem padrão sobre o custo das peças (%)" name="margem_pecas" inputMode="decimal" required
           defaultValue={v.margem_pecas} erro={e.margem_pecas} dica="Ex.: custo R$ 100 com margem 30% → venda R$ 130" />
@@ -73,6 +73,13 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
         <Campo rotulo="Garantia dos serviços (dias)" name="garantia_dias" inputMode="numeric" required
           defaultValue={v.garantia_dias} erro={e.garantia_dias} dica="Contada a partir da entrega. Use 0 para não registrar garantia." />
       </div>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="exigir_revisao_final" defaultChecked={v.exigir_revisao_final === "on"} className="mt-0.5 h-5 w-5 accent-marca-600" />
+        <span>
+          Exigir revisão final (check-list de saída assinado) para marcar o carro como <strong>Pronto para retirada</strong>.
+          <span className="block text-xs text-slate-500">Recomendado. Sem ela, só o administrador libera, com justificativa registrada.</span>
+        </span>
+      </label>
       <h2 className="mt-2 font-semibold">Meta</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Meta de faturamento do mês (R$)" name="meta_faturamento_mensal" inputMode="decimal"

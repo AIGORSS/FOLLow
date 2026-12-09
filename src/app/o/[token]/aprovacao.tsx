@@ -11,6 +11,8 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
   const router = useRouter();
   const o = dados.orcamento;
   const [selecionados, setSelecionados] = useState(dados.itens.map(() => true));
+  // "Lembrar depois": por padrão, todo item que o cliente deixar de fora.
+  const [esquecer, setEsquecer] = useState<Set<string>>(() => new Set());
   const [nome, setNome] = useState(dados.cliente.nome);
   const [recusando, setRecusando] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -38,8 +40,9 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
     setErro(null);
     if (nome.trim().length < 2) return setErro("Informe seu nome para confirmar.");
     iniciar(async () => {
+      const lembrar = dados.itens.filter((i) => !aprovados.includes(i.id) && !esquecer.has(i.id)).map((i) => i.id);
       const { error } = await createClient().rpc("responder_orcamento", {
-        p_token: token, p_aprovados: aprovados, p_nome: nome.trim(), p_motivo: motivo.trim() || null,
+        p_token: token, p_aprovados: aprovados, p_nome: nome.trim(), p_motivo: motivo.trim() || null, p_lembrar: lembrar,
       });
       if (error) return setErro(error.message);
       router.refresh();
@@ -75,6 +78,24 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
         selecionados={selecionados}
         onAlternar={(k) => setSelecionados((s) => s.map((v, j) => (j === k ? !v : v)))}
       />
+
+      {(recusando || qtd < dados.itens.length) && (
+        <section aria-label="Lembrar depois" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
+          <h2 className="font-semibold">Quer que a gente lembre depois?</h2>
+          <p className="mb-2 text-sm text-slate-600">Avisamos pelo WhatsApp quando for um bom momento para fazer o que ficou de fora.</p>
+          <ul className="flex flex-col gap-1">
+            {dados.itens.filter((_, k) => recusando || !selecionados[k]).map((i) => (
+              <li key={i.id}>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <input type="checkbox" className="h-5 w-5 shrink-0 accent-green-600" checked={!esquecer.has(i.id)}
+                    onChange={() => setEsquecer((s) => { const n = new Set(s); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n; })} />
+                  <span>Lembrar: {i.descricao}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section ref={confirmacao} className="flex flex-col gap-3 rounded-xl border-2 border-green-600 bg-white p-4 shadow-sm print:hidden">
         <label className="flex flex-col gap-1 text-sm">

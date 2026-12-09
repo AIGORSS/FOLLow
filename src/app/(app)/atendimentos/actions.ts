@@ -352,7 +352,7 @@ export async function gerarLinkAssinatura(
   }
 
   const token = (ck.token_assinatura as string | null) ?? crypto.randomUUID();
-  const { error } = await supabase.from("checklists").update({ ...r.data, token_assinatura: token }).eq("id", checklistId);
+  const { error } = await supabase.from("checklists").update({ ...r.data, token_assinatura: token, enviado_assinatura_em: new Date().toISOString() }).eq("id", checklistId);
   if (error) return { erro: mensagemErroBanco(error) };
   // Fotos visíveis para o cliente na página de assinatura (30 dias).
   const urls = await renovarUrlsPublicas(supabase, checklistId);

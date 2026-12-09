@@ -29,6 +29,7 @@ export type OrcamentoPublico = {
   itens: {
     id: string; tipo: TipoItem; descricao: string; quantidade: number; preco_unitario: number; desconto: number;
     prioridade: Prioridade; prazo_dias: number | null; aprovado: boolean | null; explicacao?: string | null;
+    justificativa?: string | null; foto_path?: string | null; lembrar_depois?: boolean; fotoUrl?: string | null;
   }[];
 };
 
@@ -43,6 +44,12 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
   const { data: bruto } = await supabase.rpc("orcamento_publico", { p_token: token });
   if (!bruto) notFound();
   const d = bruto as OrcamentoPublico;
+  // Fotos do diagnóstico: o cliente (sem login) só lê as de itens de orçamento já enviado.
+  const caminhos = d.itens.map((i) => i.foto_path).filter((p): p is string => Boolean(p));
+  const { data: assinadas } = caminhos.length
+    ? await supabase.storage.from("checklists").createSignedUrls(caminhos, 3600)
+    : { data: [] };
+  d.itens = d.itens.map((i) => ({ ...i, fotoUrl: i.foto_path ? assinadas?.find((a) => a.path === i.foto_path)?.signedUrl ?? null : null }));
   const o = d.orcamento;
   const v = d.veiculo;
   const respondido = ["aprovado", "aprovado_parcial", "recusado"].includes(o.status);

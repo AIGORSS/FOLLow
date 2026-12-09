@@ -143,6 +143,7 @@ export default async function Painel() {
   const resumoPv = [
     [contarPv("pesquisa"), "avaliação a pedir", "avaliações a pedir"],
     [contarPv("revisao"), "revisão a lembrar", "revisões a lembrar"],
+    [contarPv("pendencia"), "serviço a lembrar", "serviços a lembrar"],
     [contarPv("garantia"), "garantia vencendo", "garantias vencendo"],
   ].filter(([n]) => Number(n) > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
   const { data: contasHoje } = editor
@@ -195,8 +196,31 @@ export default async function Painel() {
   const carrosTela: CarroPainel[] = carros.map(({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }) =>
     ({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }));
 
+  // Serviços adicionais que a equipe sugeriu e o balcão ainda não orçou.
+  const { data: listaSugestoes } = editor && ids.length
+    ? await supabase.from("sugestoes_servico").select("atendimento_id").eq("situacao", "pendente").in("atendimento_id", ids)
+    : { data: [] };
+  // D-06: check-list enviado ao cliente há mais de 1 dia e ainda sem confirmação (só alerta).
+  const { data: listaCkSemConfirmacao } = editor && ids.length
+    ? await supabase.from("checklists").select("atendimento_id").eq("tipo", "entrada").is("finalizado_em", null)
+        .lt("enviado_assinatura_em", new Date(agora - 86_400_000).toISOString()).in("atendimento_id", ids)
+    : { data: [] };
+  const ckSemConfirmacao = ((listaCkSemConfirmacao ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id);
+  const carrosSugestao = [...new Set(((listaSugestoes ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id))];
+
   // Pendências da oficina que entram no topo do bloco "Agora".
   const pendencias: Pendencia[] = [];
+  if (carrosSugestao.length > 0) pendencias.push({
+    chave: "sugestoes", icone: "alerta", tom: "ambar", acao: "Orçar",
+    href: `/atendimentos/${carrosSugestao[0]}?aba=orcamento`,
+    texto: `${listaSugestoes!.length} ${listaSugestoes!.length === 1 ? "serviço adicional sugerido" : "serviços adicionais sugeridos"} pela equipe aguardando orçamento`
+      + (carrosSugestao.length > 1 ? ` (${carrosSugestao.length} carros)` : ""),
+  });
+  if (ckSemConfirmacao.length > 0) pendencias.push({
+    chave: "checklist", icone: "alerta", tom: "ambar", acao: "Ver",
+    href: `/atendimentos/${ckSemConfirmacao[0]}`,
+    texto: `${ckSemConfirmacao.length} ${ckSemConfirmacao.length === 1 ? "check-list de entrada aguarda" : "check-lists de entrada aguardam"} a confirmação do cliente há mais de 1 dia`,
+  });
   if (contasVencendo > 0) pendencias.push({
     chave: "contas", icone: "dinheiro", tom: "vermelho", href: "/financeiro#pagar", acao: "Pagar",
     texto: `${contasVencendo} ${contasVencendo === 1 ? "conta vencida ou vencendo hoje" : "contas vencidas ou vencendo hoje"} · ${moeda(valorContas)}`,
@@ -218,7 +242,7 @@ export default async function Painel() {
       <Cabecalho titulo={`Olá, ${perfil.nome.split(" ")[0]}`} descricao="Resumo da oficina · atualiza sozinho" />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
-        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
+        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "sugestoes_servico", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
       />
 
       {passos && <PrimeirosPassos passos={passos} />}
@@ -241,12 +265,13 @@ export default async function Painel() {
                     const placa = a.veiculos?.placa ?? a.placa;
                     return (
                       <li key={a.id} className="flex items-center gap-3 py-2">
-                        <span className="w-12 shrink-0 font-bold tabular-nums">{horaDe(a.inicio)}</span>
+                        <span className="w-12 shrink-0 self-start pt-0.5 font-bold tabular-nums">{horaDe(a.inicio)}</span>
                         <span className="min-w-0 flex-1 text-sm">
-                          <span className="block truncate font-medium">{semCaixaAlta(a.nome)}</span>
-                          <span className="block truncate text-slate-500">
-                            {placa && <span className="font-mono">{formatarPlaca(placa)} · </span>}{a.servico}
+                          <span className="block truncate font-medium">
+                            {semCaixaAlta(a.nome)}
+                            {placa && <span className="ml-1.5 font-mono text-xs font-normal text-slate-500">{formatarPlaca(placa)}</span>}
                           </span>
+                          {a.servico && <span className="line-clamp-2 text-slate-500">{a.servico}</span>}
                         </span>
                         {a.atendimento_id ? (
                           <Link href={`/atendimentos/${a.atendimento_id}`} className="shrink-0 text-sm font-semibold text-green-700">Chegou ✓</Link>
@@ -266,10 +291,11 @@ export default async function Painel() {
 
             {avisos && avisos.length > 0 && (
               <Cartao>
-                <h2 className="mb-3 font-semibold">Avisar clientes <span className="text-slate-500">({avisos.length})</span></h2>
-                <div className="flex flex-col gap-2">
-                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} mostrarAtendimento />)}
-                </div>
+                <h2 className="mb-1 font-semibold">Avisar clientes <span className="text-slate-500">({avisos.length})</span></h2>
+                <p className="mb-2 text-xs text-slate-500">Mudou a etapa do carro: mande a mensagem pronta.</p>
+                <ul className="divide-y divide-slate-100">
+                  {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} compacto />)}
+                </ul>
               </Cartao>
             )}
           </div>

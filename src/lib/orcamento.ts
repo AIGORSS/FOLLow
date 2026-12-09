@@ -44,6 +44,10 @@ export type ItemOrcamento = {
   fornecedor_id: string | null;
   prazo_dias: number | null;
   cotacoes: Cotacao[];
+  /** Por que o serviço é necessário (vem do diagnóstico; o cliente vê). */
+  justificativa?: string | null;
+  /** Foto do achado, em <oficina>/servico/<atendimento>/. */
+  foto_path?: string | null;
 };
 
 export type DadosOrcamento = {
@@ -149,6 +153,8 @@ export const esquemaDadosOrcamento = z
           prioridade: z.enum(["urgente", "recomendado", "pode_esperar"]),
           fornecedor_id: z.uuid().nullable(),
           prazo_dias: z.number().int().min(0).max(365).nullable(),
+          justificativa: z.string().trim().max(500, "Justificativa muito longa (máximo de 500 caracteres)").nullable().optional(),
+          foto_path: z.string().max(300).nullable().optional(),
           cotacoes: z
             .array(
               z.object({

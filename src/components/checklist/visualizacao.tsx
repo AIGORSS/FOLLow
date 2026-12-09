@@ -1,4 +1,4 @@
-import { POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, legendaFoto, resumoItens, rotuloSituacao } from "@/lib/checklist";
+import { POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao } from "@/lib/checklist";
 import { NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type ItemChecklist, type MidiaChecklist, type Pertence } from "@/lib/tipos";
 import { MapaCarro } from "./mapa-carro";
 
@@ -133,7 +133,7 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
             <ol className="flex flex-col gap-1.5 text-sm">
               {dados.avarias.map((a, i) => (
                 <li key={i} className="break-inside-avoid">
-                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo}{a.descricao && ` — ${a.descricao}`}
+                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo} · {regiaoAvaria(a.x, a.y)}{a.descricao && ` — ${a.descricao}`}
                   {a.preexistente && <span className="ml-1 text-xs text-amber-700">(pré-existente)</span>}
                   {a.id && <Miniaturas fotos={grupos.avaria.get(a.id)} rotulo={`Avaria ${i + 1}`} />}
                 </li>

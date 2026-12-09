@@ -39,6 +39,8 @@ export type Veiculo = {
   modelo: string | null;
   ano: number | null;
   cor: string | null;
+  motorizacao?: string | null;
+  combustivel?: string | null;
   chassi: string | null;
   km_atual: number | null;
   observacoes: string | null;
@@ -97,6 +99,7 @@ export type Atendimento = {
   previsao_entrega: string | null;
   entregue_em: string | null;
   garantia_ate: string | null;
+  encerrado_em: string | null;
 };
 
 /** "avaria" é exibido como "Problema" (valor mantido por compatibilidade). */
@@ -117,14 +120,16 @@ export type ItemChecklist = {
 /** Medição de um item: unidade e limites que marcam Problema (abaixo de min) e Atenção (abaixo de atencao). */
 export type Medida = { unidade: string; min?: number; atencao?: number };
 
-export type TipoAvaria = "risco" | "amassado" | "quebrado" | "faltando" | "outro";
+export type TipoAvaria = "risco" | "amassado" | "trinca" | "quebrado" | "faltando" | "observacao" | "outro";
 
 export const NOMES_AVARIA: Record<TipoAvaria, string> = {
   risco: "Risco",
   amassado: "Amassado",
-  quebrado: "Quebrado/trincado",
+  trinca: "Trinca",
+  quebrado: "Quebrado",
   faltando: "Peça faltando",
-  outro: "Outro",
+  observacao: "Observação",
+  outro: "Outro dano",
 };
 
 export type Avaria = { id?: string; x: number; y: number; tipo: TipoAvaria; descricao: string; preexistente?: boolean };
@@ -158,6 +163,11 @@ export type Checklist = {
   assinatura_remota?: boolean;
   assinatura_agente?: string | null;
   token_assinatura?: string | null;
+  /** Quem conferiu o veículo na oficina (envio ao cliente ou assinatura no balcão). */
+  conferido_por?: string | null;
+  conferido_em?: string | null;
+  /** Enviado ao cliente para confirmar pelo link (D-06: só alerta enquanto não assina). */
+  enviado_assinatura_em?: string | null;
   assinado_por: string | null;
   finalizado_em: string | null;
   updated_at?: string;

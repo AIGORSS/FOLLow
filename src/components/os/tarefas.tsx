@@ -185,7 +185,7 @@ export function NovaTarefa({ atendimentoId, pessoas }: { atendimentoId: string; 
   const [aberto, setAberto] = useState(false);
   const [estado, acao] = useFormLimpo(adicionarTarefa.bind(null, atendimentoId));
 
-  if (!aberto) return <Botao variante="secundario" onClick={() => setAberto(true)}>+ Tarefa avulsa</Botao>;
+  if (!aberto) return <Botao variante="secundario" onClick={() => setAberto(true)}>+ Tarefa interna</Botao>;
   return (
     <form key={estado.envios} action={acao} className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
       <Campo rotulo="Descrição" name="descricao" required maxLength={300} defaultValue={estado.sucesso ? "" : estado.valores?.descricao} placeholder="Ex.: Lavagem do motor" />
@@ -198,6 +198,7 @@ export function NovaTarefa({ atendimentoId, pessoas }: { atendimentoId: string; 
         {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </Selecao>
       <BotaoEnviar>Adicionar</BotaoEnviar>
+      <p className="text-xs text-slate-500 sm:col-span-4">Tarefa interna não entra na cobrança. Serviço cobrado do cliente vai pelo orçamento (use “+ Serviço adicional”).</p>
       {estado.erro && <p className="text-sm text-red-700 sm:col-span-4">{estado.erro}</p>}
     </form>
   );

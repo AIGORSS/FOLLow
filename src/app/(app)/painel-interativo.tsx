@@ -130,6 +130,8 @@ const TOM_PENDENCIA: Record<Pendencia["tom"], string> = {
   verde: "bg-green-100 text-green-700",
 };
 
+const LIMITE = 4;
+
 /** Bloco "Agora": o que precisa de ação, com atalhos de 1 toque. Fica no topo do painel. */
 export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: Atencao[]; pendencias?: Pendencia[]; className?: string }) {
   const router = useRouter();
@@ -137,7 +139,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [todos, setTodos] = useState(false);
-  const visiveis = todos ? itens : itens.slice(0, 6);
+  const visiveis = todos ? itens : itens.slice(0, LIMITE);
 
   function receber(tarefaId: string) {
     setErro(null);
@@ -173,43 +175,48 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
       {itens.length === 0 ? (
         pendencias.length === 0 && <p className="text-sm text-slate-500">Tudo em dia: nenhum carro atrasado, orçamento parado ou peça esperando.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {visiveis.map((i) => (
-            <li key={i.chave} className="rounded-lg border border-slate-200 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Etiqueta cor={COR_MOTIVO[i.motivo]}>{ROTULO_MOTIVO[i.motivo]}</Etiqueta>
-                <Link href={`/atendimentos/${i.atendimentoId}`} className="text-sm font-semibold hover:underline">
-                  {i.placa} · nº {i.numero}
+        <ul className="flex flex-col divide-y divide-slate-100 border-t border-slate-100">
+          {visiveis.map((i) => {
+            const acoes = (i.pecas?.length ?? 0) > 0 || !!i.whatsapp;
+            return (
+              <li key={i.chave} className="py-1">
+                <Link href={`/atendimentos/${i.atendimentoId}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-50">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Etiqueta cor={COR_MOTIVO[i.motivo]}>{ROTULO_MOTIVO[i.motivo]}</Etiqueta>
+                      <span className="shrink-0 text-sm font-semibold">{i.placa}</span>
+                      <span className="truncate text-sm text-slate-600">{i.veiculo} · {i.cliente}</span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">nº {i.numero} · {i.texto}</span>
+                  </span>
+                  <span aria-hidden className="text-slate-400">›</span>
                 </Link>
-                <span className="text-sm text-slate-600">{i.veiculo} · {i.cliente}</span>
-              </div>
-              <p className="mt-1 text-sm text-slate-700">{i.texto}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {i.pecas?.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    disabled={pendente}
-                    onClick={() => receber(p.id)}
-                    className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-60"
-                  >
-                    {ocupado === p.id ? "Salvando…" : `✓ Recebi: ${p.descricao}`}
-                  </button>
-                ))}
-                {i.whatsapp && (
-                  <a href={i.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center rounded-lg bg-green-700 px-3 text-sm font-semibold text-white hover:bg-green-800">
-                    Chamar no WhatsApp
-                  </a>
+                {acoes && (
+                  <div className="mb-1 flex flex-wrap gap-2">
+                    {i.pecas?.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={pendente}
+                        onClick={() => receber(p.id)}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-60"
+                      >
+                        {ocupado === p.id ? "Salvando…" : `✓ Recebi: ${p.descricao}`}
+                      </button>
+                    ))}
+                    {i.whatsapp && (
+                      <a href={i.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100">
+                        <Icone nome="conversa" /> Chamar no WhatsApp
+                      </a>
+                    )}
+                  </div>
                 )}
-                <Link href={`/atendimentos/${i.atendimentoId}`} className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-marca-700 hover:bg-marca-50">
-                  Abrir atendimento →
-                </Link>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
-      {itens.length > 6 && (
+      {itens.length > LIMITE && (
         <button type="button" className="mt-3 text-sm font-medium text-marca-700 hover:underline" onClick={() => setTodos((v) => !v)}>
           {todos ? "Mostrar menos" : `Ver todos (${itens.length})`}
         </button>

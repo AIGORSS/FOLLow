@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  situacaoFinanceira, financeiroRegularizado,
   esquemaDespesa, fluxoDeCaixa, linhasDespesa, porCategoria, saldoAtendimento, situacaoDespesa, somarMeses, valorPorExtenso,
 } from "./financeiro";
 
@@ -65,5 +66,16 @@ describe("financeiro", () => {
     expect(linhas[0].valor).toBe(2500);
     expect(esquemaDespesa.safeParse({ descricao: "X", categoria: "outros", valor: "0", vencimento: "2026-01-01" }).success).toBe(false);
     expect(esquemaDespesa.safeParse({ descricao: "X", categoria: "outros", valor: "10", vencimento: "2026-01-01", repetir: "13" }).success).toBe(false);
+  });
+  it("situação financeira do atendimento", () => {
+    expect(situacaoFinanceira(0, 0, false)).toBe("sem_valor");
+    expect(situacaoFinanceira(140, 0, false)).toBe("em_aberto");
+    expect(situacaoFinanceira(140, 40, false)).toBe("parcial");
+    expect(situacaoFinanceira(140, 40, true)).toBe("credito_autorizado");
+    expect(situacaoFinanceira(140, 139.999, false)).toBe("quitado");
+    expect(situacaoFinanceira(140, 200, false)).toBe("quitado");
+    expect(situacaoFinanceira(0.1 + 0.2, 0.3, false)).toBe("quitado");
+    expect(financeiroRegularizado("parcial")).toBe(false);
+    expect(financeiroRegularizado("credito_autorizado")).toBe(true);
   });
 });

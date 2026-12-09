@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { atrasado, dataHora, type Tarefa } from "@/lib/os";
-import { carregarPessoas, carregarTarefas } from "@/lib/os-dados";
+import { carregarDecisoes, carregarPessoas, carregarSugestoes, carregarTarefas } from "@/lib/os-dados";
+import { ItensNaoAutorizados, SugerirAdicional } from "@/components/os/autorizacao";
 import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
@@ -30,10 +31,20 @@ export default async function MinhasOS() {
     .order("previsao_entrega", { ascending: true, nullsFirst: false })
     .limit(300);
   const linhas = (data ?? []) as unknown as Linha[];
-  const [pessoas, { tarefas, abertos }] = await Promise.all([
+  const ids = linhas.map((l) => l.id);
+  const [pessoas, { tarefas, abertos }, decisoes, sugestoes, { data: catalogo }, { data: ckAbertos }] = await Promise.all([
     carregarPessoas(supabase),
-    carregarTarefas(supabase, linhas.map((l) => l.id)),
+    carregarTarefas(supabase, ids),
+    carregarDecisoes(supabase, ids),
+    carregarSugestoes(supabase, ids, true),
+    supabase.from("servicos_catalogo").select("id, nome, grupo, subgrupo").eq("ativo", true).order("nome"),
+    ids.length
+      ? supabase.from("checklists").select("atendimento_id").eq("tipo", "entrada").is("finalizado_em", null).in("atendimento_id", ids)
+      : Promise.resolve({ data: [] }),
   ]);
+  // D-06: check-list de entrada não confirmado pelo cliente só alerta.
+  const semConfirmacao = new Set(((ckAbertos ?? []) as { atendimento_id: string }[]).map((c) => c.atendimento_id));
+  const servicosCatalogo = (catalogo ?? []) as { id: string; nome: string; grupo: string | null; subgrupo: string | null }[];
   const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
   const tarefasDe = (id: string) => tarefas.filter((t) => t.atendimento_id === id);
   const pendentes = (ts: Tarefa[]) => ts.filter((t) => t.status !== "concluida");
@@ -76,6 +87,11 @@ export default async function MinhasOS() {
           </div>
         </div>
         {l.relato_cliente && <p className="rounded-lg bg-slate-50 p-2 text-sm text-slate-700">“{l.relato_cliente}”</p>}
+        {semConfirmacao.has(l.id) && l.status !== "recebido" && (
+          <p className="rounded-lg border-l-4 border-amber-400 bg-amber-50 p-2 text-sm text-amber-900">
+            Check-list de entrada ainda não confirmado pelo cliente. Fotografe qualquer avaria antes de mexer no carro.
+          </p>
+        )}
         <ListaTarefas
           tarefas={visiveis}
           abertos={abertos}
@@ -86,12 +102,25 @@ export default async function MinhasOS() {
           mostrarProgresso={visiveis.length > 1}
           grande
         />
+        <ItensNaoAutorizados
+          aguardando={decisoes.aguardando.filter((i) => i.atendimento_id === l.id)}
+          recusados={decisoes.recusados.filter((i) => i.atendimento_id === l.id)}
+        />
+        {sugestoes.some((s) => s.atendimento_id === l.id) && (
+          <p className="text-sm text-amber-800">
+            Sugerido e aguardando orçamento: {sugestoes.filter((s) => s.atendimento_id === l.id).map((s) => s.descricao).join("; ")}
+          </p>
+        )}
         {apenasMinhas && (
           <AcoesMecanico
             atendimentoId={l.id}
             oficinaId={perfil.oficina_id}
             legenda={tarefaRodando?.atendimento_id === l.id ? tarefaRodando.descricao : undefined}
           />
+        )}
+        {apenasMinhas && (
+          <SugerirAdicional atendimentoId={l.id} oficinaId={perfil.oficina_id} servicos={servicosCatalogo} grande
+            diagnostico={["recebido", "em_diagnostico"].includes(l.status)} />
         )}
         <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <MudarStatus atendimentoId={l.id} status={l.status} editor={podeEditarCadastros(perfil.papel)} />

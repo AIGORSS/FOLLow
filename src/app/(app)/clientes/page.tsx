@@ -56,12 +56,12 @@ export default async function PaginaClientes({ searchParams }: { searchParams: P
                 <div className="min-w-0">
                   <p className="truncate font-medium">{c.nome}</p>
                   <p className="truncate text-sm text-slate-500">
-                    {[formatarDocumento(c.documento), formatarTelefone(c.telefone)].filter(Boolean).join(" · ") || "—"}
+                    {[formatarDocumento(c.documento), formatarTelefone(c.telefone)].filter(Boolean).join(" · ") || "Sem telefone cadastrado"}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {c.tipo_pessoa === "PJ" && <Etiqueta>PJ</Etiqueta>}
-                  <Etiqueta cor="laranja">{c.veiculos[0]?.count ?? 0} veíc.</Etiqueta>
+                  <Etiqueta cor="cinza">{c.veiculos[0]?.count ?? 0} veíc.</Etiqueta>
                 </div>
               </Link>
               <ContatoRapido telefone={c.telefone} nome={c.nome} />

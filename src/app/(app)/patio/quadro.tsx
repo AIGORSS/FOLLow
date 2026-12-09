@@ -85,7 +85,7 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
               role="radio"
               aria-checked={modo === m}
               onClick={() => setModo(m)}
-              className="rounded-md px-3 py-1 font-medium text-slate-600 aria-checked:bg-slate-800 aria-checked:text-white"
+              className="rounded-md px-3 py-1 font-medium text-slate-600 aria-checked:bg-slate-800 aria-checked:text-slate-50"
             >
               {m === "detalhado" ? "Detalhado" : "Compacto"}
             </button>
@@ -105,7 +105,7 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
               className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium ${n ? "border-slate-300 bg-white text-slate-800" : "border-slate-200 text-slate-400"}`}
             >
               {NOMES_STATUS[status]}
-              <span className={`rounded-full px-1.5 text-xs font-semibold ${n ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-500"}`}>{n}</span>
+              <span className={`rounded-full px-1.5 text-xs font-semibold ${n ? "bg-slate-800 text-slate-50" : "bg-slate-100 text-slate-500"}`}>{n}</span>
             </button>
           );
         })}

@@ -426,6 +426,20 @@ export function EditorOrcamento({
               </button>
             </div>
 
+            <label className="mt-3 flex flex-col gap-1 text-sm">
+              <span className="text-xs font-medium text-slate-600">
+                Por que é necessário (o cliente vê){item.foto_path ? " · com foto do diagnóstico" : ""}
+              </span>
+              <textarea
+                rows={1}
+                maxLength={500}
+                value={item.justificativa ?? ""}
+                onChange={(e) => alterarItem(item._k, { justificativa: e.target.value || null })}
+                placeholder="Ex.: folga na bieleta, barulho ao passar em lombadas"
+                className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              />
+            </label>
+
             {item.tipo === "peca" && (
               <div className="mt-3 flex flex-col">
                 <Cotacoes item={item} fornecedores={fornecedores} margem={margem} veiculo={veiculo} oficina={oficina}

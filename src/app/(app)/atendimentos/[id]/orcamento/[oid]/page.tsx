@@ -18,7 +18,7 @@ const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const data = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR");
 
-type ItemBanco = ItemOrcamento & { id: string; aprovado: boolean | null; cotacoes: ItemOrcamento["cotacoes"] };
+type ItemBanco = ItemOrcamento & { id: string; aprovado: boolean | null; lembrar_depois: boolean; cotacoes: ItemOrcamento["cotacoes"] };
 
 export default async function PaginaOrcamento({
   params, searchParams,
@@ -45,7 +45,7 @@ export default async function PaginaOrcamento({
 
   const { data: itensBanco } = await supabase
     .from("orcamento_itens")
-    .select("id, tipo, descricao, servico_id, peca_id, quantidade, custo_unitario, preco_unitario, desconto, prioridade, fornecedor_id, prazo_dias, aprovado, cotacoes(fornecedor_id, preco, prazo_dias, escolhida, created_at)")
+    .select("id, tipo, descricao, servico_id, peca_id, quantidade, custo_unitario, preco_unitario, desconto, prioridade, fornecedor_id, prazo_dias, aprovado, justificativa, foto_path, lembrar_depois, cotacoes(fornecedor_id, preco, prazo_dias, escolhida, created_at)")
     .eq("orcamento_id", oid)
     .order("ordem")
     .order("created_at", { referencedTable: "cotacoes" });
@@ -59,6 +59,12 @@ export default async function PaginaOrcamento({
       fornecedor_id: c.fornecedor_id, preco: Number(c.preco), prazo_dias: c.prazo_dias, escolhida: c.escolhida,
     })),
   })) as ItemBanco[];
+
+  const caminhosFoto = itens.map((i) => i.foto_path).filter((p): p is string => Boolean(p));
+  const { data: fotosAssinadas } = caminhosFoto.length
+    ? await supabase.storage.from("checklists").createSignedUrls(caminhosFoto, 3600)
+    : { data: [] };
+  const itensVisiveis = itens.map((i) => ({ ...i, fotoUrl: i.foto_path ? fotosAssinadas?.find((f) => f.path === i.foto_path)?.signedUrl ?? null : null }));
 
   const v = atendimento.veiculos;
   const c = atendimento.clientes;
@@ -93,6 +99,7 @@ export default async function PaginaOrcamento({
         tipo: i.tipo, descricao: i.descricao, servico_id: i.servico_id, peca_id: i.peca_id, quantidade: i.quantidade,
         custo_unitario: i.custo_unitario, preco_unitario: i.preco_unitario, desconto: i.desconto, prioridade: i.prioridade,
         fornecedor_id: i.fornecedor_id, prazo_dias: i.prazo_dias, cotacoes: i.cotacoes,
+        justificativa: i.justificativa ?? null, foto_path: i.foto_path ?? null,
       })),
     };
     return (
@@ -181,7 +188,7 @@ export default async function PaginaOrcamento({
       )}
 
       <VisualizacaoOrcamento
-        itens={itens}
+        itens={itensVisiveis}
         desconto={Number(orcamento.desconto)}
         totais={{ ...totais, aprovado: orcamento.total_aprovado == null ? null : Number(orcamento.total_aprovado) }}
         observacoes={orcamento.observacoes}

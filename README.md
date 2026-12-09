@@ -3,6 +3,7 @@
 Sistema web (PWA) de gerenciamento de oficina mecânica: check-list de entrada, cotação de serviços, ordens de serviço e acompanhamento do veículo.
 
 - [Plano de ação](docs/PLANO_DE_ACAO.md)
+- [AutoSyn: documento mestre, diagnóstico e plano de adequação](docs/autosyn/README.md)
 
 ## Status
 
@@ -162,8 +163,35 @@ supabase/
   **internos** por padrão; marque "Mostrar para o cliente" para aparecerem na página de acompanhamento.
 - **Acompanhamento** (`/a/<token>`): o cliente vê a etapa atual, a previsão, os serviços aprovados
   e o histórico público, sem login. A página se atualiza a cada minuto.
-- **Entrega**: só a partir de "Pronto para retirada" e sem check-list de saída em rascunho.
-  Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina). Depois de entregue, o atendimento fica travado.
+- **Só executa o que foi autorizado**: a aba Serviço e o Minhas OS mostram o que está aguardando o cliente e o que ele
+  recusou ("não executar"). Quem encontra outro problema usa **+ Serviço adicional** (descrição, prioridade, motivo); o
+  balcão inclui a sugestão no orçamento (complementar, se já houver aprovado) ou a descarta com motivo. Tarefa criada
+  direto na OS é **interna** (sem cobrança).
+- **Diagnóstico estruturado**: enquanto não há orçamento aprovado, a aba Serviço tem **+ Achado do diagnóstico**
+  (grupo/subgrupo, serviço do catálogo, quantidade, prioridade, **por que precisa** e foto pela câmera). No Orçamento,
+  **Enviar todos para o orçamento** leva os achados ao rascunho (urgentes primeiro, preço do catálogo): o balcão só
+  precifica. O cliente vê o porquê e a foto no link e, para o que não aprovar, pode pedir para **lembrar depois**; o
+  pós-venda mostra "Lembrar serviço pendente" de 7 a 180 dias após a entrega. Em Ajustes → Serviços, os serviços ficam
+  por grupo e há uma carga padrão opcional (28 serviços, sem preço).
+- **Confirmações e retirada**: o check-list enviado ao cliente fica "aguardando confirmação" (só alerta, não trava o
+  serviço). No link de acompanhamento o cliente **autoriza outra pessoa** a retirar (nome + documento); na entrega o
+  balcão confere o documento, que precisa bater com o autorizado. Depois da entrega, o cliente **confirma o recebimento**
+  pelo mesmo link. Avarias têm os tipos trinca e observação, e a região do carro aparece sozinha pelo ponto marcado.
+- **Cartão do veículo**: logo da marca, ano, modelo, motorização, combustível, cor, placa e foto. A foto é a "Frente" do
+  check-list de entrada; sem ela, uma foto ilustrativa do modelo vinda da Wikipédia/Wikimedia Commons (só imagens
+  livres, com autor e licença, buscada pelo navegador e guardada uma vez para todas as oficinas); sem nenhuma, um
+  desenho na cor do carro. Motorização e combustível vêm da tabela FIPE ao escolher o modelo. A busca aceita a
+  descrição do carro ("civic 2018", "honda 2.0", "compass preto"). Os logos são marcas dos fabricantes, usados só para
+  identificar o veículo.
+- **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em
+  Ajustes → Oficina). Se nenhum serviço foi aprovado, o carro é devolvido sem cobrança e sem revisão. Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
+- **Entrega**: só a partir de "Pronto para retirada", sem check-list de saída em rascunho e sem tarefa aberta (ou com
+  liberação do administrador). Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina).
+  Depois de entregue, o status fica travado.
+- **Situação financeira e encerramento**: cada atendimento mostra Em aberto, Pago em parte, Quitado, Sem valor ou
+  Crédito autorizado. A OS fica **encerrada** sozinha quando o carro foi entregue e o pagamento está regularizado
+  (quitado, sem valor, ou crédito/faturamento autorizado pelo administrador). Entregue com saldo aparece como
+  "Saldo em aberto" até ser quitado. Pagamento de carro já entregue só o administrador exclui (e a OS reabre se faltar dinheiro).
 
 ## Painel
 
@@ -202,7 +230,7 @@ supabase/
 - Cada mudança de status marcada em **Ajustes → Oficina → Avisos ao cliente** gera um aviso
   (padrão: serviço iniciado, pronto para retirada e entrega). O aviso nasce no banco, por gatilho,
   e uma nova mudança de status descarta o aviso anterior que ainda não foi enviado.
-- **WhatsApp**: os avisos pendentes aparecem no painel ("Avisar clientes") e na tela do atendimento.
+- **WhatsApp**: os avisos pendentes aparecem no painel ("Avisar clientes", uma linha por carro com o botão "Enviar"; "Ver mensagem" e "Não avisar" ficam no ⋯) e na tela do atendimento. A etapa do atendimento muda pelo botão "Mudar etapa" no cabeçalho.
   **Enviar pelo WhatsApp** abre a conversa com a mensagem pronta (etapa, veículo, link de acompanhamento)
   e marca o aviso como enviado. **Não avisar** descarta.
 - **E-mail** (opcional): defina `RESEND_API_KEY` e `EMAIL_REMETENTE` (domínio verificado no

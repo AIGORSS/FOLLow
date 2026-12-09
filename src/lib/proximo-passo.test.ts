@@ -11,6 +11,9 @@ describe("proximoPasso", () => {
   it("check-list em rascunho vem primeiro", () => {
     expect(p({ checklist: "rascunho" })?.href).toBe("/atendimentos/a1/checklist");
   });
+  it("check-list enviado ao cliente só alerta: o fluxo segue", () => {
+    expect(p({ checklist: "aguardando", status: "em_diagnostico" })).toMatchObject({ titulo: "Montar o orçamento" });
+  });
   it("sem orçamento pede para montar", () => {
     expect(p({ status: "em_diagnostico" })).toMatchObject({ titulo: "Montar o orçamento", aba: "orcamento" });
   });
@@ -40,5 +43,31 @@ describe("proximoPasso", () => {
   it("entregue e cancelado", () => {
     expect(p({ status: "entregue" })?.tom).toBe("feito");
     expect(p({ status: "cancelado" })?.titulo).toBe("Atendimento cancelado");
+    expect(p({ status: "entregue", encerrada: true })?.titulo).toBe("OS encerrada");
+  });
+  it("entregue com saldo: receber antes de encerrar", () => {
+    expect(p({ status: "entregue", saldo: 80 })).toMatchObject({ titulo: "Receber o saldo", aba: "entrega", tom: "alerta" });
+    expect(p({ status: "entregue", saldo: 80, editor: false })?.titulo).toBe("Veículo entregue");
+  });
+  it("controle de qualidade: revisão final obrigatória vem antes de mudar a etapa", () => {
+    const cq = { status: "controle_qualidade" as const, orcamentos: [{ id: "o1", status: "aprovado" as const }] };
+    expect(p({ ...cq, revisaoObrigatoria: true })).toMatchObject({ titulo: "Fazer a revisão final", aba: "entrega" });
+    expect(p({ ...cq, revisaoObrigatoria: true, checklistSaida: "assinado" })?.etapa).toBe(true);
+    expect(p({ ...cq, revisaoObrigatoria: false })?.etapa).toBe(true);
+  });
+  it("sugestão de serviço adicional pede orçamento (balcão), mas não com orçamento enviado", () => {
+    expect(p({ status: "em_execucao", orcamentos: [{ id: "o1", status: "aprovado" }], sugestoesPendentes: 1 }))
+      .toMatchObject({ titulo: "Orçar o serviço adicional sugerido", aba: "orcamento", tom: "alerta" });
+    expect(p({ sugestoesPendentes: 2, orcamentos: [{ id: "o1", status: "enviado" }] })?.titulo).toBe("Aguardando o cliente aprovar o orçamento");
+    expect(p({ status: "em_execucao", editor: false, sugestoesPendentes: 1, tarefasServico: { total: 1, abertas: 1 } })?.titulo).toBe("Serviço em andamento");
+  });
+  it("orçamento recusado: nova versão ou devolver sem cobrança", () => {
+    expect(p({ status: "aguardando_aprovacao", orcamentos: [{ id: "o1", status: "recusado" }] }))
+      .toMatchObject({ titulo: "Orçamento recusado", aba: "orcamento" });
+    expect(p({ status: "pronto", orcamentos: [{ id: "o1", status: "recusado" }] }))
+      .toMatchObject({ titulo: "Devolver o veículo", aba: "entrega" });
+  });
+  it("achados do diagnóstico (sem aprovação) levam ao orçamento", () => {
+    expect(p({ status: "em_diagnostico", sugestoesPendentes: 3 })).toMatchObject({ titulo: "Orçar os achados do diagnóstico", aba: "orcamento" });
   });
 });

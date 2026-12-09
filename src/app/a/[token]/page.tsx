@@ -11,6 +11,7 @@ import { Placa } from "@/components/ui";
 import { semCaixaAlta } from "@/lib/texto";
 import { Recarregar } from "./recarregar";
 import { Avaliacao } from "./avaliacao";
+import { AutorizarRetirada, ConfirmarRecebimento } from "./retirada";
 
 export const metadata: Metadata = {
   title: "Acompanhe seu veículo",
@@ -28,6 +29,12 @@ type Publico = {
   checklist_entrada: boolean;
   orcamento_pendente: string | null;
   tarefas: { descricao: string; tipo: "servico" | "peca"; status: string }[];
+  retirada: {
+    autorizado_nome: string | null; autorizado_documento: string | null; autorizado_em: string | null;
+    retirado_tipo: "cliente" | "representante" | null; retirado_nome: string | null; retirado_em: string | null;
+    confirmado_em: string | null; confirmado_nome: string | null;
+  } | null;
+  pode_confirmar?: boolean;
   eventos: { tipo: "status" | "comentario" | "foto"; status: StatusAtendimento | null; texto: string | null; foto_path: string | null; criado_em: string }[];
 };
 
@@ -144,6 +151,26 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           </ol>
         )}
       </section>
+
+      {(d.pode_confirmar || d.retirada?.confirmado_em) && (
+        <section id="recebimento" className="mb-6 scroll-mt-4 rounded-xl border-2 border-marca-600 bg-white p-5 shadow-sm">
+          <h2 className="mb-3 text-lg font-semibold">Recebimento do veículo</h2>
+          {d.retirada?.confirmado_em
+            ? <p className="text-base text-green-800">Recebimento confirmado por {d.retirada.confirmado_nome} em {dataHora(d.retirada.confirmado_em)}. Obrigado!</p>
+            : <ConfirmarRecebimento token={token} nomeSugerido={d.retirada?.retirado_tipo === "representante" ? "" : d.cliente.nome} />}
+        </section>
+      )}
+
+      {!["entregue", "cancelado"].includes(a.status) && (
+        <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-2 font-semibold">Quem vai retirar o veículo</h2>
+          <AutorizarRetirada
+            token={token}
+            autorizado={d.retirada?.autorizado_nome && d.retirada.autorizado_documento
+              ? { nome: d.retirada.autorizado_nome, documento: d.retirada.autorizado_documento } : null}
+          />
+        </section>
+      )}
 
       {p && (p.pode_responder || p.respondida) && (
         <section id="avaliacao" className="mb-6 scroll-mt-4 rounded-xl border-2 border-marca-600 bg-white p-5 shadow-sm">
