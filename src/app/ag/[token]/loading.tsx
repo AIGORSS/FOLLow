@@ -1,5 +1,5 @@
-import { EsqueletoPublico } from "@/components/esqueleto";
+import { TelaCarregandoPublica } from "@/components/carregando";
 
 export default function Carregando() {
-  return <EsqueletoPublico />;
+  return <TelaCarregandoPublica />;
 }
