@@ -11,6 +11,9 @@ describe("proximoPasso", () => {
   it("check-list em rascunho vem primeiro", () => {
     expect(p({ checklist: "rascunho" })?.href).toBe("/atendimentos/a1/checklist");
   });
+  it("check-list enviado ao cliente só alerta: o fluxo segue", () => {
+    expect(p({ checklist: "aguardando", status: "em_diagnostico" })).toMatchObject({ titulo: "Montar o orçamento" });
+  });
   it("sem orçamento pede para montar", () => {
     expect(p({ status: "em_diagnostico" })).toMatchObject({ titulo: "Montar o orçamento", aba: "orcamento" });
   });

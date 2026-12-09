@@ -21,7 +21,8 @@ export type SituacaoAtendimento = {
   id: string;
   status: StatusAtendimento;
   editor: boolean;
-  checklist: "nenhum" | "rascunho" | "assinado";
+  /** "aguardando": enviado ao cliente pelo link e ainda não assinado (só alerta, não trava o fluxo). */
+  checklist: "nenhum" | "rascunho" | "aguardando" | "assinado";
   orcamentos: { id: string; status: StatusOrcamento }[];
   tarefasServico: { total: number; abertas: number };
   pecasPendentes: number;

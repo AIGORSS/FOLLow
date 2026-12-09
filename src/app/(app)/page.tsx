@@ -200,6 +200,12 @@ export default async function Painel() {
   const { data: listaSugestoes } = editor && ids.length
     ? await supabase.from("sugestoes_servico").select("atendimento_id").eq("situacao", "pendente").in("atendimento_id", ids)
     : { data: [] };
+  // D-06: check-list enviado ao cliente há mais de 1 dia e ainda sem confirmação (só alerta).
+  const { data: listaCkSemConfirmacao } = editor && ids.length
+    ? await supabase.from("checklists").select("atendimento_id").eq("tipo", "entrada").is("finalizado_em", null)
+        .lt("enviado_assinatura_em", new Date(agora - 86_400_000).toISOString()).in("atendimento_id", ids)
+    : { data: [] };
+  const ckSemConfirmacao = ((listaCkSemConfirmacao ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id);
   const carrosSugestao = [...new Set(((listaSugestoes ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id))];
 
   // Pendências da oficina que entram no topo do bloco "Agora".
@@ -209,6 +215,11 @@ export default async function Painel() {
     href: `/atendimentos/${carrosSugestao[0]}?aba=orcamento`,
     texto: `${listaSugestoes!.length} ${listaSugestoes!.length === 1 ? "serviço adicional sugerido" : "serviços adicionais sugeridos"} pela equipe aguardando orçamento`
       + (carrosSugestao.length > 1 ? ` (${carrosSugestao.length} carros)` : ""),
+  });
+  if (ckSemConfirmacao.length > 0) pendencias.push({
+    chave: "checklist", icone: "alerta", tom: "ambar", acao: "Ver",
+    href: `/atendimentos/${ckSemConfirmacao[0]}`,
+    texto: `${ckSemConfirmacao.length} ${ckSemConfirmacao.length === 1 ? "check-list de entrada aguarda" : "check-lists de entrada aguardam"} a confirmação do cliente há mais de 1 dia`,
   });
   if (contasVencendo > 0) pendencias.push({
     chave: "contas", icone: "dinheiro", tom: "vermelho", href: "/financeiro#pagar", acao: "Pagar",

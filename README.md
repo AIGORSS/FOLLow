@@ -173,6 +173,10 @@ supabase/
   precifica. O cliente vê o porquê e a foto no link e, para o que não aprovar, pode pedir para **lembrar depois**; o
   pós-venda mostra "Lembrar serviço pendente" de 7 a 180 dias após a entrega. Em Ajustes → Serviços, os serviços ficam
   por grupo e há uma carga padrão opcional (28 serviços, sem preço).
+- **Confirmações e retirada**: o check-list enviado ao cliente fica "aguardando confirmação" (só alerta, não trava o
+  serviço). No link de acompanhamento o cliente **autoriza outra pessoa** a retirar (nome + documento); na entrega o
+  balcão confere o documento, que precisa bater com o autorizado. Depois da entrega, o cliente **confirma o recebimento**
+  pelo mesmo link. Avarias têm os tipos trinca e observação, e a região do carro aparece sozinha pelo ponto marcado.
 - **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em
   Ajustes → Oficina). Se nenhum serviço foi aprovado, o carro é devolvido sem cobrança e sem revisão. Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
 - **Entrega**: só a partir de "Pronto para retirada", sem check-list de saída em rascunho e sem tarefa aberta (ou com

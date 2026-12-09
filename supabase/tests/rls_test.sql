@@ -484,7 +484,7 @@ select pg_temp.igual((select count(*) from public.estoque_movimentos where peca_
 select pg_temp.igual((select estoque_atual from public.pecas where id = :'p_est')::int, 0, 'saldo volta a zero (comprada e usada)');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'entregue' and entregue_por = auth.uid()
   and garantia_ate = (now() at time zone 'America/Sao_Paulo')::date + 90), 1, 'entrega registrada com garantia de 90 dias');
-select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and status = 'entregue' and texto = 'Retirado por Maria'), 1, 'entrega na linha do tempo');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and status = 'entregue' and texto = 'Retirado pelo cliente (Maria)'), 1, 'entrega na linha do tempo');
 select pg_temp.esperar_erro(format($$select public.mudar_status_atendimento(%L, 'pronto')$$, :'at1'), 'já entregue');
 select pg_temp.esperar_erro(format($$update public.atendimentos set status = 'pronto' where id = %L$$, :'at1'), 'já entregue');
 select pg_temp.esperar_erro(format($$select public.reabrir_tarefa(%L)$$, :'t_extra'), 'encerrado');
@@ -868,6 +868,51 @@ select pg_temp.esperar_erro(format($$update public.orcamento_itens set lembrar_d
 update public.atendimentos set pendencias_lembradas_em = now() where id = :'at5';
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at5' and pendencias_lembradas_em is not null), 1, 'balcão marca as pendências como lembradas');
 reset role;
+
+-- Etapa 4 AutoSyn: conferência do check-list, representante autorizado e confirmação de recebimento
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id)
+  select public.oficina_atual(), v.cliente_id, v.id from public.veiculos v limit 1 returning id as at6, token_publico as tok6 \gset
+insert into public.checklists (oficina_id, atendimento_id, tipo, conferido_por, enviado_assinatura_em)
+  values (public.oficina_atual(), :'at6', 'entrada', '00000000-0000-0000-0000-00000000000c', now()) returning id as ck6 \gset
+select pg_temp.igual((select count(*) from public.checklists where id = :'ck6' and conferido_por is null and enviado_assinatura_em is null), 1, 'conferência não é escolhida pelo app');
+update public.checklists set token_assinatura = gen_random_uuid(), enviado_assinatura_em = '2000-01-01' where id = :'ck6';
+select pg_temp.igual((select count(*) from public.checklists where id = :'ck6' and conferido_por = auth.uid() and enviado_assinatura_em > now() - interval '1 minute'), 1, 'envio ao cliente registra quem conferiu e quando');
+update public.checklists set conferido_por = '00000000-0000-0000-0000-00000000000c', conferido_em = '2000-01-01' where id = :'ck6';
+select pg_temp.igual((select count(*) from public.checklists where id = :'ck6' and conferido_por = auth.uid() and conferido_em > '2001-01-01'), 1, 'quem conferiu não pode ser trocado');
+select public.mudar_status_atendimento(:'at6', 'pronto');
+select pg_temp.esperar_erro(format($$insert into public.retiradas (atendimento_id, oficina_id) values (%L, public.oficina_atual())$$, :'at6'), 'permission denied');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L, 'João', 'representante', '123.456.789-00')$$, :'at6'), 'ainda não autorizou');
+reset role;
+set role anon;
+select pg_temp.esperar_erro(format($$select public.autorizar_retirada(%L, 'João da Silva', '1')$$, :'tok6'), 'documento');
+select pg_temp.esperar_erro(format($$select public.autorizar_retirada(%L, 'João da Silva', '123')$$, gen_random_uuid()), 'Link inválido');
+select public.autorizar_retirada(:'tok6', 'João da Silva', '123.456.789-00', '1.2.3.4', 'teste');
+select pg_temp.igual((select count(*) from (select public.acompanhamento_publico(:'tok6') j) s where j->'retirada'->>'autorizado_nome' = 'João da Silva' and j->'retirada'->>'autorizado_documento' = '•••900'), 1, 'cliente vê a autorização com o documento mascarado');
+select pg_temp.esperar_erro(format($$select public.confirmar_recebimento(%L, 'Maria')$$, :'tok6'), 'ainda não foi entregue');
+select pg_temp.esperar_erro($$select count(*) from public.retiradas$$, 'permission denied');
+reset role;
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.retiradas where atendimento_id = :'at6'), 0, 'outra oficina não vê a retirada');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at6' and texto like 'O cliente autorizou, pelo link, João da Silva (documento •••900)%'), 1, 'autorização na linha do tempo');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L, 'João da Silva', 'representante', '999.999.999-99')$$, :'at6'), 'não confere');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L, 'João da Silva', 'representante')$$, :'at6'), 'documento');
+select public.registrar_entrega(:'at6', 'João da Silva', 'representante', '12345678900');
+select pg_temp.igual((select count(*) from public.retiradas where atendimento_id = :'at6' and retirado_tipo = 'representante' and retirado_documento = '12345678900' and registrado_por = auth.uid()), 1, 'entrega registra o representante');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at6' and texto like '%Retirado por João da Silva (documento •••900), autorizado pelo cliente%'), 1, 'representante na linha do tempo');
+reset role;
+set role anon;
+select pg_temp.esperar_erro(format($$select public.autorizar_retirada(%L, 'Outra Pessoa', '999')$$, :'tok6'), 'já foi entregue');
+select pg_temp.igual((select (public.acompanhamento_publico(:'tok6')->>'pode_confirmar')::boolean::int), 1, 'cliente pode confirmar o recebimento');
+select public.confirmar_recebimento(:'tok6', 'Maria Cliente', '1.2.3.4', 'teste');
+select pg_temp.esperar_erro(format($$select public.confirmar_recebimento(%L, 'Maria Cliente')$$, :'tok6'), 'já foi confirmado');
+select pg_temp.igual((select (public.acompanhamento_publico(:'tok6')->>'pode_confirmar')::boolean::int), 0, 'confirmado uma vez só');
+reset role;
+select pg_temp.igual((select count(*) from public.retiradas where atendimento_id = :'at6' and confirmado_nome = 'Maria Cliente' and confirmado_ip = '1.2.3.4'), 1, 'confirmação grava nome, IP e aparelho');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at6' and texto = 'Maria Cliente confirmou o recebimento do veículo pelo link.'), 1, 'confirmação na linha do tempo');
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';

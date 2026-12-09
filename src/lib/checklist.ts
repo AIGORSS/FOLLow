@@ -133,7 +133,7 @@ export const esquemaDadosChecklist = z.object({
         id: idCurto.optional(),
         x: z.number().min(0).max(100),
         y: z.number().min(0).max(100),
-        tipo: z.enum(["risco", "amassado", "quebrado", "faltando", "outro"]),
+        tipo: z.enum(["risco", "amassado", "trinca", "quebrado", "faltando", "observacao", "outro"]),
         descricao: z.string().trim().max(200),
         preexistente: z.boolean().optional(),
       }),
@@ -158,10 +158,39 @@ export type DadosChecklist = z.infer<typeof esquemaDadosChecklist>;
 export const corAvaria: Record<Avaria["tipo"], string> = {
   risco: "#f59e0b",
   amassado: "#ea580c",
+  trinca: "#b91c1c",
   quebrado: "#dc2626",
   faltando: "#0891b2",
+  observacao: "#64748b",
   outro: "#6366f1",
 };
+
+/**
+ * Nome da região do carro a partir do ponto marcado na silhueta (vista de cima,
+ * x e y em % da largura/altura; o desenho tem 200 × 400 e a frente fica em cima).
+ */
+export function regiaoAvaria(x: number, y: number): string {
+  const X = x * 2, Y = y * 4;
+  const lado = X < 100 ? "esquerda" : "direita";
+  const ladoM = X < 100 ? "esquerdo" : "direito";
+  const naLateral = X < 58 || X > 142;
+  if (naLateral && Y >= 124 && Y <= 140 && (X < 44 || X > 156)) return `Retrovisor ${ladoM}`;
+  if ((X < 44 || X > 156) && Y >= 76 && Y <= 128) return `Roda dianteira ${lado}`;
+  if ((X < 44 || X > 156) && Y >= 286 && Y <= 338) return `Roda traseira ${lado}`;
+  if (Y < 40) return "Para-choque dianteiro";
+  if (Y > 356) return "Para-choque traseiro";
+  if (naLateral) {
+    if (Y < 124) return `Para-lama dianteiro ${ladoM}`;
+    if (Y < 200) return `Porta dianteira ${lado}`;
+    if (Y < 278) return `Porta traseira ${lado}`;
+    return `Para-lama traseiro ${ladoM}`;
+  }
+  if (Y < 114) return "Capô";
+  if (Y < 162) return "Para-brisa";
+  if (Y < 276) return "Teto";
+  if (Y < 322) return "Vidro traseiro";
+  return "Tampa do porta-malas";
+}
 
 /** Rótulos e cores dos estados de um item. "avaria" aparece como "Problema". */
 export const SITUACOES: { valor: Exclude<SituacaoItem, null>; rotulo: string; texto: string }[] = [
@@ -283,8 +312,8 @@ export function compararChecklists(entrada: ParaComparar, saida: ParaComparar) {
     mudancas,
     pioraram: mudancas.filter((m) => m.sentido === "piorou").length,
     melhoraram: mudancas.filter((m) => m.sentido === "melhorou").length,
-    avariasEntrada: entrada.avarias.length,
-    avariasNovas: saida.avarias.filter((a) => !a.preexistente).length,
+    avariasEntrada: entrada.avarias.filter((a) => a.tipo !== "observacao").length,
+    avariasNovas: saida.avarias.filter((a) => !a.preexistente && a.tipo !== "observacao").length,
     pertencesNaoDevolvidos: pertences.filter((p) => !p.devolvido).map((p) => p.descricao),
   };
 }

@@ -246,8 +246,12 @@ export async function excluirPagamento(pagamentoId: string): Promise<Resultado> 
 export async function registrarEntrega(atendimentoId: string, _: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const { supabase } = await exigirEditor();
   const valores = lerForm(formData);
+  const tipo = valores.retirada_tipo === "representante" ? "representante" : "cliente";
+  const documento = (valores.documento ?? "").trim();
+  if (documento.length > 40) return { erro: "Documento inválido.", valores };
   const { error } = await supabase.rpc("registrar_entrega", {
     p_id: atendimentoId, p_retirado_por: (valores.retirado_por ?? "").trim() || null,
+    p_tipo: tipo, p_documento: documento || null,
   });
   if (error) return { erro: mensagemErroBanco(error), valores };
   await revalidar(atendimentoId);

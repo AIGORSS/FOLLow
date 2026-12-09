@@ -32,13 +32,18 @@ export default async function MinhasOS() {
     .limit(300);
   const linhas = (data ?? []) as unknown as Linha[];
   const ids = linhas.map((l) => l.id);
-  const [pessoas, { tarefas, abertos }, decisoes, sugestoes, { data: catalogo }] = await Promise.all([
+  const [pessoas, { tarefas, abertos }, decisoes, sugestoes, { data: catalogo }, { data: ckAbertos }] = await Promise.all([
     carregarPessoas(supabase),
     carregarTarefas(supabase, ids),
     carregarDecisoes(supabase, ids),
     carregarSugestoes(supabase, ids, true),
     supabase.from("servicos_catalogo").select("id, nome, grupo, subgrupo").eq("ativo", true).order("nome"),
+    ids.length
+      ? supabase.from("checklists").select("atendimento_id").eq("tipo", "entrada").is("finalizado_em", null).in("atendimento_id", ids)
+      : Promise.resolve({ data: [] }),
   ]);
+  // D-06: check-list de entrada não confirmado pelo cliente só alerta.
+  const semConfirmacao = new Set(((ckAbertos ?? []) as { atendimento_id: string }[]).map((c) => c.atendimento_id));
   const servicosCatalogo = (catalogo ?? []) as { id: string; nome: string; grupo: string | null; subgrupo: string | null }[];
   const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
   const tarefasDe = (id: string) => tarefas.filter((t) => t.atendimento_id === id);
@@ -82,6 +87,11 @@ export default async function MinhasOS() {
           </div>
         </div>
         {l.relato_cliente && <p className="rounded-lg bg-slate-50 p-2 text-sm text-slate-700">“{l.relato_cliente}”</p>}
+        {semConfirmacao.has(l.id) && l.status !== "recebido" && (
+          <p className="rounded-lg border-l-4 border-amber-400 bg-amber-50 p-2 text-sm text-amber-900">
+            Check-list de entrada ainda não confirmado pelo cliente. Fotografe qualquer avaria antes de mexer no carro.
+          </p>
+        )}
         <ListaTarefas
           tarefas={visiveis}
           abertos={abertos}

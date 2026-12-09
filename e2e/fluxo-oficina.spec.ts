@@ -167,7 +167,7 @@ test("fluxo completo: atendimento, orçamento, OS, avisos, entrega e indicadores
     await expect(p.getByText("em 3x")).toBeVisible();
     await p.getByRole("button", { name: "Registrar entrega" }).click();
     await expect(p.getByText(/Garantia até/)).toBeVisible();
-    await expect(p.getByText("Retirado por Maria Cliente")).toBeVisible();
+    await expect(p.getByText("Retirado pelo cliente (Maria Cliente)")).toBeVisible();
     await expect(p.getByText("OS encerrada", { exact: true })).toBeVisible();
     await p.getByRole("button", { name: "Não avisar" }).click();
     await expect(p.getByRole("button", { name: "Não avisar" })).toHaveCount(0);

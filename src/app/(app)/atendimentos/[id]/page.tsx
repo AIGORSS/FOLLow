@@ -47,7 +47,7 @@ export default async function DetalheAtendimento({
   // Tudo o que só depende do id sai junto (antes era uma consulta depois da outra).
   const [
     { data: a }, { data: ck }, { data: listaOrcamentos }, pessoas,
-    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes }, decisoes, sugestoes, { data: catalogo },
+    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes }, decisoes, sugestoes, { data: catalogo }, { data: retirada },
   ] = await Promise.all([
     supabase
       .from("atendimentos")
@@ -71,6 +71,7 @@ export default async function DetalheAtendimento({
     carregarDecisoes(supabase, [id]),
     carregarSugestoes(supabase, [id], true),
     supabase.from("servicos_catalogo").select("id, nome, grupo, subgrupo").eq("ativo", true).order("nome"),
+    supabase.from("retiradas").select("autorizado_nome, autorizado_documento, autorizado_em, retirado_tipo, retirado_nome, retirado_documento, confirmado_em, confirmado_nome").eq("atendimento_id", id).maybeSingle(),
   ]);
   if (!a) notFound();
 
@@ -132,8 +133,22 @@ export default async function DetalheAtendimento({
     `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
     `Acompanhe o serviço do seu veículo ${v ? formatarPlaca(v.placa) : ""} por este link: ${linkAcompanhamento}`,
   );
+  const mascarar = (d: string | null) => (d ? `•••${d.slice(-3)}` : "");
+  const autorizacao = retirada?.autorizado_nome && retirada.autorizado_documento && retirada.autorizado_em
+    ? { nome: retirada.autorizado_nome as string, documento: mascarar(retirada.autorizado_documento), em: retirada.autorizado_em as string }
+    : null;
+  const whatsappAutorizar = wa(
+    `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
+    `Se outra pessoa for retirar o seu veículo ${v ? formatarPlaca(v.placa) : ""}, autorize por este link informando o nome e o documento dela: ${linkAcompanhamento}`,
+  );
+  const whatsappConfirmar = wa(
+    `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Obrigado pela confiança na ${atendimento.oficinas?.nome ?? "oficina"}. ` +
+    `Confirme o recebimento do seu veículo ${v ? formatarPlaca(v.placa) : ""} por este link: ${linkAcompanhamento}`,
+  );
   const avisoPendente = avisos.find((n) => n.canal === "whatsapp" && n.situacao === "pendente");
   const responsavel = atendimento.mecanico_id ? nomes.get(atendimento.mecanico_id) : null;
+  // D-06: check-list de entrada não confirmado só gera alerta, nunca bloqueia.
+  const checklistAlerta = Boolean(checklist && !finalizado && (checklist.enviado_assinatura_em || atendimento.status !== "recebido"));
   const emAtraso = atrasado(atendimento.previsao_entrega, atendimento.status);
 
   const servicos = tarefas.filter((t) => t.tipo === "servico");
@@ -142,7 +157,7 @@ export default async function DetalheAtendimento({
     id,
     status: atendimento.status,
     editor,
-    checklist: !checklist ? "nenhum" : finalizado ? "assinado" : "rascunho",
+    checklist: !checklist ? "nenhum" : finalizado ? "assinado" : checklist.enviado_assinatura_em ? "aguardando" : "rascunho",
     orcamentos: orcamentos.map((o) => ({ id: o.id, status: o.status })),
     tarefasServico: { total: servicos.length, abertas: servicos.filter((t) => t.status !== "concluida").length },
     pecasPendentes,
@@ -197,10 +212,22 @@ export default async function DetalheAtendimento({
       {!checklist ? (
         <Alerta tipo="info">Este atendimento não tem check-list de entrada.</Alerta>
       ) : !finalizado ? (
-        <Cartao className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Cartao className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between${checklistAlerta ? " border-l-4 border-l-amber-400" : ""}`}>
           <div>
             <h2 className="font-semibold">Check-list de entrada</h2>
-            <p className="text-sm text-slate-600">Em preenchimento · ainda não assinado pelo cliente</p>
+            {checklist.enviado_assinatura_em ? (
+              <p className="text-sm text-amber-900">
+                <strong>Aguardando confirmação do cliente.</strong> Enviado pelo link em {dataHora(checklist.enviado_assinatura_em)}
+                {checklist.conferido_por && nomes.get(checklist.conferido_por) ? `, conferido por ${nomes.get(checklist.conferido_por)}` : ""}.
+                {" "}O serviço pode seguir; se o cliente apontar algo diferente, a divergência fica registrada.
+              </p>
+            ) : (
+              <p className={`text-sm ${checklistAlerta ? "text-amber-900" : "text-slate-600"}`}>
+                {checklistAlerta
+                  ? <><strong>O diagnóstico começou sem o check-list assinado.</strong> Conclua e colha a assinatura ou envie o link ao cliente.</>
+                  : "Em preenchimento · ainda não assinado pelo cliente"}
+              </p>
+            )}
           </div>
           <BotaoLink href={`/atendimentos/${id}/checklist`}>
             {editor ? "Continuar check-list" : "Ver rascunho"}
@@ -382,7 +409,31 @@ export default async function DetalheAtendimento({
                 clienteNome={c?.nome ?? ""}
                 saldo={saldo}
                 tarefasAbertas={tarefasAbertas}
+                autorizacao={autorizacao}
+                whatsappLink={whatsappAutorizar}
               />
+            )}
+          </section>
+        )}
+        {entregue && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Retirada</h3>
+            {retirada?.retirado_tipo && (
+              <p className="text-sm text-slate-700">
+                {retirada.retirado_tipo === "representante"
+                  ? <>Retirado por <strong>{retirada.retirado_nome}</strong> (representante, documento {mascarar(retirada.retirado_documento)}), autorizado pelo cliente pelo link.</>
+                  : <>Retirado pelo cliente{retirada.retirado_nome ? <> (<strong>{retirada.retirado_nome}</strong>)</> : null}.</>}
+              </p>
+            )}
+            {retirada?.confirmado_em ? (
+              <p className="text-sm text-green-700">Recebimento confirmado por {retirada.confirmado_nome} pelo link em {dataHora(retirada.confirmado_em)}.</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Etiqueta cor="laranja">Aguardando o cliente confirmar o recebimento</Etiqueta>
+                {editor && whatsappConfirmar && (
+                  <a href={whatsappConfirmar} target="_blank" rel="noreferrer" className="font-medium text-marca-700 underline">Pedir confirmação pelo WhatsApp</a>
+                )}
+              </div>
             )}
           </section>
         )}
@@ -447,7 +498,7 @@ export default async function DetalheAtendimento({
   return (
     <>
       <Link href="/atendimentos" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Atendimentos</Link>
-      <AtualizarTempoReal oficinaId={atendimento.oficina_id} tabelas={["atendimentos", "os_tarefas", "sugestoes_servico"]} />
+      <AtualizarTempoReal oficinaId={atendimento.oficina_id} tabelas={["atendimentos", "os_tarefas", "sugestoes_servico", "retiradas"]} />
 
       <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">

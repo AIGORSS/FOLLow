@@ -41,11 +41,13 @@ Critério de pronto: o E2E cobre pronto → entrega → pagamento parcial → sa
 
 **Como ficou:** o catálogo de serviços ganhou grupo e subgrupo (Ajustes → Serviços agrupa a lista e tem "Adicionar serviços padrão": 28 serviços sem preço, sem mexer nos existentes). Enquanto não há orçamento aprovado, a aba Serviço mostra o bloco **Diagnóstico** (sintoma relatado) e o botão "+ Achado do diagnóstico": grupo/subgrupo, serviço do catálogo, descrição, quantidade, tipo, prioridade, justificativa (obrigatória, exceto "pode esperar") e foto pela câmera. Quem registrou e quando ficam no achado e na linha do tempo. No Orçamento, "Enviar todos para o orçamento" leva os achados ao rascunho (urgentes primeiro, preço do catálogo) e abre o editor; o próximo passo do balcão vira "Orçar os achados do diagnóstico". Cada item do orçamento tem "Por que é necessário (o cliente vê)" e a foto. No link `/o`, o cliente vê o porquê e a foto e, para o que não aprovar, escolhe "lembrar depois" (o balcão faz o mesmo na resposta por telefone). Esses itens viram o contato "Lembrar serviço pendente" no pós-venda, de 7 a 180 dias após a entrega (T-16 a T-19). Peça com marca/fornecedor por item continua no editor atual (a escolha de alternativas fica para a Etapa 7).
 
-## Etapa 4 — Confirmações e entrega (P1)
+## Etapa 4 — Confirmações e entrega (P1) ✅ implementada
 
 1. Check-list sem cliente: estado explícito "enviado, aguardando confirmação" e registro de quem conferiu na oficina. Se isso bloqueia ou só alerta depende da decisão D-06.
 2. **Confirmação digital de recebimento** (link no WhatsApp, como a assinatura remota) e registro de **representante** (nome + documento).
 3. Novos tipos de avaria: trinca e observação. **Região nomeada** automaticamente a partir do ponto no desenho (já sugerido na revisão dos check-lists).
+
+**Como ficou:** D-06 = só alerta. Ao enviar o check-list pelo link, ele fica "aguardando confirmação do cliente" com quem conferiu e quando; o atendimento, o Minhas OS (para o mecânico fotografar avarias antes de mexer) e o Painel (enviado há mais de 1 dia) alertam, sem travar nada. D-09 = os dois: no link de acompanhamento o cliente autoriza outra pessoa (nome + documento) ou cancela; na entrega o balcão escolhe "O próprio cliente" ou "Outra pessoa" e digita o documento apresentado, que precisa bater com o autorizado. Depois da entrega, o cliente confirma o recebimento no mesmo link (nome, data/hora, IP e aparelho); a aba Entrega mostra "aguardando" e um botão para pedir a confirmação pelo WhatsApp. Avarias ganharam "Trinca" e "Observação", e cada uma mostra a região do carro calculada pelo ponto marcado (T-20 a T-23).
 
 ## Etapa 5 — Segurança e auditoria (P1)
 
@@ -68,4 +70,4 @@ As melhorias de usabilidade do check-list (Tudo OK, etapas com barra de progress
 
 ## Próxima tarefa técnica recomendada
 
-**Etapa 4:** confirmações e entrega (check-list sem cliente, confirmação digital de recebimento, representante, novos tipos de avaria). Antes de começar, decidir D-06 (o check-list sem confirmação bloqueia ou só alerta?) e D-09 (como registrar o representante).
+**Etapa 5:** segurança e auditoria (auditoria por gatilho, expiração e revogação dos links públicos, LGPD). Antes de começar, decidir D-15 (papel "gestor" separado do admin?) e confirmar com o jurídico o texto de LGPD e a retenção de mídia.

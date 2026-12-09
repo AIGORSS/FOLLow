@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MODELOS_PRONTOS, agruparFotos, agruparPorCategoria, compararChecklists, historicoVeiculo, lerMedida, situacaoPorMedida, sugerirModelo, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
-  legendaFoto, posicoesFaltando, resumoItens, rotuloSituacao, textoMarcaDagua, textoParaItensModelo,
+  legendaFoto, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao, textoMarcaDagua, textoParaItensModelo,
 } from "./checklist";
 
 describe("modelo em texto", () => {
@@ -157,5 +157,24 @@ describe("entrada × saída e histórico", () => {
     expect(h.visitas.map((v) => v.id)).toEqual(["2", "1"]);
     expect(h.medicoes[0].pontos.map((p) => p.valor)).toEqual([5, 2.5]);
     expect(h.avariasAnteriores).toHaveLength(1);
+  });
+});
+
+describe("região da avaria", () => {
+  it("nomeia a região pelo ponto marcado na silhueta", () => {
+    expect(regiaoAvaria(50, 2)).toBe("Para-choque dianteiro");
+    expect(regiaoAvaria(50, 18)).toBe("Capô");
+    expect(regiaoAvaria(50, 34)).toBe("Para-brisa");
+    expect(regiaoAvaria(50, 55)).toBe("Teto");
+    expect(regiaoAvaria(50, 74)).toBe("Vidro traseiro");
+    expect(regiaoAvaria(50, 85)).toBe("Tampa do porta-malas");
+    expect(regiaoAvaria(50, 97)).toBe("Para-choque traseiro");
+    expect(regiaoAvaria(24, 42)).toBe("Porta dianteira esquerda");
+    expect(regiaoAvaria(76, 60)).toBe("Porta traseira direita");
+    expect(regiaoAvaria(25, 20)).toBe("Para-lama dianteiro esquerdo");
+    expect(regiaoAvaria(75, 78)).toBe("Para-lama traseiro direito");
+    expect(regiaoAvaria(17, 25)).toBe("Roda dianteira esquerda");
+    expect(regiaoAvaria(83, 77)).toBe("Roda traseira direita");
+    expect(regiaoAvaria(16, 33)).toBe("Retrovisor esquerdo");
   });
 });
