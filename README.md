@@ -177,6 +177,12 @@ supabase/
   serviço). No link de acompanhamento o cliente **autoriza outra pessoa** a retirar (nome + documento); na entrega o
   balcão confere o documento, que precisa bater com o autorizado. Depois da entrega, o cliente **confirma o recebimento**
   pelo mesmo link. Avarias têm os tipos trinca e observação, e a região do carro aparece sozinha pelo ponto marcado.
+- **Cartão do veículo**: logo da marca, ano, modelo, motorização, combustível, cor, placa e foto. A foto é a "Frente" do
+  check-list de entrada; sem ela, uma foto ilustrativa do modelo vinda da Wikipédia/Wikimedia Commons (só imagens
+  livres, com autor e licença, buscada pelo navegador e guardada uma vez para todas as oficinas); sem nenhuma, um
+  desenho na cor do carro. Motorização e combustível vêm da tabela FIPE ao escolher o modelo. A busca aceita a
+  descrição do carro ("civic 2018", "honda 2.0", "compass preto"). Os logos são marcas dos fabricantes, usados só para
+  identificar o veículo.
 - **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em
   Ajustes → Oficina). Se nenhum serviço foi aprovado, o carro é devolvido sem cobrança e sem revisão. Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
 - **Entrega**: só a partir de "Pronto para retirada", sem check-list de saída em rascunho e sem tarefa aberta (ou com

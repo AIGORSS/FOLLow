@@ -9,6 +9,8 @@ import { normalizarPlaca, validarPlaca } from "@/lib/validacao";
 import { dadosDaConsulta, type DadosPlaca, type VeiculoApi } from "@/lib/placa";
 import { consultaPlacaConfigurada, consultarPlacaApi, limiteDiario } from "@/lib/placa-servico";
 import { hojeBrasilia } from "@/lib/relatorios";
+import { z } from "zod";
+import { chaveModelo, type FotoWiki } from "@/lib/veiculo-modelo";
 
 const ERROS = { duplicado: "Já existe um veículo com esta placa na oficina." };
 
@@ -87,4 +89,27 @@ export async function excluirVeiculo(id: string, _: EstadoForm): Promise<EstadoF
   if (!count) return { erro: "Veículo não encontrado." };
   revalidatePath("/veiculos");
   redirect("/veiculos");
+}
+
+/** Guarda a foto do modelo achada na Wikipédia pelo navegador (ou que não há foto livre). */
+export async function salvarFotoModelo(marca: string, modelo: string, foto: FotoWiki | null): Promise<{ erro?: string }> {
+  const { supabase, perfil } = await exigirPerfil();
+  if (!podeEditarCadastros(perfil.papel)) return { erro: "Sem permissão." };
+  const chave = chaveModelo(marca, modelo);
+  if (!chave || marca.length > 60 || modelo.length > 60) return { erro: "Modelo inválido." };
+  const r = z.object({
+    url: z.string().max(600).startsWith("https://upload.wikimedia.org/"),
+    pagina: z.string().max(600).startsWith("https://commons.wikimedia.org/"),
+    credito: z.string().max(200).nullable(),
+    licenca: z.string().max(60).nullable(),
+    artigo: z.string().max(200),
+  }).nullable().safeParse(foto);
+  if (!r.success) return { erro: "Foto inválida." };
+  const { error } = await supabase.rpc("salvar_foto_modelo", {
+    p_chave: chave, p_marca: marca, p_modelo: modelo,
+    p_imagem_url: r.data?.url ?? null, p_pagina: r.data?.pagina ?? null,
+    p_credito: r.data?.credito ?? null, p_licenca: r.data?.licenca ?? null, p_artigo: r.data?.artigo ?? null,
+  });
+  if (error) return { erro: mensagemErroBanco(error) };
+  return {};
 }

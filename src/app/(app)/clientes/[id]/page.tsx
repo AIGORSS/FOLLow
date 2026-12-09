@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import type { Cliente, Veiculo } from "@/lib/tipos";
-import { formatarPlaca, linkWhatsApp } from "@/lib/validacao";
-import { BotaoLink, Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
+import { linkWhatsApp } from "@/lib/validacao";
+import { BotaoLink, Cabecalho, Cartao, Vazio } from "@/components/ui";
 import { FormCliente } from "../form-cliente";
 import { ExcluirCliente } from "../excluir";
+import { CartaoVeiculo } from "@/components/veiculo/cartao-veiculo";
+import { BuscarFotosModelos } from "@/components/veiculo/foto-modelo";
+import { carregarFotosVeiculos } from "@/lib/veiculo-foto";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -15,12 +18,13 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
   const { supabase, perfil } = await exigirPerfil();
   const [{ data: cliente }, { data: veiculos }] = await Promise.all([
     supabase.from("clientes").select("*").eq("id", id).maybeSingle(),
-    supabase.from("veiculos").select("id, placa, marca, modelo, ano, cor").eq("cliente_id", id).order("placa"),
+    supabase.from("veiculos").select("id, placa, marca, modelo, ano, cor, motorizacao, combustivel").eq("cliente_id", id).order("placa"),
   ]);
   if (!cliente) notFound();
 
   const c = cliente as Cliente;
-  const lista = (veiculos ?? []) as Pick<Veiculo, "id" | "placa" | "marca" | "modelo" | "ano" | "cor">[];
+  const lista = (veiculos ?? []) as Pick<Veiculo, "id" | "placa" | "marca" | "modelo" | "ano" | "cor" | "motorizacao" | "combustivel">[];
+  const { fotos, buscar } = await carregarFotosVeiculos(supabase, lista);
   const editavel = podeEditarCadastros(perfil.papel);
   const whats = linkWhatsApp(c.telefone);
 
@@ -45,16 +49,14 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
           <ul className="grid gap-3 sm:grid-cols-2">
             {lista.map((v) => (
               <li key={v.id}>
-                <Link href={`/veiculos/${v.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-500">
-                  <Placa valor={formatarPlaca(v.placa)} />
-                  <span className="truncate text-sm">
-                    {[v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ") || "Sem detalhes"}
-                  </span>
+                <Link href={`/veiculos/${v.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-500">
+                  <CartaoVeiculo veiculo={v} foto={fotos.get(v.id)} compacto />
                 </Link>
               </li>
             ))}
           </ul>
         )}
+        {editavel && buscar.size > 0 && <BuscarFotosModelos modelos={[...buscar.values()]} />}
       </section>
 
       <Cartao>

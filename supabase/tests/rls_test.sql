@@ -914,6 +914,29 @@ reset role;
 select pg_temp.igual((select count(*) from public.retiradas where atendimento_id = :'at6' and confirmado_nome = 'Maria Cliente' and confirmado_ip = '1.2.3.4'), 1, 'confirmação grava nome, IP e aparelho');
 select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at6' and texto = 'Maria Cliente confirmou o recebimento do veículo pelo link.'), 1, 'confirmação na linha do tempo');
 
+-- Cartão do veículo: motorização/combustível e foto do modelo (Wikimedia), compartilhada entre oficinas
+reset role;
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro($$update public.veiculos set motorizacao = repeat('x', 41) where oficina_id = public.oficina_atual()$$, 'check');
+select public.salvar_foto_modelo('honda civic', 'Honda', 'Civic', 'https://upload.wikimedia.org/a.jpg', 'https://commons.wikimedia.org/wiki/File:A.jpg', 'Fulano', 'CC BY-SA 4.0', 'Honda Civic');
+select pg_temp.esperar_erro($$select public.salvar_foto_modelo('honda fit', 'Honda', 'Fit', 'https://exemplo.com/a.jpg', 'https://commons.wikimedia.org/wiki/File:A.jpg')$$, 'check');
+select pg_temp.esperar_erro($$select public.salvar_foto_modelo('honda fit', 'Honda', 'Fit', 'https://upload.wikimedia.org/a.jpg')$$, 'Foto inválida');
+select public.salvar_foto_modelo('honda civic', 'Honda', 'Civic', 'https://upload.wikimedia.org/b.jpg', 'https://commons.wikimedia.org/wiki/File:B.jpg');
+select pg_temp.igual((select count(*) from public.modelos_veiculo where chave = 'honda civic' and imagem_url like '%/a.jpg'), 1, 'foto do modelo não é trocada sem pedir');
+select public.salvar_foto_modelo('honda civic', 'Honda', 'Civic', 'https://upload.wikimedia.org/b.jpg', 'https://commons.wikimedia.org/wiki/File:B.jpg', null, null, null, true);
+select pg_temp.igual((select count(*) from public.modelos_veiculo where chave = 'honda civic' and imagem_url like '%/b.jpg'), 1, 'administrador troca a foto do modelo');
+select pg_temp.esperar_erro($$insert into public.modelos_veiculo (chave, marca, modelo) values ('fiat uno', 'Fiat', 'Uno')$$, 'permission denied');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.modelos_veiculo where chave = 'honda civic'), 1, 'foto do modelo vale para todas as oficinas');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro($$select public.salvar_foto_modelo('fiat uno', 'Fiat', 'Uno')$$, 'Sem permissão');
+reset role;
+set role anon;
+select pg_temp.esperar_erro($$select count(*) from public.modelos_veiculo$$, 'permission denied');
+select pg_temp.esperar_erro($$select public.salvar_foto_modelo('fiat uno', 'Fiat', 'Uno')$$, 'permission denied');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

@@ -28,6 +28,8 @@ import { ContatoRapido } from "@/components/contato";
 import { proximoPasso } from "@/lib/proximo-passo";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
+import { CartaoVeiculo } from "@/components/veiculo/cartao-veiculo";
+import { carregarFotosVeiculos } from "@/lib/veiculo-foto";
 import { rotuloBox } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Atendimento" };
@@ -51,7 +53,7 @@ export default async function DetalheAtendimento({
   ] = await Promise.all([
     supabase
       .from("atendimentos")
-      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor), oficinas(nome, exigir_revisao_final)")
+      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor, motorizacao, combustivel), oficinas(nome, exigir_revisao_final)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("checklists").select("*, urls_expiram_em").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle(),
@@ -77,7 +79,7 @@ export default async function DetalheAtendimento({
 
   const atendimento = a as Atendimento & {
     clientes: { id: string; nome: string; telefone: string | null } | null;
-    veiculos: { id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null } | null;
+    veiculos: { id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null; motorizacao: string | null; combustivel: string | null } | null;
     oficinas: { nome: string; exigir_revisao_final: boolean } | null;
   };
   const checklist = ck as (Checklist & { urls_expiram_em: string | null }) | null;
@@ -120,6 +122,7 @@ export default async function DetalheAtendimento({
 
   const v = atendimento.veiculos;
   const c = atendimento.clientes;
+  const { fotos: fotosVeiculo } = await carregarFotosVeiculos(supabase, v ? [v] : []);
   const link = `${await origemAtual()}/c/${atendimento.token_publico}`;
   const tel = somenteDigitos(c?.telefone ?? "");
   const mensagem = `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +
@@ -171,6 +174,11 @@ export default async function DetalheAtendimento({
 
   const resumo = (
     <>
+      {v && (
+        <Cartao className="mb-4">
+          <CartaoVeiculo veiculo={v} foto={fotosVeiculo.get(v.id)} compacto />
+        </Cartao>
+      )}
       <Cartao className="mb-4">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
           <span>Responsável: <strong className="text-slate-900">{responsavel ?? "—"}</strong></span>

@@ -9,6 +9,9 @@ import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { historicoVeiculo, type ChecklistHistorico } from "@/lib/checklist";
 import { ExcluirVeiculo, FormVeiculo } from "../form-veiculo";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
+import { CartaoVeiculo } from "@/components/veiculo/cartao-veiculo";
+import { BuscarFotosModelos } from "@/components/veiculo/foto-modelo";
+import { carregarFotosVeiculos } from "@/lib/veiculo-foto";
 
 export const metadata: Metadata = { title: "Veículo" };
 
@@ -39,6 +42,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
     ...(c as unknown as ChecklistHistorico),
     numero: (c.atendimentos as unknown as { numero: number }).numero,
   })));
+  const { fotos, buscar } = await carregarFotosVeiculos(supabase, [veiculo]);
   const dataCurta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const { data: clientes } = editavel
     ? await supabase.from("clientes").select("id, nome").order("nome").limit(1000)
@@ -56,6 +60,10 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
           {editavel && veiculo.clientes && <BotaoLink href={`/atendimentos/novo?veiculo=${veiculo.id}`}>Novo atendimento</BotaoLink>}
         </>}
       />
+      <Cartao className="mb-6">
+        <CartaoVeiculo veiculo={veiculo} foto={fotos.get(veiculo.id)} />
+        {editavel && buscar.size > 0 && <BuscarFotosModelos modelos={[...buscar.values()]} />}
+      </Cartao>
       <Cartao className="mb-6">
         <h2 className="mb-3 font-semibold">Atendimentos</h2>
         {atendimentos.length === 0 ? (
