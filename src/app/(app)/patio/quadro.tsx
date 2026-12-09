@@ -10,6 +10,7 @@ import { avisar } from "@/components/toast";
 import { IconeStatus } from "@/components/os/status-etiqueta";
 import { rotuloBox, semCaixaAlta } from "@/lib/texto";
 import { Icone } from "@/components/icone";
+import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { usePreferenciaLocal } from "@/components/preferencia-local";
 
 export type CartaoPatio = {
@@ -17,6 +18,7 @@ export type CartaoPatio = {
   numero: number;
   status: StatusAtendimento;
   placa: string;
+  marca: string | null;
   veiculo: string;
   cliente: string;
   responsavel: string | null;
@@ -141,7 +143,8 @@ export function QuadroPatio({ cartoes, editor }: { cartoes: CartaoPatio[]; edito
                   >
                     <Link href={`/atendimentos/${c.id}`} className="block hover:text-marca-700">
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`whitespace-nowrap rounded border-2 border-slate-800 px-1.5 font-mono text-xs font-bold ${compacto ? "tracking-normal" : "tracking-wider"}`}>{c.placa}</span>
+                        {!compacto && <LogoMarca marca={c.marca} tamanho="sm" />}
+                        <span className={`mr-auto whitespace-nowrap rounded border-2 border-slate-800 px-1.5 font-mono text-xs font-bold ${compacto ? "tracking-normal" : "tracking-wider"}`}>{c.placa}</span>
                         {!compacto && <span className="text-xs font-semibold text-slate-500">#{c.numero}</span>}
                       </div>
                       <p className="mt-1.5 truncate text-sm font-medium">{semCaixaAlta(c.veiculo) || "Veículo"}</p>

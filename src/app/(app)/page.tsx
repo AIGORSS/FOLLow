@@ -58,6 +58,7 @@ export default async function Painel() {
     numero: l.numero,
     status: l.status,
     placa: l.veiculos ? formatarPlaca(l.veiculos.placa) : "—",
+    marca: l.veiculos?.marca ?? null,
     veiculo: semCaixaAlta([l.veiculos?.marca, l.veiculos?.modelo].filter(Boolean).join(" ")),
     cliente: semCaixaAlta(l.clientes?.nome ?? ""),
     previsao: l.previsao_entrega ? previsaoCurta(l.previsao_entrega) : null,

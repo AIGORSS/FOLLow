@@ -7,6 +7,7 @@ export type CarroPainel = {
   numero: number;
   status: StatusAtendimento;
   placa: string;
+  marca?: string | null;
   veiculo: string;
   cliente: string;
   previsao: string | null;
@@ -70,6 +71,7 @@ export type Atencao = {
   atendimentoId: string;
   numero: number;
   placa: string;
+  marca?: string | null;
   veiculo: string;
   cliente: string;
   motivo: "atrasado" | "orcamento" | "pronto" | "pecas" | "sem_responsavel";
@@ -104,7 +106,7 @@ export function itensAtencao(e: EntradaAtencao): Atencao[] {
   const agora = e.agora ?? Date.now();
   const itens: Atencao[] = [];
   const base = (c: EntradaAtencao["carros"][number]) => ({
-    atendimentoId: c.id, numero: c.numero, placa: c.placa, veiculo: c.veiculo, cliente: c.cliente,
+    atendimentoId: c.id, numero: c.numero, placa: c.placa, marca: c.marca, veiculo: c.veiculo, cliente: c.cliente,
   });
   const primeiro = (nome: string) => nome.split(" ")[0] || nome;
   const carro = (c: CarroPainel) => [c.veiculo, c.placa].filter(Boolean).join(" · ");

@@ -8,6 +8,7 @@ import {
   type Atencao, type CarroPainel, type Filtro,
 } from "@/lib/painel";
 import { Alerta, Cartao, Etiqueta, Placa } from "@/components/ui";
+import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { receberPeca } from "./atendimentos/os-actions";
 import { avisar } from "@/components/toast";
 import { Icone, type NomeIcone } from "@/components/icone";
@@ -63,6 +64,7 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
                 {lista.map((c) => (
                   <li key={c.id}>
                     <Link href={`/atendimentos/${c.id}`} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-3 hover:bg-slate-50">
+                      <LogoMarca marca={c.marca} tamanho="sm" />
                       <Placa valor={c.placa} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{c.veiculo || "Veículo"} · {c.cliente}</span>
@@ -181,6 +183,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
             return (
               <li key={i.chave} className="py-1">
                 <Link href={`/atendimentos/${i.atendimentoId}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-50">
+                  <LogoMarca marca={i.marca} tamanho="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-2">
                       <Etiqueta cor={COR_MOTIVO[i.motivo]}>{ROTULO_MOTIVO[i.motivo]}</Etiqueta>

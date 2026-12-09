@@ -5,6 +5,7 @@ import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/t
 import { buscaPorDescricao } from "@/lib/veiculo-modelo";
 import { formatarPlaca, formatarTelefone, limparBusca, normalizarPlaca, somenteDigitos, validarPlaca } from "@/lib/validacao";
 import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
+import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { ContatoRapido } from "@/components/contato";
 import { CampoBusca } from "./campo-busca";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
@@ -89,6 +90,7 @@ export default async function PaginaBuscar({ searchParams }: { searchParams: Pro
             return (
               <li key={v.id} className="flex items-center gap-3 px-4 py-3">
                 <Link href={`/veiculos/${v.id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:text-marca-700">
+                  <LogoMarca marca={v.marca} tamanho="sm" />
                   <Placa valor={formatarPlaca(v.placa)} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{[v.marca, v.modelo, v.ano, v.motorizacao].filter(Boolean).join(" ") || "—"}</span>

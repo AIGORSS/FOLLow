@@ -7,6 +7,7 @@ import { ItensNaoAutorizados, SugerirAdicional } from "@/components/os/autorizac
 import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
+import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { ListaTarefas } from "@/components/os/tarefas";
 import { MudarStatus } from "@/components/os/status";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
@@ -69,8 +70,9 @@ export default async function MinhasOS() {
       <Cartao key={l.id} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <Link href={`/atendimentos/${l.id}`} className="flex items-center gap-3 hover:underline">
-            {v && <Placa valor={formatarPlaca(v.placa)} />}
+            <LogoMarca marca={v?.marca} />
             <span>
+              {v && <span className="mb-0.5 block"><Placa valor={formatarPlaca(v.placa)} /></span>}
               <span className="block font-semibold">{semCaixaAlta([v?.marca, v?.modelo].filter(Boolean).join(" ")) || "Veículo"}</span>
               <span className="text-sm text-slate-500">
                 Nº {l.numero}{v?.cor ? ` · ${semCaixaAlta(v.cor)}` : ""}{l.box ? ` · ${rotuloBox(l.box)}` : ""}
