@@ -163,8 +163,12 @@ supabase/
   **internos** por padrão; marque "Mostrar para o cliente" para aparecerem na página de acompanhamento.
 - **Acompanhamento** (`/a/<token>`): o cliente vê a etapa atual, a previsão, os serviços aprovados
   e o histórico público, sem login. A página se atualiza a cada minuto.
+- **Só executa o que foi autorizado**: a aba Serviço e o Minhas OS mostram o que está aguardando o cliente e o que ele
+  recusou ("não executar"). Quem encontra outro problema usa **+ Serviço adicional** (descrição, prioridade, motivo); o
+  balcão inclui a sugestão no orçamento (complementar, se já houver aprovado) ou a descarta com motivo. Tarefa criada
+  direto na OS é **interna** (sem cobrança).
 - **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em
-  Ajustes → Oficina). Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
+  Ajustes → Oficina). Se nenhum serviço foi aprovado, o carro é devolvido sem cobrança e sem revisão. Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
 - **Entrega**: só a partir de "Pronto para retirada", sem check-list de saída em rascunho e sem tarefa aberta (ou com
   liberação do administrador). Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina).
   Depois de entregue, o status fica travado.

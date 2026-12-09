@@ -32,6 +32,8 @@ export type SituacaoAtendimento = {
   /** Entregue e com o financeiro regularizado. */
   encerrada?: boolean;
   temResponsavel: boolean;
+  /** Serviços adicionais sugeridos pela equipe que ainda não foram orçados nem descartados. */
+  sugestoesPendentes?: number;
 };
 
 /** O que fazer agora neste atendimento — mostrado em destaque no topo da tela. */
@@ -57,9 +59,25 @@ export function proximoPasso(s: SituacaoAtendimento): ProximoPasso | null {
   const enviado = s.orcamentos.find((o) => o.status === "enviado");
   const aprovado = s.orcamentos.some((o) => o.status === "aprovado" || o.status === "aprovado_parcial");
 
+  const recusado = s.orcamentos.some((o) => o.status === "recusado");
+
   if (s.editor) {
+    if (s.sugestoesPendentes && !enviado) {
+      return {
+        titulo: s.sugestoesPendentes === 1 ? "Orçar o serviço adicional sugerido" : `Orçar ${s.sugestoesPendentes} serviços adicionais sugeridos`,
+        detalhe: "A equipe encontrou algo fora do autorizado. Inclua no orçamento ou descarte com o motivo.",
+        aba: "orcamento", rotulo: "Ver sugestões", tom: "alerta",
+      };
+    }
     if (rascunho) return { titulo: "Enviar o orçamento ao cliente", detalhe: "O orçamento está em rascunho.", href: `${base}/orcamento/${rascunho.id}`, rotulo: "Abrir orçamento", tom: "acao" };
     if (enviado) return { titulo: "Aguardando o cliente aprovar o orçamento", detalhe: "Se ele demorar, reenvie o link pelo WhatsApp.", href: `${base}/orcamento/${enviado.id}`, rotulo: "Ver orçamento", tom: "espera" };
+    if (!aprovado && recusado && !["pronto", "controle_qualidade"].includes(s.status)) {
+      return {
+        titulo: "Orçamento recusado",
+        detalhe: "Faça uma nova versão ou devolva o carro sem cobrança (mude a etapa para Pronto para retirada).",
+        aba: "orcamento", rotulo: "Ver orçamento", tom: "alerta",
+      };
+    }
     if (!aprovado && ["recebido", "em_diagnostico"].includes(s.status)) {
       return { titulo: "Montar o orçamento", detalhe: "Depois do diagnóstico, monte e envie o orçamento.", aba: "orcamento", rotulo: "Ir para orçamento", tom: "acao" };
     }
@@ -69,6 +87,9 @@ export function proximoPasso(s: SituacaoAtendimento): ProximoPasso | null {
 
   if (s.status === "pronto") {
     if (!s.editor) return { titulo: "Pronto para retirada", tom: "feito" };
+    if (!aprovado && s.saldo <= 0) {
+      return { titulo: "Devolver o veículo", detalhe: "Nenhum serviço foi aprovado: a entrega é sem cobrança e encerra a OS.", aba: "entrega", rotulo: "Registrar entrega", tom: "acao" };
+    }
     if (s.saldo > 0) return { titulo: "Receber o pagamento", detalhe: `Falta receber ${moeda(s.saldo)}.`, aba: "entrega", rotulo: "Registrar pagamento", tom: "acao" };
     if (s.checklistSaida === "nenhum" || s.checklistSaida === "rascunho") {
       return { titulo: "Fazer o check-list de saída", detalhe: "Recomendado antes de entregar o carro.", aba: "entrega", rotulo: "Check-list de saída", tom: "acao" };

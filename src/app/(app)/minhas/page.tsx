@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { atrasado, dataHora, type Tarefa } from "@/lib/os";
-import { carregarPessoas, carregarTarefas } from "@/lib/os-dados";
+import { carregarDecisoes, carregarPessoas, carregarSugestoes, carregarTarefas } from "@/lib/os-dados";
+import { ItensNaoAutorizados, SugerirAdicional } from "@/components/os/autorizacao";
 import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
@@ -30,9 +31,12 @@ export default async function MinhasOS() {
     .order("previsao_entrega", { ascending: true, nullsFirst: false })
     .limit(300);
   const linhas = (data ?? []) as unknown as Linha[];
-  const [pessoas, { tarefas, abertos }] = await Promise.all([
+  const ids = linhas.map((l) => l.id);
+  const [pessoas, { tarefas, abertos }, decisoes, sugestoes] = await Promise.all([
     carregarPessoas(supabase),
-    carregarTarefas(supabase, linhas.map((l) => l.id)),
+    carregarTarefas(supabase, ids),
+    carregarDecisoes(supabase, ids),
+    carregarSugestoes(supabase, ids, true),
   ]);
   const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
   const tarefasDe = (id: string) => tarefas.filter((t) => t.atendimento_id === id);
@@ -86,6 +90,15 @@ export default async function MinhasOS() {
           mostrarProgresso={visiveis.length > 1}
           grande
         />
+        <ItensNaoAutorizados
+          aguardando={decisoes.aguardando.filter((i) => i.atendimento_id === l.id)}
+          recusados={decisoes.recusados.filter((i) => i.atendimento_id === l.id)}
+        />
+        {sugestoes.some((s) => s.atendimento_id === l.id) && (
+          <p className="text-sm text-amber-800">
+            Sugerido e aguardando orçamento: {sugestoes.filter((s) => s.atendimento_id === l.id).map((s) => s.descricao).join("; ")}
+          </p>
+        )}
         {apenasMinhas && (
           <AcoesMecanico
             atendimentoId={l.id}
@@ -93,6 +106,7 @@ export default async function MinhasOS() {
             legenda={tarefaRodando?.atendimento_id === l.id ? tarefaRodando.descricao : undefined}
           />
         )}
+        {apenasMinhas && <SugerirAdicional atendimentoId={l.id} grande />}
         <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <MudarStatus atendimentoId={l.id} status={l.status} editor={podeEditarCadastros(perfil.papel)} />
           <Link href={`/atendimentos/${l.id}`} className="text-sm font-semibold text-marca-700 hover:underline">

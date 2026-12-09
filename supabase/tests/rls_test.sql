@@ -790,6 +790,38 @@ select pg_temp.igual((select count(*) from public.atendimentos where id = :'at3'
 reset role;
 update public.perfis set papel = 'mecanico' where id = '00000000-0000-0000-0000-00000000000c';
 
+-- Etapa 2 AutoSyn: sugestão de serviço adicional e devolução sem serviço aprovado (D-08)
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id)
+  select public.oficina_atual(), v.cliente_id, v.id from public.veiculos v limit 1 returning id as at4 \gset
+select public.mudar_status_atendimento(:'at4', 'pronto');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at4' and status = 'pronto'), 1, 'sem serviço aprovado, pronto não exige revisão final');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select public.sugerir_servico_adicional(:'at4', 'Trocar bieleta', 'servico', 'urgente', 'Folga na dianteira') as sg1 \gset
+select pg_temp.igual((select count(*) from public.sugestoes_servico where atendimento_id = :'at4' and situacao = 'pendente' and criado_por = auth.uid()), 1, 'mecânico sugere serviço adicional');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at4' and texto like 'Serviço adicional sugerido por % Trocar bieleta (urgente). Motivo: Folga na dianteira%'), 1, 'sugestão na linha do tempo');
+select pg_temp.esperar_erro(format($$insert into public.sugestoes_servico (oficina_id, atendimento_id, descricao) values (public.oficina_atual(), %L, 'X')$$, :'at4'), 'permission denied');
+select pg_temp.esperar_erro(format($$select public.incluir_sugestao_orcamento(%L)$$, :'sg1'), 'não encontrada');
+select pg_temp.esperar_erro(format($$select public.descartar_sugestao(%L)$$, :'sg1'), 'não encontrada');
+select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, '   ')$$, :'at4'), 'Descreva');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.sugestoes_servico), 0, 'oficina B não vê sugestões de A');
+select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, 'Invasão')$$, :'at4'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.sugerir_servico_adicional(:'at4', 'Lavar motor') as sg2 \gset
+select public.incluir_sugestao_orcamento(:'sg1') as orc4 \gset
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc4' and descricao = 'Trocar bieleta' and prioridade = 'urgente' and preco_unitario = 0), 1, 'sugestão vira item do orçamento em rascunho');
+select pg_temp.igual((select count(*) from public.sugestoes_servico where id = :'sg1' and situacao = 'orcada' and orcamento_item_id is not null), 1, 'sugestão marcada como orçada');
+select pg_temp.esperar_erro(format($$select public.incluir_sugestao_orcamento(%L)$$, :'sg1'), 'já foi resolvida');
+select public.descartar_sugestao(:'sg2', 'Cliente não quer');
+select pg_temp.igual((select count(*) from public.sugestoes_servico where id = :'sg2' and situacao = 'descartada' and motivo_descarte = 'Cliente não quer'), 1, 'balcão descarta a sugestão com motivo');
+select public.registrar_entrega(:'at4');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at4' and encerrado_em is not null), 1, 'devolvido sem serviço aprovado: encerrado');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at4' and texto = 'OS encerrada sem execução de serviços (sem cobrança)'), 1, 'encerramento sem cobrança na linha do tempo');
+select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, 'Depois da entrega')$$, :'at4'), 'encerrado');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

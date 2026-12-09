@@ -23,12 +23,14 @@ Critério de pronto: o E2E cobre pronto → entrega → pagamento parcial → sa
 
 **Como ficou:** "Encerrada" virou o marco `encerrado_em` em vez de um status novo (decisão T-11), para não mexer em pátio, avisos, garantia, estoque e indicadores, que usam `entregue`. A entrega agora também é bloqueada por tarefas abertas, salvo exceção. Os testes de banco cobrem cada regra. O E2E foi atualizado para passar pela exceção do administrador e conferir "OS encerrada".
 
-## Etapa 2 — Só executa o que foi autorizado (P0)
+## Etapa 2 — Só executa o que foi autorizado (P0) ✅ implementada
 
 1. A **tarefa avulsa** deixa de aceitar o tipo serviço cobrável e passa a ser "tarefa interna". O botão "Serviço adicional" abre um orçamento complementar.
 2. O mecânico vê, na OS, as seções **Autorizado** / **Aguardando aprovação** / **Recusado — não executar**.
 3. O mecânico pode **sugerir serviço adicional** (descrição, prioridade, justificativa, foto). A sugestão vira item do orçamento complementar em rascunho, e a OS ganha a flag "adicional pendente de aprovação".
 4. A decisão do cliente por item passa a ter três valores: aprovado, recusado ou **lembrar depois**. "Lembrar depois" alimenta o pós-venda e o histórico do veículo.
+
+**Como ficou:** a sugestão é uma tabela própria (`sugestoes_servico`) e o balcão decide: "Incluir no orçamento" (vai para o rascunho atual ou cria um, com preço a definir) ou "Descartar" com motivo; os dois ficam na linha do tempo. O mecânico vê "Aguardando aprovação — não executar ainda" e "Recusado — não executar" na aba Serviço e no Minhas OS; o que está aprovado já são as tarefas da OS. A tarefa avulsa virou "tarefa interna (sem cobrança)". A foto da sugestão fica pelo botão Foto que já existe. D-08 decidida: sem serviço aprovado, devolve sem cobrança e sem revisão final (T-15). O item 4 ("lembrar depois") ficou para a Etapa 3, junto do diagnóstico estruturado (T-16).
 
 ## Etapa 3 — Diagnóstico técnico estruturado (P0)
 
@@ -64,4 +66,4 @@ As melhorias de usabilidade do check-list (Tudo OK, etapas com barra de progress
 
 ## Próxima tarefa técnica recomendada
 
-**Etapa 2:** só executar o que foi autorizado (tarefa avulsa sem cobrança, visão autorizado/pendente/recusado para o mecânico, sugestão de serviço adicional).
+**Etapa 3:** diagnóstico técnico estruturado (catálogo por grupos, achados com justificativa e foto, "enviar para orçamento") e a decisão "lembrar depois".

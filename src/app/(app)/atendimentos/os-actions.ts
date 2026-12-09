@@ -326,3 +326,49 @@ export async function marcarAviso(avisoId: string, situacao: "enviada" | "descar
   revalidatePath("/", "layout");
   return {};
 }
+
+// ------------------------------------------------------------------ Serviço adicional (autorização)
+
+/** Mecânico (ou balcão) sugere um serviço fora do autorizado: vira pendência de orçamento, nunca execução direta. */
+export async function sugerirServicoAdicional(atendimentoId: string, _: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  const { supabase } = await exigirPerfil();
+  if (!uuid.safeParse(atendimentoId).success) return { erro: "Atendimento inválido." };
+  const valores = lerForm(formData);
+  const r = z.object({
+    descricao: z.string().trim().min(1, "Descreva o serviço").max(300, "Descrição muito longa"),
+    tipo: z.enum(["servico", "peca"]).default("servico"),
+    prioridade: z.enum(["urgente", "recomendado", "pode_esperar"]).default("recomendado"),
+    justificativa: z.string().trim().max(500, "Motivo muito longo").optional(),
+  }).safeParse(valores);
+  if (!r.success) return { erro: r.error.issues[0].message, valores };
+  const { error } = await supabase.rpc("sugerir_servico_adicional", {
+    p_atendimento: atendimentoId,
+    p_descricao: r.data.descricao,
+    p_tipo: r.data.tipo,
+    p_prioridade: r.data.prioridade,
+    p_justificativa: r.data.justificativa || null,
+  });
+  if (error) return { erro: mensagemErroBanco(error), valores };
+  await revalidar(atendimentoId);
+  return { sucesso: "Sugestão enviada ao balcão. Só execute depois da autorização do cliente." };
+}
+
+/** Balcão leva a sugestão para o orçamento (rascunho atual ou novo) e abre o editor para precificar. */
+export async function incluirSugestao(atendimentoId: string, sugestaoId: string): Promise<Resultado> {
+  const { supabase } = await exigirEditor();
+  if (!uuid.safeParse(sugestaoId).success || !uuid.safeParse(atendimentoId).success) return { erro: "Sugestão inválida." };
+  const { data, error } = await supabase.rpc("incluir_sugestao_orcamento", { p_sugestao: sugestaoId });
+  if (error) return { erro: mensagemErroBanco(error) };
+  await revalidar(atendimentoId);
+  redirect(`/atendimentos/${atendimentoId}/orcamento/${data as string}`);
+}
+
+export async function descartarSugestao(atendimentoId: string, sugestaoId: string, motivo: string): Promise<Resultado> {
+  const { supabase } = await exigirEditor();
+  if (!uuid.safeParse(sugestaoId).success) return { erro: "Sugestão inválida." };
+  const texto = motivo.trim().slice(0, 300);
+  const { error } = await supabase.rpc("descartar_sugestao", { p_sugestao: sugestaoId, p_motivo: texto || null });
+  if (error) return { erro: mensagemErroBanco(error) };
+  await revalidar(atendimentoId);
+  return {};
+}

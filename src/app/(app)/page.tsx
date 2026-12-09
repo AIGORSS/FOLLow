@@ -195,8 +195,20 @@ export default async function Painel() {
   const carrosTela: CarroPainel[] = carros.map(({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }) =>
     ({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }));
 
+  // Serviços adicionais que a equipe sugeriu e o balcão ainda não orçou.
+  const { data: listaSugestoes } = editor && ids.length
+    ? await supabase.from("sugestoes_servico").select("atendimento_id").eq("situacao", "pendente").in("atendimento_id", ids)
+    : { data: [] };
+  const carrosSugestao = [...new Set(((listaSugestoes ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id))];
+
   // Pendências da oficina que entram no topo do bloco "Agora".
   const pendencias: Pendencia[] = [];
+  if (carrosSugestao.length > 0) pendencias.push({
+    chave: "sugestoes", icone: "alerta", tom: "ambar", acao: "Orçar",
+    href: `/atendimentos/${carrosSugestao[0]}?aba=orcamento`,
+    texto: `${listaSugestoes!.length} ${listaSugestoes!.length === 1 ? "serviço adicional sugerido" : "serviços adicionais sugeridos"} pela equipe aguardando orçamento`
+      + (carrosSugestao.length > 1 ? ` (${carrosSugestao.length} carros)` : ""),
+  });
   if (contasVencendo > 0) pendencias.push({
     chave: "contas", icone: "dinheiro", tom: "vermelho", href: "/financeiro#pagar", acao: "Pagar",
     texto: `${contasVencendo} ${contasVencendo === 1 ? "conta vencida ou vencendo hoje" : "contas vencidas ou vencendo hoje"} · ${moeda(valorContas)}`,
@@ -218,7 +230,7 @@ export default async function Painel() {
       <Cabecalho titulo={`Olá, ${perfil.nome.split(" ")[0]}`} descricao="Resumo da oficina · atualiza sozinho" />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
-        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
+        tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "sugestoes_servico", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
       />
 
       {passos && <PrimeirosPassos passos={passos} />}

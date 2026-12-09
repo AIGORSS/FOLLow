@@ -13,7 +13,8 @@ import { Compartilhar } from "./compartilhar";
 import { BotaoNovoOrcamento } from "./orcamento/[oid]/acoes";
 import { COR_STATUS_ORCAMENTO, NOMES_STATUS_ORCAMENTO, moeda, type StatusOrcamento } from "@/lib/orcamento";
 import { atrasado, dataHora, type Pagamento } from "@/lib/os";
-import { carregarEventos, carregarPessoas, carregarTarefas } from "@/lib/os-dados";
+import { carregarDecisoes, carregarEventos, carregarPessoas, carregarSugestoes, carregarTarefas } from "@/lib/os-dados";
+import { ItensNaoAutorizados, ListaSugestoes, SugerirAdicional } from "@/components/os/autorizacao";
 import { ListaTarefas, NovaTarefa } from "@/components/os/tarefas";
 import { LinhaTempo, NovoRegistro } from "@/components/os/linha-tempo";
 import { MudarStatus } from "@/components/os/status";
@@ -46,7 +47,7 @@ export default async function DetalheAtendimento({
   // Tudo o que só depende do id sai junto (antes era uma consulta depois da outra).
   const [
     { data: a }, { data: ck }, { data: listaOrcamentos }, pessoas,
-    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes },
+    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes }, decisoes, sugestoes,
   ] = await Promise.all([
     supabase
       .from("atendimentos")
@@ -67,6 +68,8 @@ export default async function DetalheAtendimento({
       : Promise.resolve({ data: [] }),
     editor ? carregarAvisos(supabase, { atendimentoId: id, limite: 10 }) : Promise.resolve([]),
     supabase.from("excecoes_atendimento").select("tipo, justificativa, valor, created_at").eq("atendimento_id", id).order("created_at"),
+    carregarDecisoes(supabase, [id]),
+    carregarSugestoes(supabase, [id], true),
   ]);
   if (!a) notFound();
 
@@ -101,7 +104,8 @@ export default async function DetalheAtendimento({
   const excecoes = (listaExcecoes ?? []) as { tipo: "pronto_sem_revisao" | "entrega_com_pendencia" | "credito_autorizado"; justificativa: string; valor: number | null; created_at: string }[];
   const temExcecao = (tipo: (typeof excecoes)[number]["tipo"]) => excecoes.some((e) => e.tipo === tipo);
   const situacao = situacaoFinanceira(totalAprovado, totalAprovado - saldo, temExcecao("credito_autorizado"));
-  const revisaoObrigatoria = atendimento.oficinas?.exigir_revisao_final !== false;
+  // Sem serviço aprovado (orçamento recusado), o carro é devolvido sem cobrança e sem revisão final (D-08).
+  const revisaoObrigatoria = atendimento.oficinas?.exigir_revisao_final !== false && temAprovado;
   const saidaAssinada = Boolean(checklistSaida?.finalizado_em);
   const tarefasAbertas = tarefas.filter((t) => t.status !== "concluida").length;
   const entregue = atendimento.status === "entregue";
@@ -145,6 +149,7 @@ export default async function DetalheAtendimento({
     checklistSaida: !checklistSaida ? "nenhum" : checklistSaida.finalizado_em ? "assinado" : "rascunho",
     revisaoObrigatoria: revisaoObrigatoria && !temExcecao("pronto_sem_revisao"),
     encerrada: Boolean(atendimento.encerrado_em),
+    sugestoesPendentes: sugestoes.length,
     temResponsavel: Boolean(atendimento.mecanico_id) || servicos.some((t) => t.mecanico_id),
   });
 
@@ -227,6 +232,11 @@ export default async function DetalheAtendimento({
           <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} />
         )}
       </div>
+      {editor && sugestoes.length > 0 && (
+        <div className="mb-4">
+          <ListaSugestoes atendimentoId={id} sugestoes={sugestoes} pessoas={pessoasTarefa} editor />
+        </div>
+      )}
       {orcamentos.length === 0 ? (
         <p className="text-sm text-slate-500">Nenhum orçamento ainda.</p>
       ) : (
@@ -263,12 +273,22 @@ export default async function DetalheAtendimento({
         </div>
       </div>
       <ListaTarefas tarefas={tarefas} abertos={abertos} usuarioId={perfil.id} editor={editor} encerrado={encerrado} pessoas={pessoasTarefa} />
+      {!encerrado && (
+        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
+          <ItensNaoAutorizados aguardando={decisoes.aguardando} recusados={decisoes.recusados} />
+          <ListaSugestoes atendimentoId={id} sugestoes={sugestoes} pessoas={pessoasTarefa} editor={editor} />
+          <div><SugerirAdicional atendimentoId={id} /></div>
+          <p className="text-xs text-slate-500">
+            Serviço que não está aprovado vai para o orçamento: o cliente autoriza antes de executar.
+          </p>
+        </div>
+      )}
     </Cartao>
   );
 
   const requisitos = [
     { rotulo: "Serviços concluídos", ok: tarefasAbertas === 0 || temExcecao("entrega_com_pendencia"), detalhe: tarefasAbertas > 0 ? (temExcecao("entrega_com_pendencia") ? "liberado com pendência" : `${tarefasAbertas} em aberto`) : undefined },
-    { rotulo: "Revisão final (check-list de saída)", ok: saidaAssinada || temExcecao("pronto_sem_revisao") || (!revisaoObrigatoria && ["pronto", "entregue"].includes(atendimento.status)), detalhe: saidaAssinada ? undefined : temExcecao("pronto_sem_revisao") ? "liberado sem revisão" : entregue ? "não registrada" : undefined },
+    { rotulo: "Revisão final (check-list de saída)", ok: saidaAssinada || !temAprovado || temExcecao("pronto_sem_revisao") || (!revisaoObrigatoria && ["pronto", "entregue"].includes(atendimento.status)), detalhe: saidaAssinada ? undefined : !temAprovado ? "não exigida (sem serviço aprovado)" : temExcecao("pronto_sem_revisao") ? "liberado sem revisão" : entregue ? "não registrada" : undefined },
     { rotulo: "Veículo entregue", ok: entregue },
     { rotulo: "Pagamento regularizado", ok: financeiroRegularizado(situacao), detalhe: NOMES_SITUACAO_FINANCEIRA[situacao] },
   ];
@@ -283,7 +303,9 @@ export default async function DetalheAtendimento({
         {fase && (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Revisão final · check-list de saída</h3>
-            {saidaAssinada && midiaSaida ? (
+            {!temAprovado && !saidaAssinada ? (
+              <p className="text-sm text-slate-600">Não exigida: nenhum serviço foi aprovado pelo cliente. O carro é devolvido sem cobrança.</p>
+            ) : saidaAssinada && midiaSaida ? (
               <p className="text-sm text-green-700">Assinado por {checklistSaida!.assinado_por} em {dataHora(checklistSaida!.finalizado_em!)} (detalhes na aba Histórico).</p>
             ) : encerrado ? (
               <p className="text-sm text-slate-500">Não realizado{temExcecao("pronto_sem_revisao") ? " (liberado pelo administrador)" : ""}.</p>
@@ -412,7 +434,7 @@ export default async function DetalheAtendimento({
   return (
     <>
       <Link href="/atendimentos" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Atendimentos</Link>
-      <AtualizarTempoReal oficinaId={atendimento.oficina_id} />
+      <AtualizarTempoReal oficinaId={atendimento.oficina_id} tabelas={["atendimentos", "os_tarefas", "sugestoes_servico"]} />
 
       <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">

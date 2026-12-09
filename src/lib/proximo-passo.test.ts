@@ -52,4 +52,16 @@ describe("proximoPasso", () => {
     expect(p({ ...cq, revisaoObrigatoria: true, checklistSaida: "assinado" })?.etapa).toBe(true);
     expect(p({ ...cq, revisaoObrigatoria: false })?.etapa).toBe(true);
   });
+  it("sugestão de serviço adicional pede orçamento (balcão), mas não com orçamento enviado", () => {
+    expect(p({ status: "em_execucao", orcamentos: [{ id: "o1", status: "aprovado" }], sugestoesPendentes: 1 }))
+      .toMatchObject({ titulo: "Orçar o serviço adicional sugerido", aba: "orcamento", tom: "alerta" });
+    expect(p({ sugestoesPendentes: 2, orcamentos: [{ id: "o1", status: "enviado" }] })?.titulo).toBe("Aguardando o cliente aprovar o orçamento");
+    expect(p({ status: "em_execucao", editor: false, sugestoesPendentes: 1, tarefasServico: { total: 1, abertas: 1 } })?.titulo).toBe("Serviço em andamento");
+  });
+  it("orçamento recusado: nova versão ou devolver sem cobrança", () => {
+    expect(p({ status: "aguardando_aprovacao", orcamentos: [{ id: "o1", status: "recusado" }] }))
+      .toMatchObject({ titulo: "Orçamento recusado", aba: "orcamento" });
+    expect(p({ status: "pronto", orcamentos: [{ id: "o1", status: "recusado" }] }))
+      .toMatchObject({ titulo: "Devolver o veículo", aba: "entrega" });
+  });
 });

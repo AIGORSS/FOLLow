@@ -21,6 +21,10 @@
 | T-12 | Revisão final = check-list de saída **assinado**, obrigatória para "Pronto para retirada" (desligável em Ajustes → Oficina) | idem |
 | T-13 | Exceções (pronto sem revisão, entrega com tarefa pendente, crédito/faturamento do saldo) só pelo **administrador**, com motivo de 10+ caracteres, uma por tipo, gravadas em `excecoes_atendimento` e na linha do tempo. **Provisório** até a decisão D-07 | idem |
 
+| T-14 | Serviço fora do autorizado nunca vira tarefa direto: vira **sugestão** (`sugestoes_servico`), que o balcão inclui no orçamento (rascunho ou novo complementar, preço a definir) ou descarta com motivo. Não inclui com orçamento enviado aguardando o cliente. Tarefa criada direto na OS é "interna" (sem cobrança) | `20261219000000_autorizacao_execucao.sql` |
+| T-15 | D-08 (a): sem nenhum orçamento aprovado, o carro volta **sem cobrança**: a revisão final não é exigida e a entrega encerra a OS ("encerrada sem execução de serviços") | idem |
+| T-16 | "Lembrar depois" (decisão do cliente por item) fica para a Etapa 3/pós-venda: hoje o item recusado já aparece no histórico do orçamento | — |
+
 ## Pendentes de definição
 
 | ID | Questão (doc. §15) | Alternativas | Impacto |
@@ -30,7 +34,7 @@
 | D-03 | Campos obrigatórios do checklist | Hoje: km, 5 fotos (frente, traseira, laterais, painel), assinatura. Avaliar itens/combustível | Etapa 4 |
 | D-06 | Quem confirma o checklist sem o cliente? Bloqueia o diagnóstico? | (a) só alerta; (b) bloqueia até o cliente confirmar; (c) consultor confirma com justificativa | Etapa 4 |
 | D-07 | Liberar veículo com pendência técnica / quem autoriza exceção | (a) só o gestor, com justificativa — **adotada provisoriamente (T-13)**; (b) proibido | Etapa 1 |
-| D-08 | Fluxo e cobrança de diagnóstico sem orçamento aprovado | (a) encerrar sem cobrança; (b) taxa de diagnóstico informada antes, como item do orçamento; (c) retorno agendado | Etapa 2 |
+| D-08 | Fluxo e cobrança de diagnóstico sem orçamento aprovado | **Decidido: (a) encerrar sem cobrança** (T-15). A taxa de diagnóstico pode voltar a ser discutida depois | Etapa 2 ✅ |
 | D-09 | Representante autorizado para retirar | (a) nome + documento; (b) autorização digital do cliente pelo link | Etapa 4 |
 | D-10 | Gateway de pagamento? | Hoje só registro (T-06) | Comercial |
 | D-11 | Integração fiscal (NF-e/NFS-e)? | Parceiro emissor (ex.: API de NFS-e) ou fora do escopo do MVP | Comercial/custo |
@@ -44,3 +48,4 @@
 
 - **09/12/2026** — Etapa 1 implementada (revisão final obrigatória, situação financeira, exceções e encerramento). Decisões T-11 a T-13.
 - **09/12/2026** — Documento Mestre AutoSyn incorporado ao repositório (`docs/autosyn/`). Diagnóstico e plano de adequação criados. Nenhum código alterado.
+- **09/12/2026** — D-08 decidida (encerra sem cobrar). Etapa 2 implementada (serviço adicional sugerido, itens aguardando/recusados para o mecânico, tarefa interna). Decisões T-14 a T-16.
