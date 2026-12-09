@@ -148,7 +148,11 @@ export function FormNovoAtendimento({
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-semibold text-slate-700">Veículo</legend>
-            <MarcaModeloSimples marcaInicial={v.marca} modeloInicial={v.modelo} erros={{ marca: e.marca, modelo: e.modelo }} />
+            <MarcaModeloSimples
+              marcaInicial={v.marca} modeloInicial={v.modelo} motorizacaoInicial={v.motorizacao}
+              versaoInicial={v.versao} combustivelInicial={v.combustivel}
+              erros={{ marca: e.marca, modelo: e.modelo, motorizacao: e.motorizacao, versao: e.versao }}
+            />
             <Campo rotulo="Ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={v.ano} erro={e.ano} />
             <Campo rotulo="Cor" name="cor" defaultValue={v.cor} erro={e.cor} />
           </fieldset>

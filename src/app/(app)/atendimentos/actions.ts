@@ -80,6 +80,7 @@ async function veiculoDoFormulario(
 
   const rv = esquemaVeiculo.safeParse({
     cliente_id: clienteId, placa: valores.placa, marca: valores.marca, modelo: valores.modelo, ano: valores.ano, cor: valores.cor,
+    motorizacao: valores.motorizacao, versao: valores.versao, combustivel: valores.combustivel,
   });
   const desfazer = async () => { if (clienteCriado) await supabase.from("clientes").delete().eq("id", clienteCriado); };
   if (!rv.success) {

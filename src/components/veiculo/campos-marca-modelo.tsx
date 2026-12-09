@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { FROTA_BRASIL, marcaFrota, normalizarNome, versaoDoModelo } from "@/lib/frota-brasil";
 import { anoDaFipe } from "@/lib/placa";
-import { logoMarca, marcaCurta, modeloBase, motorizacaoDe } from "@/lib/veiculo-modelo";
+import { combustivelDe, logoMarca, marcaCurta, modeloBase, motorizacaoDe } from "@/lib/veiculo-modelo";
 import { LogoMarca } from "./logo-marca";
 import { CampoSugestoes, type OpcaoSugestao } from "./campo-sugestoes";
 
@@ -198,11 +198,35 @@ export function CamposMarcaModelo({
   );
 }
 
-/** Marca e modelo com sugestões, com o estado guardado aqui (para formulários simples). */
-export function MarcaModeloSimples({ marcaInicial, modeloInicial, erros }: {
-  marcaInicial?: string | null; modeloInicial?: string | null; erros?: { marca?: string; modelo?: string };
+/**
+ * Marca → modelo → motorização → versão com o estado guardado aqui (para formulários simples, como o
+ * novo atendimento). Escolher a versão preenche o motor (se vazio) e o combustível (campo oculto).
+ */
+export function MarcaModeloSimples({ marcaInicial, modeloInicial, motorizacaoInicial, versaoInicial, combustivelInicial, erros }: {
+  marcaInicial?: string | null; modeloInicial?: string | null; motorizacaoInicial?: string | null;
+  versaoInicial?: string | null; combustivelInicial?: string | null;
+  erros?: { marca?: string; modelo?: string; motorizacao?: string; versao?: string };
 }) {
   const [marca, setMarca] = useState(marcaInicial ?? "");
   const [modelo, setModelo] = useState(modeloInicial ?? "");
-  return <CamposMarcaModelo marca={marca} modelo={modelo} onMarca={setMarca} onModelo={setModelo} erros={erros} comVersao={false} />;
+  const [motor, setMotor] = useState(motorizacaoInicial ?? "");
+  const [versao, setVersao] = useState(versaoInicial ?? "");
+  const [combustivel, setCombustivel] = useState(combustivelInicial ?? "");
+  return (
+    <>
+      <CamposMarcaModelo
+        marca={marca} modelo={modelo} motorizacao={motor} versao={versao}
+        onMarca={setMarca} onModelo={setModelo} onMotorizacao={setMotor}
+        onVersao={(v) => { setVersao(v); if (!v) setCombustivel(""); }}
+        erros={erros}
+        aoEscolherVersao={(nome, info) => {
+          const m = motorizacaoDe(nome);
+          if (m && !motor) setMotor(m);
+          const tipos = info ? [...new Set(info.combustivelAno.values())] : [];
+          setCombustivel(combustivelDe(nome, tipos.length === 1 ? tipos[0] : null) ?? "");
+        }}
+      />
+      <input type="hidden" name="combustivel" value={combustivel} />
+    </>
+  );
 }
