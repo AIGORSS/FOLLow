@@ -53,7 +53,7 @@ export default async function DetalheAtendimento({
   ] = await Promise.all([
     supabase
       .from("atendimentos")
-      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor, motorizacao, combustivel), oficinas(nome, exigir_revisao_final)")
+      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor, versao, motorizacao, combustivel), oficinas(nome, exigir_revisao_final)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("checklists").select("*, urls_expiram_em").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle(),
@@ -79,7 +79,7 @@ export default async function DetalheAtendimento({
 
   const atendimento = a as Atendimento & {
     clientes: { id: string; nome: string; telefone: string | null } | null;
-    veiculos: { id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null; motorizacao: string | null; combustivel: string | null } | null;
+    veiculos: { id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null; versao: string | null; motorizacao: string | null; combustivel: string | null } | null;
     oficinas: { nome: string; exigir_revisao_final: boolean } | null;
   };
   const checklist = ck as (Checklist & { urls_expiram_em: string | null }) | null;

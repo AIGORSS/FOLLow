@@ -77,6 +77,7 @@ export function combustivelDe(nomeModelo: string | null | undefined, combustivel
   if (/\bhibrido\b|\bhybrid\b|\bhev\b|\bphev\b/.test(n)) return "Híbrido";
   if (/\beletrico\b|\bev\b/.test(n)) return "Elétrico";
   const a = normal(combustivelAno ?? "");
+  if (a.includes("flex")) return "Flex";
   if (a.includes("diesel")) return "Diesel";
   if (a.includes("alcool") || a.includes("etanol")) return "Etanol";
   if (a.includes("eletric")) return "Elétrico";
@@ -178,7 +179,7 @@ export function lerImagemCommons(resposta: unknown, artigo: string): FotoWiki | 
 }
 
 type VeiculoBuscavel = {
-  marca: string | null; modelo: string | null; ano: number | null;
+  marca: string | null; modelo: string | null; ano: number | null; versao?: string | null;
   motorizacao?: string | null; combustivel?: string | null; cor?: string | null;
 };
 
@@ -191,13 +192,13 @@ export function buscaPorDescricao(q: string): { filtros: string[]; confere: (v: 
   if (palavras.length < 2) return null;
   const textuais = palavras.filter((p) => /[a-zA-ZÀ-ú]/.test(p));
   const base = (textuais.length ? textuais : palavras).reduce((a, b) => (b.length > a.length ? b : a));
-  const filtros = [`modelo.ilike.%${base}%`, `marca.ilike.%${base}%`, `motorizacao.ilike.%${base}%`];
+  const filtros = [`modelo.ilike.%${base}%`, `marca.ilike.%${base}%`, `versao.ilike.%${base}%`, `motorizacao.ilike.%${base}%`];
   if (/^(19|20)\d{2}$/.test(base)) filtros.push(`ano.eq.${base}`);
   const termos = palavras.map((p) => semAcento(p).toLowerCase());
   return {
     filtros,
     confere: (v) => {
-      const texto = semAcento([v.marca, v.modelo, v.ano, v.motorizacao, v.combustivel, v.cor].filter(Boolean).join(" ")).toLowerCase();
+      const texto = semAcento([v.marca, v.modelo, v.versao, v.ano, v.motorizacao, v.combustivel, v.cor].filter(Boolean).join(" ")).toLowerCase();
       return termos.every((t) => texto.includes(t));
     },
   };

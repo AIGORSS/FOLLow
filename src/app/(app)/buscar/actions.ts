@@ -17,14 +17,14 @@ export async function buscarRapido(entrada: string): Promise<ResultadoRapido[]> 
   const soNumero = /^#?\d{1,6}$/.test(q);
 
   const descricao = buscaPorDescricao(q);
-  const filtrosVeic = descricao?.filtros ?? [`modelo.ilike.%${q}%`, `marca.ilike.%${q}%`, `motorizacao.ilike.%${q}%`];
+  const filtrosVeic = descricao?.filtros ?? [`modelo.ilike.%${q}%`, `marca.ilike.%${q}%`, `versao.ilike.%${q}%`, `motorizacao.ilike.%${q}%`];
   if (placa.length >= 3 && /[A-Z]/.test(placa)) filtrosVeic.push(`placa.like.%${placa}%`);
   const filtrosCli = [`nome.ilike.%${q}%`];
   if (digitos.length >= 4) filtrosCli.push(`telefone.like.%${digitos}%`);
 
   const [v, c, a] = await Promise.all([
     supabase.from("veiculos")
-      .select("id, placa, marca, modelo, ano, cor, motorizacao, combustivel, clientes(nome), atendimentos(id, numero, status)")
+      .select("id, placa, marca, modelo, versao, ano, cor, motorizacao, combustivel, clientes(nome), atendimentos(id, numero, status)")
       .or(filtrosVeic.join(",")).order("placa").limit(descricao ? 100 : 6),
     supabase.from("clientes").select("id, nome, telefone").or(filtrosCli.join(",")).order("nome").limit(5),
     soNumero
@@ -38,7 +38,7 @@ export async function buscarRapido(entrada: string): Promise<ResultadoRapido[]> 
   }
   const veiculos = ((v.data ?? []) as unknown as {
     id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null;
-    cor: string | null; motorizacao: string | null; combustivel: string | null; clientes: { nome: string } | null;
+    cor: string | null; versao: string | null; motorizacao: string | null; combustivel: string | null; clientes: { nome: string } | null;
     atendimentos: { id: string; numero: number; status: StatusAtendimento }[];
   }[]).filter((x) => !descricao || descricao.confere(x) || (placa.length >= 3 && x.placa.includes(placa))).slice(0, 6);
   for (const ve of veiculos) {

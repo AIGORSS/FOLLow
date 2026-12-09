@@ -180,7 +180,10 @@ supabase/
 - **Cartão do veículo**: logo da marca, ano, modelo, motorização, combustível, cor, placa e foto. A foto é a "Frente" do
   check-list de entrada; sem ela, uma foto ilustrativa do modelo vinda da Wikipédia/Wikimedia Commons (só imagens
   livres, com autor e licença, buscada pelo navegador e guardada uma vez para todas as oficinas); sem nenhuma, um
-  desenho na cor do carro. Motorização e combustível vêm da tabela FIPE ao escolher o modelo. A busca aceita a
+  desenho na cor do carro. No cadastro, marca → modelo → versão: as marcas (com logo) e os modelos mais comuns da
+  frota brasileira aparecem na hora, sem internet (`src/lib/frota-brasil.ts`, lista inicial a refinar); a tabela FIPE
+  completa entra como complemento: a Motorização lista os motores do modelo (ex.: Onix 1.0, 1.0 Turbo, 1.4) e
+  filtra as versões; ao escolher a versão, preenche motorização, combustível e anos. A busca aceita a
   descrição do carro ("civic 2018", "honda 2.0", "compass preto"). Os logos são marcas dos fabricantes, usados só para
   identificar o veículo.
 - **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em

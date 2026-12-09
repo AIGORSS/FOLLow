@@ -18,12 +18,12 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
   const { supabase, perfil } = await exigirPerfil();
   const [{ data: cliente }, { data: veiculos }] = await Promise.all([
     supabase.from("clientes").select("*").eq("id", id).maybeSingle(),
-    supabase.from("veiculos").select("id, placa, marca, modelo, ano, cor, motorizacao, combustivel").eq("cliente_id", id).order("placa"),
+    supabase.from("veiculos").select("id, placa, marca, modelo, ano, cor, versao, motorizacao, combustivel").eq("cliente_id", id).order("placa"),
   ]);
   if (!cliente) notFound();
 
   const c = cliente as Cliente;
-  const lista = (veiculos ?? []) as Pick<Veiculo, "id" | "placa" | "marca" | "modelo" | "ano" | "cor" | "motorizacao" | "combustivel">[];
+  const lista = (veiculos ?? []) as Pick<Veiculo, "id" | "placa" | "marca" | "modelo" | "ano" | "cor" | "versao" | "motorizacao" | "combustivel">[];
   const { fotos, buscar } = await carregarFotosVeiculos(supabase, lista);
   const editavel = podeEditarCadastros(perfil.papel);
   const whats = linkWhatsApp(c.telefone);

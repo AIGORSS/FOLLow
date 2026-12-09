@@ -57,6 +57,7 @@ export const esquemaVeiculo = z.object({
   modelo: opcional,
   ano: opcional.transform((v, ctx) => inteiroOpcional(v, ctx, 1900, 2100, "Ano inválido")),
   cor: opcional,
+  versao: opcional.refine((v) => !v || v.length <= 80, "Versão muito longa"),
   motorizacao: opcional.refine((v) => !v || v.length <= 40, "Motorização muito longa"),
   combustivel: opcional.refine((v) => !v || v.length <= 20, "Combustível inválido"),
   chassi: opcional

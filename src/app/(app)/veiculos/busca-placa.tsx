@@ -2,30 +2,30 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Botao } from "@/components/ui";
-import { normalizarPlaca } from "@/lib/validacao";
 
+/** Busca de veículos: placa, marca, modelo, ano ou motorização ("civic 2018", "honda 2.0"). */
 export function BuscaPlaca({ inicial = "" }: { inicial?: string }) {
   const router = useRouter();
-  const [placa, setPlaca] = useState(inicial);
+  const [texto, setTexto] = useState(inicial);
   return (
     <form
       role="search"
       className="flex gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        router.push(`/veiculos?q=${encodeURIComponent(normalizarPlaca(placa))}`);
+        router.push(`/veiculos?q=${encodeURIComponent(texto.trim())}`);
       }}
     >
-      <label htmlFor="busca-placa" className="sr-only">Placa</label>
+      <label htmlFor="busca-veiculo" className="sr-only">Placa, marca ou modelo</label>
       <input
-        id="busca-placa"
-        value={placa}
-        onChange={(e) => setPlaca(e.target.value.toUpperCase())}
-        placeholder="ABC1D23"
-        autoCapitalize="characters"
+        id="busca-veiculo"
+        type="search"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        placeholder="Placa, marca ou modelo (ex.: civic 2018)"
         autoComplete="off"
-        maxLength={8}
-        className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-lg uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-marca-500"
+        maxLength={60}
+        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
       />
       <Botao type="submit">Buscar</Botao>
     </form>

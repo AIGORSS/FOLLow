@@ -48,6 +48,7 @@ export default async function Patio() {
       numero: l.numero,
       status: l.status,
       placa: l.veiculos ? formatarPlaca(l.veiculos.placa) : "—",
+      marca: l.veiculos?.marca ?? null,
       veiculo: [l.veiculos?.marca, l.veiculos?.modelo].filter(Boolean).join(" "),
       cliente: l.clientes?.nome ?? "",
       responsavel: l.mecanico_id ? nomes.get(l.mecanico_id) ?? null : null,

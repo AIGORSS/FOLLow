@@ -5,6 +5,7 @@ import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { NOMES_STATUS, STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { BotaoLink, Cabecalho, Placa, Vazio } from "@/components/ui";
+import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
 import { semCaixaAlta } from "@/lib/texto";
 
@@ -72,6 +73,7 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
             <li key={a.id} className="flex items-center gap-2 pr-3 hover:bg-slate-50">
               <Link href={`/atendimentos/${a.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-3 pl-3 sm:gap-3 sm:pl-4">
                 <span className="hidden w-10 shrink-0 text-sm font-bold text-slate-500 sm:inline">#{a.numero}</span>
+                <LogoMarca marca={a.veiculos?.marca} tamanho="sm" />
                 {a.veiculos && <Placa valor={formatarPlaca(a.veiculos.placa)} />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{semCaixaAlta(a.clientes?.nome)}</p>
