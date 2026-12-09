@@ -76,17 +76,18 @@ export async function novaVersao(id: string, atendimentoId: string): Promise<{ e
 }
 
 export async function registrarResposta(
-  id: string, atendimentoId: string, resposta: { aprovados: string[]; nome: string; motivo: string },
+  id: string, atendimentoId: string, resposta: { aprovados: string[]; nome: string; motivo: string; lembrar?: string[] },
 ): Promise<{ erro?: string }> {
   const { supabase } = await exigirEditor();
   const r = z.object({
     aprovados: z.array(z.uuid()).max(200),
     nome: z.string().trim().min(2, "Informe quem respondeu").max(120),
     motivo: z.string().trim().max(1000),
+    lembrar: z.array(z.uuid()).max(200).default([]),
   }).safeParse(resposta);
   if (!r.success) return { erro: r.error.issues[0].message };
   const { error } = await supabase.rpc("registrar_resposta_orcamento", {
-    p_id: id, p_aprovados: r.data.aprovados, p_nome: r.data.nome, p_motivo: r.data.motivo || null,
+    p_id: id, p_aprovados: r.data.aprovados, p_nome: r.data.nome, p_motivo: r.data.motivo || null, p_lembrar: r.data.lembrar,
   });
   if (error) return { erro: mensagemErroBanco(error) };
   await agendarEmails();

@@ -23,7 +23,10 @@
 
 | T-14 | Serviço fora do autorizado nunca vira tarefa direto: vira **sugestão** (`sugestoes_servico`), que o balcão inclui no orçamento (rascunho ou novo complementar, preço a definir) ou descarta com motivo. Não inclui com orçamento enviado aguardando o cliente. Tarefa criada direto na OS é "interna" (sem cobrança) | `20261219000000_autorizacao_execucao.sql` |
 | T-15 | D-08 (a): sem nenhum orçamento aprovado, o carro volta **sem cobrança**: a revisão final não é exigida e a entrega encerra a OS ("encerrada sem execução de serviços") | idem |
-| T-16 | "Lembrar depois" (decisão do cliente por item) fica para a Etapa 3/pós-venda: hoje o item recusado já aparece no histórico do orçamento | — |
+| T-16 | "Lembrar depois" é uma marca por item (`orcamento_itens.lembrar_depois`) que só existe em item **não aprovado**: o cliente marca no link `/o` (vem marcado por padrão) ou o balcão marca ao registrar a resposta por telefone | `20261220000000_diagnostico_estruturado.sql` |
+| T-17 | Grupo e subgrupo são **texto** no catálogo de serviços (não tabelas): a lista padrão (Suspensão, Freios, Direção, Motor…) fica no código e a oficina pode digitar outros. A carga padrão (28 serviços) é opcional, entra **sem preço** e não altera serviços que já existem | idem |
+| T-18 | Achado do diagnóstico = sugestão de serviço com grupo/subgrupo, serviço do catálogo, quantidade e foto. Justificativa obrigatória, exceto "pode esperar"; o cliente vê a justificativa e a foto. "Enviar todos para o orçamento" leva os achados pendentes ao rascunho (urgentes primeiro, com o preço do catálogo); o balcão só precifica | idem |
+| T-19 | Itens "lembrar depois" geram, no pós-venda, o contato **"Lembrar serviço pendente"** de 7 a 180 dias após a entrega, um por atendimento, e somem se o cliente voltou | idem |
 
 ## Pendentes de definição
 
@@ -49,3 +52,4 @@
 - **09/12/2026** — Etapa 1 implementada (revisão final obrigatória, situação financeira, exceções e encerramento). Decisões T-11 a T-13.
 - **09/12/2026** — Documento Mestre AutoSyn incorporado ao repositório (`docs/autosyn/`). Diagnóstico e plano de adequação criados. Nenhum código alterado.
 - **09/12/2026** — D-08 decidida (encerra sem cobrar). Etapa 2 implementada (serviço adicional sugerido, itens aguardando/recusados para o mecânico, tarefa interna). Decisões T-14 a T-16.
+- **09/12/2026** — Etapa 3 implementada (catálogo por grupos com carga padrão, achados do diagnóstico com justificativa e foto, envio ao orçamento, "lembrar depois" no pós-venda). Decisões T-16 (revista) a T-19.

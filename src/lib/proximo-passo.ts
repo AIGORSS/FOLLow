@@ -62,6 +62,13 @@ export function proximoPasso(s: SituacaoAtendimento): ProximoPasso | null {
   const recusado = s.orcamentos.some((o) => o.status === "recusado");
 
   if (s.editor) {
+    if (s.sugestoesPendentes && !enviado && !aprovado) {
+      return {
+        titulo: "Orçar os achados do diagnóstico",
+        detalhe: `${s.sugestoesPendentes === 1 ? "1 achado registrado" : `${s.sugestoesPendentes} achados registrados`} pela equipe. Envie para o orçamento e defina os preços.`,
+        aba: "orcamento", rotulo: "Ver achados", tom: "acao",
+      };
+    }
     if (s.sugestoesPendentes && !enviado) {
       return {
         titulo: s.sugestoesPendentes === 1 ? "Orçar o serviço adicional sugerido" : `Orçar ${s.sugestoesPendentes} serviços adicionais sugeridos`,

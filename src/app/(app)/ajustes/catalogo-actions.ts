@@ -39,8 +39,10 @@ const ESQUEMAS = {
     valor: decimal("o valor", true),
     tempo_minutos: inteiro(100_000),
     explicacao: z.string().optional().transform((v) => (v?.trim() ? v.trim() : null)).refine((v) => !v || v.length <= 500, "Até 500 caracteres"),
+    grupo: texto.refine((v) => !v || v.length <= 60, "Até 60 caracteres"),
+    subgrupo: texto.refine((v) => !v || v.length <= 60, "Até 60 caracteres"),
     ativo,
-  }),
+  }).refine((d) => !d.subgrupo || d.grupo, { message: "Escolha o grupo do subgrupo", path: ["grupo"] }),
   pecas: z.object({
     codigo: texto,
     descricao: z.string().trim().min(2, "Informe a descrição da peça").max(200),
@@ -107,4 +109,20 @@ export async function excluirCatalogo(tabela: TabelaCatalogo, id: string, _: Est
   }
   revalidatePath(ROTAS[tabela]);
   redirect(ROTAS[tabela]);
+}
+
+/** Cadastra os serviços mais comuns por grupo (sem preço). Não mexe nos que já existem. */
+export async function carregarCatalogoPadrao(): Promise<{ erro?: string; inseridos?: number }> {
+  const { supabase, perfil } = await exigirEditor();
+  const { CATALOGO_PADRAO } = await import("@/lib/diagnostico");
+  const { data, error } = await supabase
+    .from("servicos_catalogo")
+    .upsert(
+      CATALOGO_PADRAO.map((s) => ({ oficina_id: perfil.oficina_id, nome: s.nome, grupo: s.grupo, subgrupo: s.subgrupo, tempo_minutos: s.tempo_minutos, valor: 0 })),
+      { onConflict: "oficina_id,nome", ignoreDuplicates: true },
+    )
+    .select("id");
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath("/ajustes/servicos");
+  return { inseridos: data?.length ?? 0 };
 }

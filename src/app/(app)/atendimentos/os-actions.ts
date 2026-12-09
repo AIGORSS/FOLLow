@@ -329,28 +329,58 @@ export async function marcarAviso(avisoId: string, situacao: "enviada" | "descar
 
 // ------------------------------------------------------------------ Serviço adicional (autorização)
 
-/** Mecânico (ou balcão) sugere um serviço fora do autorizado: vira pendência de orçamento, nunca execução direta. */
-export async function sugerirServicoAdicional(atendimentoId: string, _: EstadoForm, formData: FormData): Promise<EstadoForm> {
+export type DadosAchado = {
+  descricao: string; tipo: "servico" | "peca"; prioridade: "urgente" | "recomendado" | "pode_esperar";
+  justificativa: string; grupo: string; subgrupo: string; servicoId: string; quantidade: number; fotoPath: string | null;
+};
+
+/**
+ * Achado do diagnóstico ou serviço adicional (mecânico ou balcão). Vira pendência de orçamento,
+ * nunca execução direta. A justificativa é obrigatória, exceto em "pode esperar".
+ */
+export async function registrarAchado(atendimentoId: string, dados: DadosAchado): Promise<{ erro?: string; sucesso?: string }> {
   const { supabase } = await exigirPerfil();
   if (!uuid.safeParse(atendimentoId).success) return { erro: "Atendimento inválido." };
-  const valores = lerForm(formData);
   const r = z.object({
-    descricao: z.string().trim().min(1, "Descreva o serviço").max(300, "Descrição muito longa"),
-    tipo: z.enum(["servico", "peca"]).default("servico"),
-    prioridade: z.enum(["urgente", "recomendado", "pode_esperar"]).default("recomendado"),
-    justificativa: z.string().trim().max(500, "Motivo muito longo").optional(),
-  }).safeParse(valores);
-  if (!r.success) return { erro: r.error.issues[0].message, valores };
+    descricao: z.string().trim().max(300, "Descrição muito longa"),
+    tipo: z.enum(["servico", "peca"]),
+    prioridade: z.enum(["urgente", "recomendado", "pode_esperar"]),
+    justificativa: z.string().trim().max(500, "Motivo muito longo"),
+    grupo: z.string().trim().max(60),
+    subgrupo: z.string().trim().max(60),
+    servicoId: z.union([z.uuid(), z.literal("")]),
+    quantidade: z.number().finite().gt(0, "Quantidade inválida").max(9999),
+    fotoPath: z.string().max(300).nullable(),
+  }).safeParse(dados);
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const d = r.data;
+  if (!d.descricao && !d.servicoId) return { erro: "Escolha o serviço do catálogo ou descreva o que precisa ser feito." };
+  if (d.prioridade !== "pode_esperar" && d.justificativa.length < 3) return { erro: "Explique por que precisa (o cliente vê essa justificativa)." };
   const { error } = await supabase.rpc("sugerir_servico_adicional", {
     p_atendimento: atendimentoId,
-    p_descricao: r.data.descricao,
-    p_tipo: r.data.tipo,
-    p_prioridade: r.data.prioridade,
-    p_justificativa: r.data.justificativa || null,
+    p_descricao: d.descricao,
+    p_tipo: d.tipo,
+    p_prioridade: d.prioridade,
+    p_justificativa: d.justificativa || null,
+    p_grupo: d.grupo || null,
+    p_subgrupo: d.subgrupo || null,
+    p_servico: d.servicoId || null,
+    p_quantidade: d.quantidade,
+    p_foto: d.fotoPath,
   });
-  if (error) return { erro: mensagemErroBanco(error), valores };
+  if (error) return { erro: mensagemErroBanco(error) };
   await revalidar(atendimentoId);
-  return { sucesso: "Sugestão enviada ao balcão. Só execute depois da autorização do cliente." };
+  return { sucesso: "Enviado ao balcão para orçar. Só execute depois da autorização do cliente." };
+}
+
+/** "Enviar para orçamento": todos os achados pendentes vão para o rascunho, e o editor abre. */
+export async function incluirTodasSugestoes(atendimentoId: string): Promise<Resultado> {
+  const { supabase } = await exigirEditor();
+  if (!uuid.safeParse(atendimentoId).success) return { erro: "Atendimento inválido." };
+  const { data, error } = await supabase.rpc("incluir_sugestoes_pendentes", { p_atendimento: atendimentoId });
+  if (error) return { erro: mensagemErroBanco(error) };
+  await revalidar(atendimentoId);
+  redirect(`/atendimentos/${atendimentoId}/orcamento/${data as string}`);
 }
 
 /** Balcão leva a sugestão para o orçamento (rascunho atual ou novo) e abre o editor para precificar. */

@@ -8,7 +8,7 @@ import type { ContatoPosVenda } from "@/lib/pos-venda-dados";
 import { registrarContato } from "./actions";
 import { Icone } from "@/components/icone";
 
-const ROTULO_WHATS = { pesquisa: "Pedir avaliação", revisao: "Lembrar revisão", garantia: "Avisar garantia" };
+const ROTULO_WHATS = { pesquisa: "Pedir avaliação", revisao: "Lembrar revisão", garantia: "Avisar garantia", pendencia: "Lembrar serviço" };
 
 export function CartaoContato({ c, detalhe }: { c: ContatoPosVenda; detalhe: string }) {
   const router = useRouter();

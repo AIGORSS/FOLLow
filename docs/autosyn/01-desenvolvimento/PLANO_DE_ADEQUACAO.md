@@ -32,12 +32,14 @@ Critério de pronto: o E2E cobre pronto → entrega → pagamento parcial → sa
 
 **Como ficou:** a sugestão é uma tabela própria (`sugestoes_servico`) e o balcão decide: "Incluir no orçamento" (vai para o rascunho atual ou cria um, com preço a definir) ou "Descartar" com motivo; os dois ficam na linha do tempo. O mecânico vê "Aguardando aprovação — não executar ainda" e "Recusado — não executar" na aba Serviço e no Minhas OS; o que está aprovado já são as tarefas da OS. A tarefa avulsa virou "tarefa interna (sem cobrança)". A foto da sugestão fica pelo botão Foto que já existe. D-08 decidida: sem serviço aprovado, devolve sem cobrança e sem revisão final (T-15). O item 4 ("lembrar depois") ficou para a Etapa 3, junto do diagnóstico estruturado (T-16).
 
-## Etapa 3 — Diagnóstico técnico estruturado (P0)
+## Etapa 3 — Diagnóstico técnico estruturado (P0) ✅ implementada
 
 1. **Catálogo hierárquico**: grupos → subgrupos → serviços, configurável por oficina, com carga padrão (Suspensão: amortecedores, bieletas, buchas, bandejas, terminais, braços axiais; Freios; Elétrica; Motor; Transmissão; Ar-condicionado; Direção). Os serviços atuais ficam em "Sem grupo".
 2. **Diagnóstico** por atendimento: sintoma (vem do relato), achados por item (grupo/subgrupo, peça e quantidade, mão de obra, prioridade **com justificativa**, fotos), responsável e data/hora.
 3. "Enviar para orçamento": os achados viram itens do orçamento em rascunho. O consultor só precifica: marca, fornecedor, preço e desconto.
 4. O cliente vê, em `/o`, o achado com a justificativa e a foto.
+
+**Como ficou:** o catálogo de serviços ganhou grupo e subgrupo (Ajustes → Serviços agrupa a lista e tem "Adicionar serviços padrão": 28 serviços sem preço, sem mexer nos existentes). Enquanto não há orçamento aprovado, a aba Serviço mostra o bloco **Diagnóstico** (sintoma relatado) e o botão "+ Achado do diagnóstico": grupo/subgrupo, serviço do catálogo, descrição, quantidade, tipo, prioridade, justificativa (obrigatória, exceto "pode esperar") e foto pela câmera. Quem registrou e quando ficam no achado e na linha do tempo. No Orçamento, "Enviar todos para o orçamento" leva os achados ao rascunho (urgentes primeiro, preço do catálogo) e abre o editor; o próximo passo do balcão vira "Orçar os achados do diagnóstico". Cada item do orçamento tem "Por que é necessário (o cliente vê)" e a foto. No link `/o`, o cliente vê o porquê e a foto e, para o que não aprovar, escolhe "lembrar depois" (o balcão faz o mesmo na resposta por telefone). Esses itens viram o contato "Lembrar serviço pendente" no pós-venda, de 7 a 180 dias após a entrega (T-16 a T-19). Peça com marca/fornecedor por item continua no editor atual (a escolha de alternativas fica para a Etapa 7).
 
 ## Etapa 4 — Confirmações e entrega (P1)
 
@@ -66,4 +68,4 @@ As melhorias de usabilidade do check-list (Tudo OK, etapas com barra de progress
 
 ## Próxima tarefa técnica recomendada
 
-**Etapa 3:** diagnóstico técnico estruturado (catálogo por grupos, achados com justificativa e foto, "enviar para orçamento") e a decisão "lembrar depois".
+**Etapa 4:** confirmações e entrega (check-list sem cliente, confirmação digital de recebimento, representante, novos tipos de avaria). Antes de começar, decidir D-06 (o check-list sem confirmação bloqueia ou só alerta?) e D-09 (como registrar o representante).

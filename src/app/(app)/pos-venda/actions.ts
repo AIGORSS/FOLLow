@@ -9,6 +9,7 @@ const COLUNA: Record<TipoContato, string> = {
   pesquisa: "pesquisa_enviada_em",
   revisao: "revisao_lembrada_em",
   garantia: "garantia_avisada_em",
+  pendencia: "pendencias_lembradas_em",
 };
 
 /** Marca o contato de pós-venda como feito (enviado pelo WhatsApp ou dispensado). */

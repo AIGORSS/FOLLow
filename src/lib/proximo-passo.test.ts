@@ -64,4 +64,7 @@ describe("proximoPasso", () => {
     expect(p({ status: "pronto", orcamentos: [{ id: "o1", status: "recusado" }] }))
       .toMatchObject({ titulo: "Devolver o veículo", aba: "entrega" });
   });
+  it("achados do diagnóstico (sem aprovação) levam ao orçamento", () => {
+    expect(p({ status: "em_diagnostico", sugestoesPendentes: 3 })).toMatchObject({ titulo: "Orçar os achados do diagnóstico", aba: "orcamento" });
+  });
 });

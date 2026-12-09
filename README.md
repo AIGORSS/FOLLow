@@ -167,6 +167,12 @@ supabase/
   recusou ("não executar"). Quem encontra outro problema usa **+ Serviço adicional** (descrição, prioridade, motivo); o
   balcão inclui a sugestão no orçamento (complementar, se já houver aprovado) ou a descarta com motivo. Tarefa criada
   direto na OS é **interna** (sem cobrança).
+- **Diagnóstico estruturado**: enquanto não há orçamento aprovado, a aba Serviço tem **+ Achado do diagnóstico**
+  (grupo/subgrupo, serviço do catálogo, quantidade, prioridade, **por que precisa** e foto pela câmera). No Orçamento,
+  **Enviar todos para o orçamento** leva os achados ao rascunho (urgentes primeiro, preço do catálogo): o balcão só
+  precifica. O cliente vê o porquê e a foto no link e, para o que não aprovar, pode pedir para **lembrar depois**; o
+  pós-venda mostra "Lembrar serviço pendente" de 7 a 180 dias após a entrega. Em Ajustes → Serviços, os serviços ficam
+  por grupo e há uma carga padrão opcional (28 serviços, sem preço).
 - **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em
   Ajustes → Oficina). Se nenhum serviço foi aprovado, o carro é devolvido sem cobrança e sem revisão. Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
 - **Entrega**: só a partir de "Pronto para retirada", sem check-list de saída em rascunho e sem tarefa aberta (ou com

@@ -16,6 +16,7 @@ export const metadata: Metadata = { title: "Pós-venda" };
 const SECOES: { tipo: TipoContato; titulo: string; vazio: string; dica: string }[] = [
   { tipo: "pesquisa", titulo: "Pedir avaliação", vazio: "Nenhuma entrega recente sem avaliação.", dica: "Carros entregues nos últimos 30 dias. O cliente dá a nota no próprio link de acompanhamento." },
   { tipo: "revisao", titulo: "Lembrar revisão", vazio: "Nenhuma revisão chegando.", dica: "Revisões previstas para os próximos 15 dias (ou atrasadas), de carros que não voltaram desde então." },
+  { tipo: "pendencia", titulo: "Lembrar serviço pendente", vazio: "Nenhum serviço para lembrar.", dica: "O cliente não aprovou e pediu para lembrar depois. Aparece a partir de 7 dias da entrega (até 6 meses), se o carro não voltou." },
   { tipo: "garantia", titulo: "Garantia vencendo", vazio: "Nenhuma garantia vence nesta semana.", dica: "Pergunte se está tudo certo antes de a garantia acabar." },
 ];
 
@@ -44,11 +45,11 @@ export default async function PosVenda() {
   const contatos = await carregarPosVenda(supabase, { hoje, oficina: oficina?.nome ?? "oficina", origem });
   const lista = (avaliacoes ?? []) as unknown as Avaliacao[];
   const resumo = calcularNps(lista.map((a) => a.nota));
-  const porTipo = (t: TipoContato) => contatos.filter((c) => c.tipo === t).sort((a, b) => (t === "pesquisa" ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data)));
+  const porTipo = (t: TipoContato) => contatos.filter((c) => c.tipo === t).sort((a, b) => (t === "pesquisa" || t === "pendencia" ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data)));
 
   return (
     <>
-      <Cabecalho titulo="Pós-venda" descricao="Quem chamar hoje no WhatsApp: avaliação depois da entrega, revisão chegando e garantia vencendo." />
+      <Cabecalho titulo="Pós-venda" descricao="Quem chamar hoje no WhatsApp: avaliação depois da entrega, revisão chegando, serviço que ficou para depois e garantia vencendo." />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["atendimentos", "pesquisas_satisfacao"]} />
 
       <nav aria-label="Seções" className="mb-5 flex flex-wrap gap-2">

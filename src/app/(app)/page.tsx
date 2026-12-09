@@ -143,6 +143,7 @@ export default async function Painel() {
   const resumoPv = [
     [contarPv("pesquisa"), "avaliação a pedir", "avaliações a pedir"],
     [contarPv("revisao"), "revisão a lembrar", "revisões a lembrar"],
+    [contarPv("pendencia"), "serviço a lembrar", "serviços a lembrar"],
     [contarPv("garantia"), "garantia vencendo", "garantias vencendo"],
   ].filter(([n]) => Number(n) > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
   const { data: contasHoje } = editor

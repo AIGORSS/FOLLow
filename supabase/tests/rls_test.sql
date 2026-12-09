@@ -800,7 +800,7 @@ select pg_temp.igual((select count(*) from public.atendimentos where id = :'at4'
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');
 select public.sugerir_servico_adicional(:'at4', 'Trocar bieleta', 'servico', 'urgente', 'Folga na dianteira') as sg1 \gset
 select pg_temp.igual((select count(*) from public.sugestoes_servico where atendimento_id = :'at4' and situacao = 'pendente' and criado_por = auth.uid()), 1, 'mecânico sugere serviço adicional');
-select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at4' and texto like 'Serviço adicional sugerido por % Trocar bieleta (urgente). Motivo: Folga na dianteira%'), 1, 'sugestão na linha do tempo');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at4' and texto like 'Achado do diagnóstico por % Trocar bieleta (urgente). Motivo: Folga na dianteira%'), 1, 'sem aprovação, a sugestão é achado do diagnóstico na linha do tempo');
 select pg_temp.esperar_erro(format($$insert into public.sugestoes_servico (oficina_id, atendimento_id, descricao) values (public.oficina_atual(), %L, 'X')$$, :'at4'), 'permission denied');
 select pg_temp.esperar_erro(format($$select public.incluir_sugestao_orcamento(%L)$$, :'sg1'), 'não encontrada');
 select pg_temp.esperar_erro(format($$select public.descartar_sugestao(%L)$$, :'sg1'), 'não encontrada');
@@ -809,7 +809,8 @@ select pg_temp.como('00000000-0000-0000-0000-00000000000b');
 select pg_temp.igual((select count(*) from public.sugestoes_servico), 0, 'oficina B não vê sugestões de A');
 select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, 'Invasão')$$, :'at4'), 'não encontrado');
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
-select public.sugerir_servico_adicional(:'at4', 'Lavar motor') as sg2 \gset
+select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, 'Lavar motor')$$, :'at4'), 'Explique por que');
+select public.sugerir_servico_adicional(:'at4', 'Lavar motor', p_prioridade => 'pode_esperar') as sg2 \gset
 select public.incluir_sugestao_orcamento(:'sg1') as orc4 \gset
 select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc4' and descricao = 'Trocar bieleta' and prioridade = 'urgente' and preco_unitario = 0), 1, 'sugestão vira item do orçamento em rascunho');
 select pg_temp.igual((select count(*) from public.sugestoes_servico where id = :'sg1' and situacao = 'orcada' and orcamento_item_id is not null), 1, 'sugestão marcada como orçada');
@@ -820,6 +821,52 @@ select public.registrar_entrega(:'at4');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at4' and encerrado_em is not null), 1, 'devolvido sem serviço aprovado: encerrado');
 select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at4' and texto = 'OS encerrada sem execução de serviços (sem cobrança)'), 1, 'encerramento sem cobrança na linha do tempo');
 select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, 'Depois da entrega')$$, :'at4'), 'encerrado');
+reset role;
+
+-- Etapa 3 AutoSyn: diagnóstico estruturado, justificativa/foto no orçamento e "lembrar depois"
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id)
+  select public.oficina_atual(), v.cliente_id, v.id from public.veiculos v limit 1 returning id as at5 \gset
+insert into public.servicos_catalogo (oficina_id, nome, valor, grupo, subgrupo)
+  values (public.oficina_atual(), 'Troca de bieleta (par)', 180, 'Suspensão', 'Bieletas') returning id as svb \gset
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.sugerir_servico_adicional(%L, 'X', p_justificativa => 'teste', p_foto => 'outra/servico/x/y.jpg')$$, :'at5'), 'Foto inválida');
+select public.sugerir_servico_adicional(:'at5', '', p_prioridade => 'urgente', p_justificativa => 'Bieleta com folga, barulho em lombada',
+  p_servico => :'svb', p_quantidade => 2, p_foto => (select public.oficina_atual()::text) || '/servico/' || :'at5' || '/a.jpg') as ac1 \gset
+select pg_temp.igual((select count(*) from public.sugestoes_servico where id = :'ac1' and descricao = 'Troca de bieleta (par)' and grupo = 'Suspensão' and subgrupo = 'Bieletas' and quantidade = 2 and origem = 'diagnostico'), 1, 'achado herda nome, grupo e subgrupo do catálogo');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at5' and texto like 'Achado do diagnóstico por % Suspensão › Bieletas · Troca de bieleta (par) (urgente)%'), 1, 'achado com grupo na linha do tempo');
+select public.sugerir_servico_adicional(:'at5', 'Alinhamento', p_prioridade => 'recomendado', p_justificativa => 'Pneu gastando por dentro', p_grupo => 'Suspensão') as ac2 \gset
+select pg_temp.esperar_erro(format($$select public.incluir_sugestoes_pendentes(%L)$$, :'at5'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$select public.incluir_sugestoes_pendentes(%L)$$, :'at5'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.incluir_sugestoes_pendentes(:'at5') as orc5 \gset
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc5'), 2, 'enviar para orçamento leva todos os achados');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc5' and servico_id = :'svb' and preco_unitario = 180 and quantidade = 2 and justificativa like 'Bieleta%' and foto_path like '%/a.jpg' and ordem = 0), 1, 'item usa preço do catálogo, quantidade, justificativa e foto (urgente primeiro)');
+select pg_temp.esperar_erro(format($$select public.incluir_sugestoes_pendentes(%L)$$, :'at5'), 'Nenhum achado');
+-- salvar mantém justificativa e foto; foto de outro atendimento é recusada
+select public.salvar_orcamento(:'orc5', jsonb_build_object('itens', (select jsonb_agg(jsonb_build_object('tipo', tipo, 'descricao', descricao, 'quantidade', quantidade, 'preco_unitario', preco_unitario, 'prioridade', prioridade, 'servico_id', servico_id, 'justificativa', justificativa, 'foto_path', foto_path) order by ordem) from public.orcamento_itens where orcamento_id = :'orc5')));
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc5' and justificativa is not null), 2, 'salvar o rascunho mantém as justificativas');
+select pg_temp.esperar_erro(format($$select public.salvar_orcamento(%L, '{"itens":[{"tipo":"servico","descricao":"X","foto_path":"x/servico/y/z.jpg"}]}')$$, :'orc5'), 'Foto inválida');
+update public.orcamentos set status = 'enviado' where id = :'orc5';
+select token_publico as tok5 from public.orcamentos where id = :'orc5' \gset
+select foto_path as foto5 from public.orcamento_itens where orcamento_id = :'orc5' and foto_path is not null \gset
+select array(select id from public.orcamento_itens where orcamento_id = :'orc5' and prioridade = 'urgente')::text as apr5,
+       array(select id from public.orcamento_itens where orcamento_id = :'orc5')::text as lem5 \gset
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from jsonb_array_elements(public.orcamento_publico(:'tok5')->'itens') e where e->>'justificativa' is not null and e ? 'foto_path' and e ? 'lembrar_depois'), 2, 'cliente vê a justificativa e a foto');
+select pg_temp.igual(public.foto_servico_publica(:'foto5')::int, 1, 'foto do item enviado fica visível para o cliente');
+select public.responder_orcamento(:'tok5', :'apr5'::uuid[], 'Maria', null, :'lem5'::uuid[]);
+reset role;
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc5' and lembrar_depois and aprovado = false and descricao = 'Alinhamento'), 1, 'item não aprovado com "lembrar depois"');
+select pg_temp.igual((select count(*) from public.orcamento_itens where orcamento_id = :'orc5' and lembrar_depois and aprovado), 0, 'item aprovado nunca fica como "lembrar depois"');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro(format($$update public.orcamento_itens set lembrar_depois = false where orcamento_id = %L$$, :'orc5'), 'já enviado');
+update public.atendimentos set pendencias_lembradas_em = now() where id = :'at5';
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at5' and pendencias_lembradas_em is not null), 1, 'balcão marca as pendências como lembradas');
 reset role;
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados

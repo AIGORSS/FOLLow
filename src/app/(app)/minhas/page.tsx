@@ -32,12 +32,14 @@ export default async function MinhasOS() {
     .limit(300);
   const linhas = (data ?? []) as unknown as Linha[];
   const ids = linhas.map((l) => l.id);
-  const [pessoas, { tarefas, abertos }, decisoes, sugestoes] = await Promise.all([
+  const [pessoas, { tarefas, abertos }, decisoes, sugestoes, { data: catalogo }] = await Promise.all([
     carregarPessoas(supabase),
     carregarTarefas(supabase, ids),
     carregarDecisoes(supabase, ids),
     carregarSugestoes(supabase, ids, true),
+    supabase.from("servicos_catalogo").select("id, nome, grupo, subgrupo").eq("ativo", true).order("nome"),
   ]);
+  const servicosCatalogo = (catalogo ?? []) as { id: string; nome: string; grupo: string | null; subgrupo: string | null }[];
   const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
   const tarefasDe = (id: string) => tarefas.filter((t) => t.atendimento_id === id);
   const pendentes = (ts: Tarefa[]) => ts.filter((t) => t.status !== "concluida");
@@ -106,7 +108,10 @@ export default async function MinhasOS() {
             legenda={tarefaRodando?.atendimento_id === l.id ? tarefaRodando.descricao : undefined}
           />
         )}
-        {apenasMinhas && <SugerirAdicional atendimentoId={l.id} grande />}
+        {apenasMinhas && (
+          <SugerirAdicional atendimentoId={l.id} oficinaId={perfil.oficina_id} servicos={servicosCatalogo} grande
+            diagnostico={["recebido", "em_diagnostico"].includes(l.status)} />
+        )}
         <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <MudarStatus atendimentoId={l.id} status={l.status} editor={podeEditarCadastros(perfil.papel)} />
           <Link href={`/atendimentos/${l.id}`} className="text-sm font-semibold text-marca-700 hover:underline">

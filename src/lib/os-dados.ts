@@ -50,6 +50,10 @@ export type ItemDecisao = { atendimento_id: string; descricao: string; tipo: "se
 export type Sugestao = {
   id: string; atendimento_id: string; tipo: "servico" | "peca"; descricao: string; prioridade: Prioridade;
   justificativa: string | null; situacao: "pendente" | "orcada" | "descartada"; criado_por: string | null; created_at: string;
+  grupo: string | null; subgrupo: string | null; quantidade: number; foto_path: string | null;
+  origem: "diagnostico" | "adicional"; motivo_descarte: string | null;
+  /** URL assinada da foto (quando houver). */
+  fotoUrl?: string | null;
 };
 
 const normalizar = (t: string) => t.trim().toLowerCase();
@@ -83,10 +87,14 @@ export async function carregarSugestoes(supabase: Cliente, atendimentoIds: strin
   if (!atendimentoIds.length) return [] as Sugestao[];
   let q = supabase
     .from("sugestoes_servico")
-    .select("id, atendimento_id, tipo, descricao, prioridade, justificativa, situacao, criado_por, created_at")
+    .select("id, atendimento_id, tipo, descricao, prioridade, justificativa, situacao, criado_por, created_at, grupo, subgrupo, quantidade, foto_path, origem, motivo_descarte")
     .in("atendimento_id", atendimentoIds)
     .order("created_at");
   if (apenasPendentes) q = q.eq("situacao", "pendente");
   const { data } = await q;
-  return (data ?? []) as Sugestao[];
+  const lista = ((data ?? []) as Sugestao[]).map((s) => ({ ...s, quantidade: Number(s.quantidade) }));
+  const caminhos = lista.map((s) => s.foto_path).filter((p): p is string => Boolean(p));
+  if (!caminhos.length) return lista;
+  const { data: assinadas } = await supabase.storage.from("checklists").createSignedUrls(caminhos, 3600);
+  return lista.map((s) => ({ ...s, fotoUrl: s.foto_path ? assinadas?.find((a) => a.path === s.foto_path)?.signedUrl ?? null : null }));
 }

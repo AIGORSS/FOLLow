@@ -2,9 +2,9 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { linkWhatsApp } from "@/lib/validacao";
 import { linkWhatsAppMensagem } from "@/lib/notificacoes";
-import { janelas, mensagemGarantia, mensagemPesquisa, mensagemRevisao, voltouDepois } from "@/lib/pos-venda";
+import { janelas, mensagemGarantia, mensagemPendencia, mensagemPesquisa, mensagemRevisao, voltouDepois } from "@/lib/pos-venda";
 
-export type TipoContato = "pesquisa" | "revisao" | "garantia";
+export type TipoContato = "pesquisa" | "revisao" | "garantia" | "pendencia";
 
 export type ContatoPosVenda = {
   tipo: TipoContato;
@@ -18,6 +18,8 @@ export type ContatoPosVenda = {
   data: string;
   km: number | null;
   whatsapp: string | null;
+  /** Itens que o cliente pediu para lembrar depois (tipo "pendencia"). */
+  itens?: string[];
 };
 
 type Linha = {
@@ -86,6 +88,43 @@ export async function carregarPosVenda(
       const texto = mensagemGarantia({ ...base, ate: a.garantia_ate, hoje });
       contatos.push({ ...comum, tipo: "garantia", data: a.garantia_ate, km: null, whatsapp: whats && linkWhatsAppMensagem(whats, texto) });
     }
+  }
+
+  // O que o cliente deixou para depois ("lembrar depois" no orçamento).
+  const { data: comPendencia } = await supabase
+    .from("atendimentos")
+    .select("id, numero, veiculo_id, entregue_em, clientes(nome, telefone), veiculos(placa, marca, modelo), orcamentos!inner(orcamento_itens!inner(descricao, lembrar_depois))")
+    .eq("status", "entregue")
+    .is("pendencias_lembradas_em", null)
+    .gte("entregue_em", `${j.pendenciaDe}T03:00:00Z`)
+    .lt("entregue_em", `${j.pendenciaAte}T03:00:00Z`)
+    .eq("orcamentos.orcamento_itens.lembrar_depois", true)
+    .limit(300);
+  type LinhaPendencia = {
+    id: string; numero: number; veiculo_id: string; entregue_em: string;
+    clientes: { nome: string; telefone: string | null } | null;
+    veiculos: { placa: string; marca: string | null; modelo: string | null } | null;
+    orcamentos: { orcamento_itens: { descricao: string; lembrar_depois: boolean }[] }[];
+  };
+  const pendencias = (comPendencia ?? []) as unknown as LinhaPendencia[];
+  const veiculosPend = [...new Set(pendencias.map((a) => a.veiculo_id))];
+  const { data: voltas } = veiculosPend.length
+    ? await supabase.from("atendimentos").select("veiculo_id, created_at").in("veiculo_id", veiculosPend).neq("status", "cancelado")
+    : { data: [] };
+  for (const a of pendencias) {
+    const visitas = ((voltas ?? []) as { veiculo_id: string; created_at: string }[]).filter((v) => v.veiculo_id === a.veiculo_id).map((v) => v.created_at);
+    if (voltouDepois(a.entregue_em, visitas)) continue;
+    const itens = [...new Set(a.orcamentos.flatMap((o) => o.orcamento_itens.filter((i) => i.lembrar_depois).map((i) => i.descricao)))];
+    if (!itens.length) continue;
+    const cliente = a.clientes?.nome ?? "Cliente";
+    const placa = a.veiculos?.placa ?? "";
+    const veiculo = [a.veiculos?.marca, a.veiculos?.modelo].filter(Boolean).join(" ") || null;
+    const whats = linkWhatsApp(a.clientes?.telefone);
+    const texto = mensagemPendencia({ cliente, oficina, veiculo, placa, itens });
+    contatos.push({
+      tipo: "pendencia", atendimentoId: a.id, numero: a.numero, cliente, telefone: a.clientes?.telefone ?? null, placa, veiculo,
+      data: a.entregue_em, km: null, itens, whatsapp: whats && linkWhatsAppMensagem(whats, texto),
+    });
   }
   return contatos;
 }

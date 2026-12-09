@@ -12,6 +12,11 @@ export type ItemVisivel = {
   aprovado: boolean | null;
   /** Texto do catálogo de serviços, em linguagem simples, para o cliente. */
   explicacao?: string | null;
+  /** Por que o serviço é necessário (diagnóstico). */
+  justificativa?: string | null;
+  /** Foto do diagnóstico (URL já assinada). */
+  fotoUrl?: string | null;
+  lembrar_depois?: boolean;
 };
 
 const COR_PRIORIDADE: Record<Prioridade, string> = {
@@ -66,6 +71,16 @@ export function VisualizacaoOrcamento({
                         {item.desconto > 0 && ` · desconto ${moeda(item.desconto)}`}
                         {item.prazo_dias != null && item.tipo === "peca" && ` · prazo ${item.prazo_dias} dia(s)`}
                       </p>
+                      {item.justificativa && (
+                        <p className="mt-1 text-sm text-slate-700"><span className="font-semibold">Por quê:</span> {item.justificativa}</p>
+                      )}
+                      {item.fotoUrl && (
+                        <a href={item.fotoUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={item.fotoUrl} alt={`Foto: ${item.descricao}`} loading="lazy"
+                            className="h-24 w-32 rounded-lg border border-slate-200 object-cover" />
+                        </a>
+                      )}
                       {item.explicacao && (
                         <details className="mt-1 text-sm">
                           <summary className="cursor-pointer text-xs font-semibold text-marca-700">O que é isso?</summary>
@@ -74,7 +89,7 @@ export function VisualizacaoOrcamento({
                       )}
                       {mostrarResposta && item.aprovado != null && (
                         <p className={`text-xs font-semibold ${item.aprovado ? "text-green-700" : "text-red-700"}`}>
-                          {item.aprovado ? "Aprovado" : "Não aprovado"}
+                          {item.aprovado ? "Aprovado" : item.lembrar_depois ? "Não aprovado · lembrar depois" : "Não aprovado"}
                         </p>
                       )}
                     </div>

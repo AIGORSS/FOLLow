@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularNps, dataBR, diasEntre, janelas, mensagemGarantia, mensagemPesquisa, mensagemRevisao, voltouDepois } from "./pos-venda";
+import { calcularNps, dataBR, detalheContato, diasEntre, janelas, listaTexto, mensagemGarantia, mensagemPendencia, mensagemPesquisa, mensagemRevisao, voltouDepois } from "./pos-venda";
 
 const base = { cliente: "Carlos Mendes", oficina: "Oficina do Zé", veiculo: "VW Gol", placa: "ABC1D23" };
 
@@ -16,6 +16,7 @@ describe("pós-venda", () => {
     expect(diasEntre("2026-12-04", "2026-12-01")).toBe(-3);
     expect(janelas("2026-12-04")).toEqual({
       pesquisaDesde: "2026-11-04", revisaoDe: "2026-10-20", revisaoAte: "2026-12-19", garantiaAte: "2026-12-11",
+      pendenciaDe: "2026-06-07", pendenciaAte: "2026-11-27",
     });
   });
 
@@ -42,5 +43,12 @@ describe("pós-venda", () => {
   it("veículo que voltou depois da entrega", () => {
     expect(voltouDepois("2026-06-01T10:00:00Z", ["2026-05-01T10:00:00Z"])).toBe(false);
     expect(voltouDepois("2026-06-01T10:00:00Z", ["2026-05-01T10:00:00Z", "2026-07-01T10:00:00Z"])).toBe(true);
+  });
+  it("mensagem e detalhe do serviço que ficou para depois", () => {
+    const m = mensagemPendencia({ cliente: "Ana Souza", oficina: "Oficina X", veiculo: "Gol", placa: "ABC1D23", itens: ["Alinhamento", "Troca de pastilhas", "Bieletas"] });
+    expect(m).toContain("Olá, Ana!");
+    expect(m).toContain("Alinhamento, Troca de pastilhas e Bieletas");
+    expect(detalheContato({ tipo: "pendencia", data: "2026-12-01", km: null, itens: ["Alinhamento"] }, "2026-12-09")).toBe("Pediu para lembrar: Alinhamento");
+    expect(listaTexto([])).toBe("");
   });
 });

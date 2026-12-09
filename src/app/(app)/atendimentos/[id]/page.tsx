@@ -47,7 +47,7 @@ export default async function DetalheAtendimento({
   // Tudo o que só depende do id sai junto (antes era uma consulta depois da outra).
   const [
     { data: a }, { data: ck }, { data: listaOrcamentos }, pessoas,
-    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes }, decisoes, sugestoes,
+    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes }, decisoes, sugestoes, { data: catalogo },
   ] = await Promise.all([
     supabase
       .from("atendimentos")
@@ -70,6 +70,7 @@ export default async function DetalheAtendimento({
     supabase.from("excecoes_atendimento").select("tipo, justificativa, valor, created_at").eq("atendimento_id", id).order("created_at"),
     carregarDecisoes(supabase, [id]),
     carregarSugestoes(supabase, [id], true),
+    supabase.from("servicos_catalogo").select("id, nome, grupo, subgrupo").eq("ativo", true).order("nome"),
   ]);
   if (!a) notFound();
 
@@ -275,9 +276,21 @@ export default async function DetalheAtendimento({
       <ListaTarefas tarefas={tarefas} abertos={abertos} usuarioId={perfil.id} editor={editor} encerrado={encerrado} pessoas={pessoasTarefa} />
       {!encerrado && (
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
+          {!temAprovado && (
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Diagnóstico</h3>
+              {atendimento.relato_cliente && (
+                <p className="mt-1 text-sm text-slate-700"><span className="font-medium">Sintoma relatado:</span> {atendimento.relato_cliente}</p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">Registre cada achado com o grupo, o porquê e a foto. O balcão leva tudo para o orçamento.</p>
+            </div>
+          )}
           <ItensNaoAutorizados aguardando={decisoes.aguardando} recusados={decisoes.recusados} />
           <ListaSugestoes atendimentoId={id} sugestoes={sugestoes} pessoas={pessoasTarefa} editor={editor} />
-          <div><SugerirAdicional atendimentoId={id} /></div>
+          <div>
+            <SugerirAdicional atendimentoId={id} oficinaId={atendimento.oficina_id} diagnostico={!temAprovado}
+              servicos={(catalogo ?? []) as { id: string; nome: string; grupo: string | null; subgrupo: string | null }[]} />
+          </div>
           <p className="text-xs text-slate-500">
             Serviço que não está aprovado vai para o orçamento: o cliente autoriza antes de executar.
           </p>

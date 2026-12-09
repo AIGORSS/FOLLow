@@ -42,6 +42,7 @@ export function RegistrarResposta({
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
+  const [lembrar, setLembrar] = useState(true);
   const total = totalSelecionado(itens, selecionados, desconto);
   const nenhum = selecionados.every((s) => !s);
 
@@ -67,6 +68,12 @@ export function RegistrarResposta({
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="min-h-11 rounded-lg border border-slate-300 px-3" />
         </label>
       )}
+      {selecionados.some((v) => !v) && (
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5 accent-marca-600" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />
+          O cliente quer ser lembrado depois do que não aprovou (vai para o pós-venda)
+        </label>
+      )}
       {erro && <Alerta>{erro}</Alerta>}
       <div className="flex flex-wrap gap-2">
         <Botao type="button" disabled={salvando} className={nenhum ? "bg-red-600 hover:bg-red-700" : "bg-green-600 hover:bg-green-700"}
@@ -74,6 +81,7 @@ export function RegistrarResposta({
             setErro(null);
             const r = await registrarResposta(orcamentoId, atendimentoId, {
               aprovados: itens.filter((_, k) => selecionados[k]).map((i) => i.id), nome, motivo,
+              lembrar: lembrar ? itens.filter((_, k) => !selecionados[k]).map((i) => i.id) : [],
             });
             if (r.erro) setErro(r.erro);
             else setAberto(false);
