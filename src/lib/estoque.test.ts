@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abaixoDoMinimo, esquemaMovimento, mensagemPedido, quantidade, sugestaoReposicao, variacao } from "./estoque";
+import { abaixoDoMinimo, esquemaMovimento, itensPedido, mensagemPedido, quantidade, sugestaoReposicao, variacao } from "./estoque";
 
 const id = "11111111-1111-4111-8111-111111111111";
 
@@ -42,5 +42,35 @@ describe("estoque", () => {
     expect(variacao("saida", 3, 10)).toBe(-3);
     expect(variacao("ajuste", 7, 10)).toBe(-3);
     expect(variacao("ajuste", 10, 10)).toBeNull();
+  });
+});
+
+describe("itensPedido", () => {
+  const peca = (id: string, estoque_atual: number, estoque_minimo: number) =>
+    ({ id, descricao: `Peça ${id}`, codigo: null, marca: null, custo: 10, estoque_atual, estoque_minimo });
+
+  it("abaixo do mínimo, sem OS: igual à reposição", () => {
+    expect(itensPedido([peca("a", 1, 4)], [])).toEqual([
+      { id: "a", descricao: "Peça a", codigo: null, marca: null, saldo: 1, minimo: 4, sugestao: 7, paraOs: 0, numerosOs: [] },
+    ]);
+  });
+
+  it("peça sem mínimo entra só quando falta para as OS", () => {
+    const pedidas = [{ pecaId: "b", quantidade: 2, numero: 12 }, { pecaId: "b", quantidade: 1, numero: 9 }];
+    const [item] = itensPedido([peca("b", 1, 0)], pedidas);
+    expect(item.sugestao).toBe(2);
+    expect(item.paraOs).toBe(3);
+    expect(item.numerosOs).toEqual([9, 12]);
+    expect(itensPedido([peca("b", 3, 0)], pedidas)).toEqual([]);
+  });
+
+  it("com mínimo e OS: cobre as OS e volta a 2× o mínimo", () => {
+    const [item] = itensPedido([peca("c", 2, 2)], [{ pecaId: "c", quantidade: 4, numero: 3 }]);
+    expect(item.sugestao).toBe(6); // 4 para a OS − 2 no saldo + 4 (2× mínimo)
+  });
+
+  it("saldo negativo conta como zero", () => {
+    const [item] = itensPedido([peca("d", -1, 0)], [{ pecaId: "d", quantidade: 2, numero: 1 }]);
+    expect(item.sugestao).toBe(2);
   });
 });

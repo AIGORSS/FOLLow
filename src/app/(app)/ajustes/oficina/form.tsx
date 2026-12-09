@@ -92,6 +92,20 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
         <Campo rotulo="Revisão a cada (km)" name="revisao_km" inputMode="numeric" required
           defaultValue={v.revisao_km} erro={e.revisao_km} dica="Somado ao km do check-list de entrada. Use 0 para não lembrar por km." />
       </div>
+      <h2 className="mt-2 font-semibold">Automações para o dono</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo rotulo="Avisar desconto acima de (%)" name="alerta_desconto_pct" inputMode="numeric" required
+          defaultValue={v.alerta_desconto_pct} erro={e.alerta_desconto_pct}
+          dica="Orçamento enviado com desconto maior que isso aparece no sino do administrador. Use 0 para desligar." />
+        <label className={`flex items-start gap-3 self-center text-sm ${emailConfigurado ? "" : "text-slate-500"}`}>
+          <input type="checkbox" name="resumo_diario" defaultChecked={v.resumo_diario === "on"} className="mt-0.5 h-5 w-5 accent-marca-600" />
+          <span>
+            Resumo do dia por e-mail, às 7h, para os administradores: carros atrasados, orçamentos sem resposta,
+            agenda, peças a pedir, contas e pós-venda.
+            {!emailConfigurado && <span className="block text-xs">Só é enviado quando o e-mail estiver configurado no servidor.</span>}
+          </span>
+        </label>
+      </div>
       <h2 className="mt-2 font-semibold">Avisos ao cliente</h2>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm text-slate-600">

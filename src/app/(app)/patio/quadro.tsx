@@ -29,7 +29,8 @@ export type CartaoPatio = {
   whatsapp: string | null;
   relato: string | null;
   /** Orçamento mais recente (só para quem vê valores). */
-  orcamento: { status: string; valor: number } | null;
+  /** diasSemResposta: orçamento enviado há N dias sem resposta (a partir de 3, o cartão avisa). */
+  orcamento: { status: string; valor: number; diasSemResposta?: number | null } | null;
   mecanicoId: string | null;
   responsavel: string | null;
   box: string | null;
@@ -56,6 +57,10 @@ const ORCAMENTO: Record<string, { rotulo: string; cor: string }> = {
   aprovado_parcial: { rotulo: "Aprovado em parte", cor: "bg-green-100 text-green-800" },
   recusado: { rotulo: "Recusado", cor: "bg-red-100 text-red-800" },
 };
+
+/** Orçamento enviado há 3 dias ou mais sem resposta: o cartão fica vermelho (cobrar o cliente). */
+const DIAS_ORCAMENTO_PARADO = 3;
+const orcamentoParado = (o: CartaoPatio["orcamento"]) => (o?.diasSemResposta ?? 0) >= DIAS_ORCAMENTO_PARADO;
 
 type Filtro = "todos" | "atrasados" | "parados" | "andamento" | "sem_mecanico";
 const FILTROS: { id: Filtro; rotulo: string; teste: (c: CartaoPatio) => boolean }[] = [
@@ -282,8 +287,10 @@ export function QuadroPatio({ cartoes, editor, eu, mecanicos }: {
                       )}
                     </div>
                     {editor && c.orcamento && ORCAMENTO[c.orcamento.status] && (
-                      <p className={`mt-2 flex items-center justify-between gap-2 rounded px-2 py-1 text-xs font-semibold ${ORCAMENTO[c.orcamento.status].cor}`}>
-                        <span className="truncate">{ORCAMENTO[c.orcamento.status].rotulo}</span>
+                      <p className={`mt-2 flex items-center justify-between gap-2 rounded px-2 py-1 text-xs font-semibold ${orcamentoParado(c.orcamento) ? "bg-red-100 text-red-800" : ORCAMENTO[c.orcamento.status].cor}`}>
+                        <span className="truncate">
+                          {orcamentoParado(c.orcamento) ? `Sem resposta há ${c.orcamento.diasSemResposta} dias` : ORCAMENTO[c.orcamento.status].rotulo}
+                        </span>
                         {c.orcamento.valor > 0 && <span className="whitespace-nowrap">{moeda(c.orcamento.valor)}</span>}
                       </p>
                     )}

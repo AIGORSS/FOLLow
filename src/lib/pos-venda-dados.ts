@@ -1,5 +1,5 @@
 import "server-only";
-import type { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { linkWhatsApp } from "@/lib/validacao";
 import { linkWhatsAppMensagem } from "@/lib/notificacoes";
 import { janelas, mensagemGarantia, mensagemPendencia, mensagemPesquisa, mensagemRevisao, voltouDepois } from "@/lib/pos-venda";
@@ -33,13 +33,16 @@ type Linha = {
 
 const temPesquisa = (p: Linha["pesquisas_satisfacao"]) => (Array.isArray(p) ? p.length > 0 : Boolean(p));
 
-/** Contatos de pós-venda pendentes: pedir avaliação, lembrar revisão e avisar garantia. */
+/**
+ * Contatos de pós-venda pendentes: pedir avaliação, lembrar revisão e avisar garantia.
+ * Com o cliente da sessão, o RLS limita à oficina; com o cliente administrativo, passe `oficinaId`.
+ */
 export async function carregarPosVenda(
-  supabase: Awaited<ReturnType<typeof createClient>>, opcoes: { hoje: string; oficina: string; origem: string },
+  supabase: SupabaseClient, opcoes: { hoje: string; oficina: string; origem: string; oficinaId?: string },
 ): Promise<ContatoPosVenda[]> {
-  const { hoje, oficina, origem } = opcoes;
+  const { hoje, oficina, origem, oficinaId } = opcoes;
   const j = janelas(hoje);
-  const { data } = await supabase
+  let consulta = supabase
     .from("atendimentos")
     .select(
       "id, numero, veiculo_id, entregue_em, token_publico, garantia_ate, proxima_revisao_em, proxima_revisao_km, " +
@@ -53,6 +56,8 @@ export async function carregarPosVenda(
     )
     .order("entregue_em", { ascending: false })
     .limit(500);
+  if (oficinaId) consulta = consulta.eq("oficina_id", oficinaId);
+  const { data } = await consulta;
   const linhas = (data ?? []) as unknown as Linha[];
 
   // Para a revisão: o carro já voltou à oficina depois dessa entrega?
@@ -76,7 +81,8 @@ export async function carregarPosVenda(
     const base = { cliente, oficina, veiculo, placa };
     const comum = { atendimentoId: a.id, numero: a.numero, cliente, telefone: a.clientes?.telefone ?? null, placa, veiculo };
 
-    if (!a.pesquisa_enviada_em && !temPesquisa(a.pesquisas_satisfacao) && a.entregue_em >= `${j.pesquisaDesde}T03:00:00Z`) {
+    if (!a.pesquisa_enviada_em && !temPesquisa(a.pesquisas_satisfacao) && a.entregue_em >= `${j.pesquisaDesde}T03:00:00Z`
+      && a.entregue_em < `${j.pesquisaAntesDe}T03:00:00Z`) {
       const texto = mensagemPesquisa({ ...base, link: `${origem}/a/${a.token_publico}#avaliacao` });
       contatos.push({ ...comum, tipo: "pesquisa", data: a.entregue_em, km: null, whatsapp: whats && linkWhatsAppMensagem(whats, texto) });
     }

@@ -15,7 +15,7 @@ describe("pós-venda", () => {
     expect(diasEntre("2026-12-04", "2026-12-11")).toBe(7);
     expect(diasEntre("2026-12-04", "2026-12-01")).toBe(-3);
     expect(janelas("2026-12-04")).toEqual({
-      pesquisaDesde: "2026-11-04", revisaoDe: "2026-10-20", revisaoAte: "2026-12-19", garantiaAte: "2026-12-11",
+      pesquisaDesde: "2026-11-04", pesquisaAntesDe: "2026-12-03", revisaoDe: "2026-10-20", revisaoAte: "2026-12-19", garantiaAte: "2026-12-11",
       pendenciaDe: "2026-06-07", pendenciaAte: "2026-11-27",
     });
   });

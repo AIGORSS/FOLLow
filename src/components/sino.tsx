@@ -14,6 +14,7 @@ const ICONE_AVISO: Record<TipoAvisoApp, NomeIcone> = {
   assinatura: "assinatura",
   agenda: "calendario",
   etapa: "chave",
+  excecao: "alerta",
 };
 
 // "Visto em" guardado no aparelho, lido como loja externa (sem divergência servidor × navegador).

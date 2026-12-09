@@ -17,7 +17,7 @@ type Reservado = {
 /** E-mail só funciona com RESEND_API_KEY e EMAIL_REMETENTE configurados no servidor. */
 export const emailConfigurado = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_REMETENTE);
 
-async function enviarResend(para: string, assunto: string, texto: string): Promise<string | null> {
+export async function enviarResend(para: string, assunto: string, texto: string): Promise<string | null> {
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",

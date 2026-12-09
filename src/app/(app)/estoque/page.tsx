@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { limparBusca } from "@/lib/validacao";
 import { moeda } from "@/lib/orcamento";
-import { abaixoDoMinimo, quantidade, type PecaEstoque } from "@/lib/estoque";
+import { abaixoDoMinimo, itensPedido, quantidade, type PecaEstoque } from "@/lib/estoque";
+import { carregarPecasParaOs } from "@/lib/estoque-dados";
 import { BotaoLink, Cabecalho, Vazio } from "@/components/ui";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 
@@ -25,8 +26,10 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
     .order("descricao")
     .limit(1000);
   if (q) consulta = consulta.or(`descricao.ilike.%${q}%,codigo.ilike.%${q}%,marca.ilike.%${q}%`);
-  const { data } = await consulta;
+  const [{ data }, pedidas] = await Promise.all([consulta, editor ? carregarPecasParaOs(supabase) : Promise.resolve([])]);
   const pecas = (data ?? []) as PecaEstoque[];
+  // Peças que faltam para as OS em aberto (busca não filtra: o pedido considera o catálogo todo).
+  const faltamOs = q ? 0 : itensPedido(pecas, pedidas).filter((i) => i.paraOs > 0 && i.paraOs > Math.max(0, i.saldo)).length;
   const baixas = pecas.filter(abaixoDoMinimo);
   const lista = soBaixo ? baixas : pecas;
   const valor = pecas.reduce((s, p) => s + Math.max(0, Number(p.estoque_atual)) * Number(p.custo), 0);
@@ -37,9 +40,15 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
       <Cabecalho
         titulo="Estoque"
         descricao="Saldo das peças da prateleira. A peça usada na OS dá baixa sozinha quando o carro é entregue."
-        acoes={editor && baixas.length > 0 ? <BotaoLink href="/estoque/pedido">Pedido ao fornecedor</BotaoLink> : undefined}
+        acoes={editor && (baixas.length > 0 || faltamOs > 0) ? <BotaoLink href="/estoque/pedido">Pedido ao fornecedor</BotaoLink> : undefined}
       />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["estoque_movimentos"]} />
+      {faltamOs > 0 && (
+        <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {faltamOs === 1 ? "1 peça aprovada em OS não tem" : `${faltamOs} peças aprovadas em OS não têm`} saldo suficiente no estoque.{" "}
+          <Link href="/estoque/pedido" className="font-semibold underline">Ver no pedido ao fornecedor</Link>
+        </p>
+      )}
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">

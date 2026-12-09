@@ -937,6 +937,32 @@ select pg_temp.esperar_erro($$select count(*) from public.modelos_veiculo$$, 'pe
 select pg_temp.esperar_erro($$select public.salvar_foto_modelo('fiat uno', 'Fiat', 'Uno')$$, 'permission denied');
 reset role;
 
+-- ===================== Automações =====================
+-- Ajustes do dono: resumo diário e alerta de desconto.
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and resumo_diario and alerta_desconto_pct = 15), 1, 'oficina começa com resumo diário ligado e alerta de desconto em 15%');
+select pg_temp.esperar_erro(format($$update public.oficinas set alerta_desconto_pct = 101 where id = %L$$, :'ofa'), 'check constraint');
+-- Faltas: só horários de dias anteriores, sem atendimento, ainda agendados/confirmados.
+insert into public.agendamentos (oficina_id, nome, servico, inicio, status) values
+  (:'ofa', 'Faltou Ontem', 'Revisão', now() - interval '2 days', 'agendado'),
+  (:'ofa', 'Confirmou e Faltou', 'Revisão', now() - interval '3 days', 'confirmado'),
+  (:'ofa', 'Cancelado Antes', 'Revisão', now() - interval '3 days', 'cancelado'),
+  (:'ofa', 'Hoje Cedo', 'Revisão', (date_trunc('day', now() at time zone 'America/Sao_Paulo')) at time zone 'America/Sao_Paulo', 'agendado'),
+  (:'ofa', 'Amanhã', 'Revisão', now() + interval '1 day', 'agendado');
+insert into public.agendamentos (oficina_id, nome, servico, inicio, status, atendimento_id)
+values (:'ofa', 'Chegou Ontem', 'Revisão', now() - interval '1 day', 'agendado', :'at_aberto');
+insert into public.agendamentos (oficina_id, nome, servico, inicio, status)
+values ((select oficina_id from public.perfis where id = '00000000-0000-0000-0000-00000000000b'), 'Outra Oficina', 'Revisão', now() - interval '2 days', 'agendado');
+select pg_temp.igual(public.marcar_faltas_agenda(:'ofa'), 2, 'marca falta só nos horários vencidos da oficina pedida');
+select pg_temp.igual((select count(*) from public.agendamentos where oficina_id = :'ofa' and status = 'faltou'), 2, 'agendado e confirmado de dias anteriores viram falta');
+select pg_temp.igual((select count(*) from public.agendamentos where nome in ('Hoje Cedo', 'Amanhã', 'Chegou Ontem') and status = 'agendado'), 3, 'hoje, futuro e quem chegou não viram falta');
+select pg_temp.igual((select count(*) from public.agendamentos where nome = 'Cancelado Antes' and status = 'cancelado'), 1, 'cancelado continua cancelado');
+select pg_temp.igual((select count(*) from public.agendamentos where nome = 'Outra Oficina' and status = 'agendado'), 1, 'outra oficina não é tocada quando a oficina é informada');
+select pg_temp.igual(public.marcar_faltas_agenda(), 1, 'sem oficina, marca as faltas de todas');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro($$select public.marcar_faltas_agenda()$$, 'permission denied');
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

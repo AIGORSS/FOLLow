@@ -8,7 +8,7 @@ import { NOMES_STATUS_ORCAMENTO, type StatusOrcamento } from "@/lib/orcamento";
 import { NOMES_STATUS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 
-export type TipoAvisoApp = "orcamento" | "comentario" | "peca" | "assinatura" | "agenda" | "etapa";
+export type TipoAvisoApp = "orcamento" | "comentario" | "peca" | "assinatura" | "agenda" | "etapa" | "excecao";
 
 export type AvisoApp = {
   id: string;
@@ -81,6 +81,81 @@ export function avisoAgenda(a: { id: string; nome: string; inicio: string; confi
     titulo: `${a.nome.split(" ")[0]} confirmou o horário`,
     texto: `${dia} · ${a.servico}`,
     href: `/agenda?dia=${a.inicio.slice(0, 10)}`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Exceções (só o administrador vê): o que fugiu do padrão e merece uma olhada do dono.
+// ---------------------------------------------------------------------------
+
+/** Desconto total do orçamento (itens + desconto geral) em % do valor cheio, com 1 casa. */
+export function percentualDesconto(
+  descontoGeral: number, itens: { quantidade: number; preco_unitario: number; desconto: number }[],
+): number {
+  const cheio = itens.reduce((s, i) => s + Number(i.quantidade) * Number(i.preco_unitario), 0);
+  if (cheio <= 0) return 0;
+  const desconto = Number(descontoGeral) + itens.reduce((s, i) => s + Number(i.desconto), 0);
+  return Math.round((desconto / cheio) * 1000) / 10;
+}
+
+export function avisoDesconto(o: {
+  id: string; atendimento_id: string; enviado_em: string; pct: number; limite: number; atendimentos: Atend;
+}): AvisoApp {
+  return {
+    id: `desc:${o.id}`,
+    tipo: "excecao",
+    quando: o.enviado_em,
+    titulo: `Orçamento com ${o.pct.toLocaleString("pt-BR")}% de desconto`,
+    texto: `${rotulo(o.atendimentos)} · acima do limite de ${o.limite}%`,
+    href: `/atendimentos/${o.atendimento_id}?aba=orcamento`,
+  };
+}
+
+export const NOMES_EXCECAO = {
+  pronto_sem_revisao: "Pronto sem revisão final",
+  entrega_com_pendencia: "Entrega com tarefa pendente",
+  credito_autorizado: "Saldo liberado para pagar depois",
+} as const;
+
+export function avisoExcecao(x: {
+  id: string; atendimento_id: string; tipo: keyof typeof NOMES_EXCECAO; justificativa: string; created_at: string;
+  autor: string | null; atendimentos: Atend;
+}): AvisoApp {
+  const motivo = x.justificativa.trim();
+  return {
+    id: `exc:${x.id}`,
+    tipo: "excecao",
+    quando: x.created_at,
+    titulo: `${NOMES_EXCECAO[x.tipo]}${x.autor ? ` · por ${x.autor.split(" ")[0]}` : ""}`,
+    texto: `${rotulo(x.atendimentos)} · “${motivo.length > 100 ? `${motivo.slice(0, 97)}…` : motivo}”`,
+    href: `/atendimentos/${x.atendimento_id}`,
+  };
+}
+
+export function avisoSemChecklistSaida(a: { id: string; entregue_em: string; numero: number; veiculos: { placa: string } | null }): AvisoApp {
+  return {
+    id: `semck:${a.id}`,
+    tipo: "excecao",
+    quando: a.entregue_em,
+    titulo: "Entregue sem check-list de saída",
+    texto: rotulo(a),
+    href: `/atendimentos/${a.id}`,
+  };
+}
+
+/** Cronômetro ligado há mais de tantas horas: provavelmente esqueceram de pausar. */
+export const HORAS_CRONOMETRO_ESQUECIDO = 10;
+
+export function avisoCronometro(c: {
+  id: string; inicio: string; mecanico: string | null; atendimento_id: string; atendimentos: Atend;
+}): AvisoApp {
+  return {
+    id: `cron:${c.id}`,
+    tipo: "excecao",
+    quando: new Date(new Date(c.inicio).getTime() + HORAS_CRONOMETRO_ESQUECIDO * 3_600_000).toISOString(),
+    titulo: `Cronômetro ligado há mais de ${HORAS_CRONOMETRO_ESQUECIDO} h${c.mecanico ? ` · ${c.mecanico.split(" ")[0]}` : ""}`,
+    texto: `${rotulo(c.atendimentos)} · confira se esqueceram de pausar`,
+    href: `/atendimentos/${c.atendimento_id}?aba=servico`,
   };
 }
 

@@ -72,6 +72,12 @@ export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<
   const notificar_status = [...new Set(formData.getAll("notificar_status").map(String))].filter((s) => permitidos.has(s as StatusAtendimento));
   const notificar_email = formData.get("notificar_email") === "on";
   const exigir_revisao_final = formData.get("exigir_revisao_final") === "on";
+  const resumo_diario = formData.get("resumo_diario") === "on";
+  const textoDesconto = (valores.alerta_desconto_pct ?? "15").trim();
+  const alerta_desconto_pct = /^\d{1,3}$/.test(textoDesconto) ? Number(textoDesconto) : NaN;
+  if (!(alerta_desconto_pct >= 0 && alerta_desconto_pct <= 100)) {
+    return { erro: "Corrija os campos destacados.", campos: { alerta_desconto_pct: "Use um número de 0 a 100" }, valores };
+  }
   const logo = (valores.logo ?? "").trim() || null;
   if (logo && (logo.length > 300000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo))) {
     return { erro: "Logo inválido. Use uma imagem PNG ou JPG.", campos: { logo: "Imagem inválida" }, valores };
@@ -80,8 +86,9 @@ export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<
   valores.notificar_status = notificar_status.join(",");
   valores.notificar_email = notificar_email ? "on" : "";
   valores.exigir_revisao_final = exigir_revisao_final ? "on" : "";
+  valores.resumo_diario = resumo_diario ? "on" : "";
   const { error } = await supabase.from("oficinas")
-    .update({ ...r.data, notificar_status, notificar_email, logo, cor_marca, exigir_revisao_final })
+    .update({ ...r.data, notificar_status, notificar_email, logo, cor_marca, exigir_revisao_final, resumo_diario, alerta_desconto_pct })
     .eq("id", perfil.oficina_id);
   if (error) return { erro: mensagemErroBanco(error), valores };
   revalidatePath("/", "layout");

@@ -7,7 +7,7 @@ import { lerDecimal } from "@/lib/orcamento";
 import { linkWhatsApp } from "@/lib/validacao";
 import { linkWhatsAppMensagem } from "@/lib/notificacoes";
 
-type Item = { id: string; descricao: string; codigo: string | null; marca: string | null; saldo: number; minimo: number; sugestao: number };
+import type { ItemPedido as Item } from "@/lib/estoque";
 
 export function PedidoFornecedor({ itens, fornecedores, oficina }: {
   itens: Item[]; fornecedores: { id: string; nome: string; telefone: string | null }[]; oficina: string;
@@ -41,8 +41,13 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
               <label htmlFor={`m-${i.id}`} className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{i.descricao}</span>
                 <span className="block text-xs text-slate-500">
-                  tem {quantidade(i.saldo)} · mínimo {quantidade(i.minimo)}{i.codigo && ` · ${i.codigo}`}
+                  tem {quantidade(i.saldo)}{i.minimo > 0 && ` · mínimo ${quantidade(i.minimo)}`}{i.codigo && ` · ${i.codigo}`}
                 </span>
+                {i.paraOs > 0 && (
+                  <span className="block text-xs font-medium text-amber-800">
+                    {quantidade(i.paraOs)} para {i.numerosOs.length === 1 ? "a OS" : "as OS"} nº {i.numerosOs.join(", ")}
+                  </span>
+                )}
               </label>
               <label className="sr-only" htmlFor={`q-${i.id}`}>Quantidade de {i.descricao}</label>
               <input id={`q-${i.id}`} inputMode="decimal" value={qtd[i.id] ?? ""} disabled={!marcados.has(i.id)}

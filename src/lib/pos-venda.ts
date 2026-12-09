@@ -4,6 +4,7 @@ import { somarDias } from "@/lib/agenda";
 /** Janela de cada contato de pós-venda (em dias). */
 export const JANELA = {
   pesquisaDias: 30, // pedir avaliação de entregas dos últimos 30 dias
+  pesquisaDepois: 2, // a partir de 2 dias depois da entrega (o cliente já usou o carro)
   revisaoAntes: 15, // lembrar a revisão a partir de 15 dias antes
   revisaoDepois: 45, // e até 45 dias depois da data prevista
   garantiaAntes: 7, // avisar garantia que vence nos próximos 7 dias
@@ -28,6 +29,8 @@ export function diasEntre(de: string, ate: string): number {
 export function janelas(hoje: string) {
   return {
     pesquisaDesde: somarDias(hoje, -JANELA.pesquisaDias),
+    /** Entregas antes deste dia (00h de Brasília) já podem receber o pedido de avaliação. */
+    pesquisaAntesDe: somarDias(hoje, 1 - JANELA.pesquisaDepois),
     revisaoDe: somarDias(hoje, -JANELA.revisaoDepois),
     revisaoAte: somarDias(hoje, JANELA.revisaoAntes),
     garantiaAte: somarDias(hoje, JANELA.garantiaAntes),
