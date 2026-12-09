@@ -40,5 +40,16 @@ describe("proximoPasso", () => {
   it("entregue e cancelado", () => {
     expect(p({ status: "entregue" })?.tom).toBe("feito");
     expect(p({ status: "cancelado" })?.titulo).toBe("Atendimento cancelado");
+    expect(p({ status: "entregue", encerrada: true })?.titulo).toBe("OS encerrada");
+  });
+  it("entregue com saldo: receber antes de encerrar", () => {
+    expect(p({ status: "entregue", saldo: 80 })).toMatchObject({ titulo: "Receber o saldo", aba: "entrega", tom: "alerta" });
+    expect(p({ status: "entregue", saldo: 80, editor: false })?.titulo).toBe("Veículo entregue");
+  });
+  it("controle de qualidade: revisão final obrigatória vem antes de mudar a etapa", () => {
+    const cq = { status: "controle_qualidade" as const, orcamentos: [{ id: "o1", status: "aprovado" as const }] };
+    expect(p({ ...cq, revisaoObrigatoria: true })).toMatchObject({ titulo: "Fazer a revisão final", aba: "entrega" });
+    expect(p({ ...cq, revisaoObrigatoria: true, checklistSaida: "assinado" })?.etapa).toBe(true);
+    expect(p({ ...cq, revisaoObrigatoria: false })?.etapa).toBe(true);
   });
 });

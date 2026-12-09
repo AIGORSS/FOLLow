@@ -17,7 +17,8 @@ import { carregarEventos, carregarPessoas, carregarTarefas } from "@/lib/os-dado
 import { ListaTarefas, NovaTarefa } from "@/components/os/tarefas";
 import { LinhaTempo, NovoRegistro } from "@/components/os/linha-tempo";
 import { MudarStatus } from "@/components/os/status";
-import { DadosOS, Pagamentos, RegistrarEntrega } from "@/components/os/entrega";
+import { AutorizarExcecao, DadosOS, Pagamentos, RegistrarEntrega, RequisitosEncerramento } from "@/components/os/entrega";
+import { COR_SITUACAO_FINANCEIRA, NOMES_SITUACAO_FINANCEIRA, financeiroRegularizado, situacaoFinanceira } from "@/lib/financeiro";
 import { BotoesChecklistSaida, CompartilharLink } from "@/components/os/acoes";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { AvisoPendente, HistoricoAvisos } from "@/components/os/avisos";
@@ -45,11 +46,11 @@ export default async function DetalheAtendimento({
   // Tudo o que só depende do id sai junto (antes era uma consulta depois da outra).
   const [
     { data: a }, { data: ck }, { data: listaOrcamentos }, pessoas,
-    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos,
+    { tarefas, abertos }, { data: ckSaida }, { data: listaPagamentos }, avisos, { data: listaExcecoes },
   ] = await Promise.all([
     supabase
       .from("atendimentos")
-      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor), oficinas(nome)")
+      .select("*, clientes(id, nome, telefone), veiculos(id, placa, marca, modelo, ano, cor), oficinas(nome, exigir_revisao_final)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("checklists").select("*, urls_expiram_em").eq("atendimento_id", id).eq("tipo", "entrada").maybeSingle(),
@@ -65,13 +66,14 @@ export default async function DetalheAtendimento({
       ? supabase.from("pagamentos").select("id, forma, valor, parcelas, observacao, recebido_em").eq("atendimento_id", id).order("recebido_em")
       : Promise.resolve({ data: [] }),
     editor ? carregarAvisos(supabase, { atendimentoId: id, limite: 10 }) : Promise.resolve([]),
+    supabase.from("excecoes_atendimento").select("tipo, justificativa, valor, created_at").eq("atendimento_id", id).order("created_at"),
   ]);
   if (!a) notFound();
 
   const atendimento = a as Atendimento & {
     clientes: { id: string; nome: string; telefone: string | null } | null;
     veiculos: { id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null } | null;
-    oficinas: { nome: string } | null;
+    oficinas: { nome: string; exigir_revisao_final: boolean } | null;
   };
   const checklist = ck as (Checklist & { urls_expiram_em: string | null }) | null;
   const finalizado = Boolean(checklist?.finalizado_em);
@@ -95,6 +97,19 @@ export default async function DetalheAtendimento({
     .reduce((s, o) => s + Number(o.total_aprovado ?? 0), 0);
   const saldo = Math.round((totalAprovado - pagamentos.reduce((s, p) => s + Number(p.valor), 0)) * 100) / 100;
   const pessoasTarefa = pessoas.map((p) => ({ id: p.id, nome: p.nome }));
+  const admin = perfil.papel === "admin";
+  const excecoes = (listaExcecoes ?? []) as { tipo: "pronto_sem_revisao" | "entrega_com_pendencia" | "credito_autorizado"; justificativa: string; valor: number | null; created_at: string }[];
+  const temExcecao = (tipo: (typeof excecoes)[number]["tipo"]) => excecoes.some((e) => e.tipo === tipo);
+  const situacao = situacaoFinanceira(totalAprovado, totalAprovado - saldo, temExcecao("credito_autorizado"));
+  const revisaoObrigatoria = atendimento.oficinas?.exigir_revisao_final !== false;
+  const saidaAssinada = Boolean(checklistSaida?.finalizado_em);
+  const tarefasAbertas = tarefas.filter((t) => t.status !== "concluida").length;
+  const entregue = atendimento.status === "entregue";
+  const NOMES_EXCECAO = {
+    pronto_sem_revisao: "Pronto sem revisão final",
+    entrega_com_pendencia: "Entrega com tarefa pendente",
+    credito_autorizado: "Crédito/faturamento do saldo",
+  } as const;
   const fase = ["controle_qualidade", "pronto", "entregue"].includes(atendimento.status) || pagamentos.length > 0 || Boolean(checklistSaida);
 
   const v = atendimento.veiculos;
@@ -128,6 +143,8 @@ export default async function DetalheAtendimento({
     pecasPendentes,
     saldo,
     checklistSaida: !checklistSaida ? "nenhum" : checklistSaida.finalizado_em ? "assinado" : "rascunho",
+    revisaoObrigatoria: revisaoObrigatoria && !temExcecao("pronto_sem_revisao"),
+    encerrada: Boolean(atendimento.encerrado_em),
     temResponsavel: Boolean(atendimento.mecanico_id) || servicos.some((t) => t.mecanico_id),
   });
 
@@ -249,38 +266,110 @@ export default async function DetalheAtendimento({
     </Cartao>
   );
 
+  const requisitos = [
+    { rotulo: "Serviços concluídos", ok: tarefasAbertas === 0 || temExcecao("entrega_com_pendencia"), detalhe: tarefasAbertas > 0 ? (temExcecao("entrega_com_pendencia") ? "liberado com pendência" : `${tarefasAbertas} em aberto`) : undefined },
+    { rotulo: "Revisão final (check-list de saída)", ok: saidaAssinada || temExcecao("pronto_sem_revisao") || (!revisaoObrigatoria && ["pronto", "entregue"].includes(atendimento.status)), detalhe: saidaAssinada ? undefined : temExcecao("pronto_sem_revisao") ? "liberado sem revisão" : entregue ? "não registrada" : undefined },
+    { rotulo: "Veículo entregue", ok: entregue },
+    { rotulo: "Pagamento regularizado", ok: financeiroRegularizado(situacao), detalhe: NOMES_SITUACAO_FINANCEIRA[situacao] },
+  ];
+
   const abaEntrega = (
     <Cartao>
-      <h2 className="mb-3 font-semibold">Saída, pagamento e entrega</h2>
+      <h2 className="mb-3 font-semibold">Revisão final, pagamento e entrega</h2>
       {!fase ? (
         <p className="text-sm text-slate-500">Esta parte é liberada quando o carro chega ao controle de qualidade ou fica pronto. Pagamentos antecipados também podem ser lançados aqui.</p>
       ) : null}
       <div className={`flex flex-col gap-5 ${fase ? "" : "mt-4"}`}>
         {fase && (
-          <section>
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Check-list de saída</h3>
-            {checklistSaida?.finalizado_em && midiaSaida ? (
-              <p className="text-sm text-green-700">Assinado por {checklistSaida.assinado_por} em {dataHora(checklistSaida.finalizado_em)} (detalhes na aba Histórico).</p>
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Revisão final · check-list de saída</h3>
+            {saidaAssinada && midiaSaida ? (
+              <p className="text-sm text-green-700">Assinado por {checklistSaida!.assinado_por} em {dataHora(checklistSaida!.finalizado_em!)} (detalhes na aba Histórico).</p>
             ) : encerrado ? (
-              <p className="text-sm text-slate-500">Não realizado.</p>
+              <p className="text-sm text-slate-500">Não realizado{temExcecao("pronto_sem_revisao") ? " (liberado pelo administrador)" : ""}.</p>
             ) : (
-              <BotoesChecklistSaida atendimentoId={id} existe={Boolean(checklistSaida)} />
+              <>
+                <p className="text-sm text-slate-600">
+                  {revisaoObrigatoria && atendimento.status !== "pronto"
+                    ? temExcecao("pronto_sem_revisao")
+                      ? "Liberado pelo administrador sem revisão final."
+                      : "Obrigatória para marcar o carro como Pronto para retirada."
+                    : "Recomendada antes de entregar o carro."}
+                </p>
+                <BotoesChecklistSaida atendimentoId={id} existe={Boolean(checklistSaida)} />
+                {admin && revisaoObrigatoria && !temExcecao("pronto_sem_revisao") && atendimento.status !== "pronto" && (
+                  <AutorizarExcecao
+                    atendimentoId={id}
+                    tipo="pronto_sem_revisao"
+                    rotulo="Liberar sem revisão final (administrador)"
+                    explicacao="O carro poderá ir para Pronto para retirada sem o check-list de saída. O motivo fica registrado na linha do tempo."
+                  />
+                )}
+              </>
             )}
           </section>
         )}
-        <section>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
-          <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} encerrado={atendimento.status === "entregue"} />
+        <section className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
+            <Etiqueta cor={COR_SITUACAO_FINANCEIRA[situacao]}>{NOMES_SITUACAO_FINANCEIRA[situacao]}</Etiqueta>
+          </div>
+          <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} encerrado={entregue && !admin} />
+          {admin && (situacao === "em_aberto" || situacao === "parcial") && ["pronto", "entregue"].includes(atendimento.status) && (
+            <AutorizarExcecao
+              atendimentoId={id}
+              tipo="credito_autorizado"
+              rotulo="Autorizar crédito/faturamento do saldo (administrador)"
+              explicacao={`O saldo de ${moeda(saldo)} fica registrado como crédito autorizado e a OS pode ser encerrada depois da entrega. O valor continua em "A receber" no Financeiro até ser pago.`}
+            />
+          )}
         </section>
         {atendimento.status === "pronto" && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Entrega</h3>
+            {tarefasAbertas > 0 && !temExcecao("entrega_com_pendencia") ? (
+              <>
+                <Alerta tipo="info">
+                  {tarefasAbertas === 1 ? "Há 1 tarefa não concluída" : `Há ${tarefasAbertas} tarefas não concluídas`} na aba Serviço. Conclua ou exclua antes de entregar.
+                </Alerta>
+                {admin && (
+                  <AutorizarExcecao
+                    atendimentoId={id}
+                    tipo="entrega_com_pendencia"
+                    rotulo="Liberar a entrega com pendência (administrador)"
+                    explicacao="O carro poderá ser entregue com tarefas em aberto. O motivo fica registrado na linha do tempo."
+                  />
+                )}
+              </>
+            ) : (
+              <RegistrarEntrega
+                atendimentoId={id}
+                clienteNome={c?.nome ?? ""}
+                saldo={saldo}
+                tarefasAbertas={tarefasAbertas}
+              />
+            )}
+          </section>
+        )}
+        {(fase || entregue) && atendimento.status !== "cancelado" && (
           <section>
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Entrega</h3>
-            <RegistrarEntrega
-              atendimentoId={id}
-              clienteNome={c?.nome ?? ""}
-              saldo={saldo}
-              tarefasAbertas={tarefas.filter((t) => t.status !== "concluida").length}
-            />
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Encerramento da OS</h3>
+            <RequisitosEncerramento requisitos={requisitos} encerradoEm={atendimento.encerrado_em} />
+          </section>
+        )}
+        {excecoes.length > 0 && (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Exceções autorizadas</h3>
+            <ul className="flex flex-col gap-2 text-sm">
+              {excecoes.map((e) => (
+                <li key={e.tipo} className="rounded-lg bg-amber-50 px-3 py-2">
+                  <span className="font-medium">{NOMES_EXCECAO[e.tipo]}</span>
+                  {e.valor != null && <span> · {moeda(Number(e.valor))}</span>}
+                  <span className="text-slate-500"> · {dataHora(e.created_at)}</span>
+                  <span className="block text-slate-700">{e.justificativa}</span>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
       </div>
@@ -331,6 +420,9 @@ export default async function DetalheAtendimento({
             <h1 className="text-2xl font-bold tracking-tight">Nº {atendimento.numero}</h1>
             {v && <Link href={`/veiculos/${v.id}`} className="hover:opacity-80"><Placa valor={formatarPlaca(v.placa)} /></Link>}
             <StatusEtiqueta status={atendimento.status} atrasado={emAtraso} />
+            {entregue && (atendimento.encerrado_em
+              ? <Etiqueta cor="verde">OS encerrada</Etiqueta>
+              : editor && <Etiqueta cor="vermelho">Saldo em aberto</Etiqueta>)}
           </div>
           <p className="mt-1 truncate text-sm text-slate-600">
             {v && [v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(" · ")}

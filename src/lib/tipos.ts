@@ -97,6 +97,7 @@ export type Atendimento = {
   previsao_entrega: string | null;
   entregue_em: string | null;
   garantia_ate: string | null;
+  encerrado_em: string | null;
 };
 
 /** "avaria" é exibido como "Problema" (valor mantido por compatibilidade). */

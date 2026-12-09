@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { moeda } from "@/lib/orcamento";
 import { NOMES_FORMA, dataHora, isoParaLocal, type FormaPagamento, type Pagamento } from "@/lib/os";
 import type { EstadoForm } from "@/lib/tipos";
-import { Alerta, Campo, Selecao } from "@/components/ui";
+import { Alerta, AreaTexto, Campo, Selecao } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import type { Pessoa } from "./tarefas";
 import { useFormLimpo } from "./form-limpo";
 import {
-  excluirPagamento, registrarEntrega, registrarPagamento, salvarDadosOS,
+  excluirPagamento, registrarEntrega, registrarExcecao, registrarPagamento, salvarDadosOS, type TipoExcecao,
 } from "@/app/(app)/atendimentos/os-actions";
 
 export function DadosOS({
@@ -130,7 +130,7 @@ export function RegistrarEntrega({
           saldo > 0 ? `ainda faltam ${moeda(saldo)} a receber` : null,
           tarefasAbertas > 0 ? `${tarefasAbertas} tarefa(s) não concluída(s)` : null,
         ].filter(Boolean);
-        if (avisos.length && !confirm(`Atenção: ${avisos.join(" e ")}. Registrar a entrega mesmo assim?`)) e.preventDefault();
+        if (avisos.length && !confirm(`Atenção: ${avisos.join(" e ")}. A OS só fica encerrada quando o saldo for quitado ou o crédito for autorizado. Registrar a entrega mesmo assim?`)) e.preventDefault();
       }}
       className="flex flex-col gap-3 sm:flex-row sm:items-end"
     >
@@ -138,5 +138,46 @@ export function RegistrarEntrega({
       <BotaoEnviar pendente="Registrando…">Registrar entrega</BotaoEnviar>
       {estado.erro && <p className="text-sm text-red-700">{estado.erro}</p>}
     </form>
+  );
+}
+
+/** Administrador libera uma exceção à regra, com motivo registrado na linha do tempo. */
+export function AutorizarExcecao({
+  atendimentoId, tipo, rotulo, explicacao,
+}: { atendimentoId: string; tipo: TipoExcecao; rotulo: string; explicacao: string }) {
+  const [estado, acao] = useActionState<EstadoForm, FormData>(registrarExcecao.bind(null, atendimentoId, tipo), {});
+  return (
+    <details className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+      <summary className="cursor-pointer font-medium text-amber-900">{rotulo}</summary>
+      <form action={acao} className="mt-2 flex flex-col gap-2">
+        <p className="text-amber-900">{explicacao}</p>
+        <AreaTexto rotulo="Motivo (obrigatório)" name="justificativa" required minLength={10} maxLength={500} defaultValue={estado.valores?.justificativa ?? ""} />
+        <div><BotaoEnviar variante="secundario" pendente="Registrando…">Autorizar</BotaoEnviar></div>
+        {estado.erro && <p className="text-red-700" aria-live="polite">{estado.erro}</p>}
+      </form>
+    </details>
+  );
+}
+
+export type Requisito = { rotulo: string; ok: boolean; detalhe?: string };
+
+/** Lista do que falta para a OS ser encerrada. */
+export function RequisitosEncerramento({ requisitos, encerradoEm }: { requisitos: Requisito[]; encerradoEm: string | null }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {encerradoEm && <p className="text-sm font-medium text-green-700">OS encerrada em {dataHora(encerradoEm)}.</p>}
+      <ul className="flex flex-col gap-1 text-sm">
+        {requisitos.map((r) => (
+          <li key={r.rotulo} className="flex items-start gap-2">
+            <span aria-hidden className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${r.ok ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-500"}`}>{r.ok ? "✓" : "·"}</span>
+            <span>
+              <span className={r.ok ? "" : "text-slate-600"}>{r.rotulo}</span>
+              <span className="sr-only">{r.ok ? " (feito)" : " (pendente)"}</span>
+              {r.detalhe && <span className="text-slate-500"> · {r.detalhe}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

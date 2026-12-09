@@ -17,6 +17,9 @@
 | T-08 | Orçamento enviado fica travado; mudança só por nova versão | `proteger_itens_orcamento` |
 | T-09 | Check-list assinado não pode ser alterado nem excluído | `proteger_checklist_finalizado` |
 | T-10 | Nome do produto continua **FOLLow** até a decisão D-16 | — |
+| T-11 | "Encerrada" é um marco (`encerrado_em`), não um status novo: `entregue` continua sendo "o veículo saiu". A OS se encerra sozinha quando está entregue **e** o financeiro está quitado, sem valor ou com crédito autorizado; reabre se um pagamento for excluído | `20261218000000_fechamento_os.sql` |
+| T-12 | Revisão final = check-list de saída **assinado**, obrigatória para "Pronto para retirada" (desligável em Ajustes → Oficina) | idem |
+| T-13 | Exceções (pronto sem revisão, entrega com tarefa pendente, crédito/faturamento do saldo) só pelo **administrador**, com motivo de 10+ caracteres, uma por tipo, gravadas em `excecoes_atendimento` e na linha do tempo. **Provisório** até a decisão D-07 | idem |
 
 ## Pendentes de definição
 
@@ -26,7 +29,7 @@
 | D-02 | Checklist 2D, 3D ou ambos? | 2D já em uso (T-03); 3D fica como estudo futuro | — |
 | D-03 | Campos obrigatórios do checklist | Hoje: km, 5 fotos (frente, traseira, laterais, painel), assinatura. Avaliar itens/combustível | Etapa 4 |
 | D-06 | Quem confirma o checklist sem o cliente? Bloqueia o diagnóstico? | (a) só alerta; (b) bloqueia até o cliente confirmar; (c) consultor confirma com justificativa | Etapa 4 |
-| D-07 | Liberar veículo com pendência técnica / quem autoriza exceção | (a) só o gestor, com justificativa; (b) proibido | Etapa 1 |
+| D-07 | Liberar veículo com pendência técnica / quem autoriza exceção | (a) só o gestor, com justificativa — **adotada provisoriamente (T-13)**; (b) proibido | Etapa 1 |
 | D-08 | Fluxo e cobrança de diagnóstico sem orçamento aprovado | (a) encerrar sem cobrança; (b) taxa de diagnóstico informada antes, como item do orçamento; (c) retorno agendado | Etapa 2 |
 | D-09 | Representante autorizado para retirar | (a) nome + documento; (b) autorização digital do cliente pelo link | Etapa 4 |
 | D-10 | Gateway de pagamento? | Hoje só registro (T-06) | Comercial |
@@ -39,4 +42,5 @@
 
 ## Histórico
 
+- **09/12/2026** — Etapa 1 implementada (revisão final obrigatória, situação financeira, exceções e encerramento). Decisões T-11 a T-13.
 - **09/12/2026** — Documento Mestre AutoSyn incorporado ao repositório (`docs/autosyn/`). Diagnóstico e plano de adequação criados. Nenhum código alterado.

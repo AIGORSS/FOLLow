@@ -76,6 +76,37 @@ export function saldoAtendimento(orcamentos: { status: string; total_aprovado: n
   return centavos(aprovado - pagamentos.reduce((s, p) => s + Number(p.valor), 0));
 }
 
+// ---------------------------------------------------------------------------
+// Situação financeira do atendimento (igual à função situacao_financeira do banco)
+// ---------------------------------------------------------------------------
+export type SituacaoFinanceira = "sem_valor" | "em_aberto" | "parcial" | "quitado" | "credito_autorizado";
+
+export const NOMES_SITUACAO_FINANCEIRA: Record<SituacaoFinanceira, string> = {
+  sem_valor: "Sem valor a cobrar",
+  em_aberto: "Em aberto",
+  parcial: "Pago em parte",
+  quitado: "Quitado",
+  credito_autorizado: "Crédito autorizado",
+};
+
+export const COR_SITUACAO_FINANCEIRA: Record<SituacaoFinanceira, "cinza" | "laranja" | "verde" | "vermelho"> = {
+  sem_valor: "cinza",
+  em_aberto: "vermelho",
+  parcial: "laranja",
+  quitado: "verde",
+  credito_autorizado: "laranja",
+};
+
+export function situacaoFinanceira(aprovado: number, pago: number, creditoAutorizado: boolean): SituacaoFinanceira {
+  if (aprovado === 0 && pago === 0) return "sem_valor";
+  if (centavos(aprovado - pago) <= 0) return "quitado";
+  if (creditoAutorizado) return "credito_autorizado";
+  return pago > 0 ? "parcial" : "em_aberto";
+}
+
+/** Situação financeira que permite encerrar a OS depois da entrega. */
+export const financeiroRegularizado = (s: SituacaoFinanceira) => s === "quitado" || s === "sem_valor" || s === "credito_autorizado";
+
 /** Soma por categoria, da maior para a menor. */
 export function porCategoria(despesas: Pick<Despesa, "categoria" | "valor">[]) {
   const mapa = new Map<CategoriaDespesa, number>();

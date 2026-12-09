@@ -251,7 +251,27 @@ export async function registrarEntrega(atendimentoId: string, _: EstadoForm, for
   });
   if (error) return { erro: mensagemErroBanco(error), valores };
   await revalidar(atendimentoId);
+  revalidatePath("/financeiro");
   return { sucesso: "Entrega registrada." };
+}
+
+export type TipoExcecao = "pronto_sem_revisao" | "entrega_com_pendencia" | "credito_autorizado";
+
+/** Exceção autorizada pelo administrador, com justificativa (fica na linha do tempo). */
+export async function registrarExcecao(atendimentoId: string, tipo: TipoExcecao, _: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  const { supabase, perfil } = await exigirPerfil();
+  if (perfil.papel !== "admin") return { erro: "Só o administrador autoriza exceções." };
+  if (!uuid.safeParse(atendimentoId).success) return { erro: "Atendimento inválido." };
+  if (!["pronto_sem_revisao", "entrega_com_pendencia", "credito_autorizado"].includes(tipo)) return { erro: "Exceção inválida." };
+  const valores = lerForm(formData);
+  const justificativa = (valores.justificativa ?? "").trim();
+  if (justificativa.length < 10) return { erro: "Escreva o motivo (mínimo de 10 caracteres).", valores };
+  if (justificativa.length > 500) return { erro: "Motivo muito longo (máximo de 500 caracteres).", valores };
+  const { error } = await supabase.rpc("registrar_excecao", { p_atendimento: atendimentoId, p_tipo: tipo, p_justificativa: justificativa });
+  if (error) return { erro: mensagemErroBanco(error), valores };
+  await revalidar(atendimentoId);
+  revalidatePath("/financeiro");
+  return { sucesso: "Exceção registrada." };
 }
 
 /** Cria o check-list de saída a partir do de entrada (mesmos itens, sem marcações). */

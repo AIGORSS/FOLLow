@@ -163,8 +163,15 @@ supabase/
   **internos** por padrão; marque "Mostrar para o cliente" para aparecerem na página de acompanhamento.
 - **Acompanhamento** (`/a/<token>`): o cliente vê a etapa atual, a previsão, os serviços aprovados
   e o histórico público, sem login. A página se atualiza a cada minuto.
-- **Entrega**: só a partir de "Pronto para retirada" e sem check-list de saída em rascunho.
-  Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina). Depois de entregue, o atendimento fica travado.
+- **Revisão final**: para ir a "Pronto para retirada" é preciso o check-list de saída assinado (pode ser desligado em
+  Ajustes → Oficina). Sem ele, só o administrador libera, com motivo registrado na linha do tempo.
+- **Entrega**: só a partir de "Pronto para retirada", sem check-list de saída em rascunho e sem tarefa aberta (ou com
+  liberação do administrador). Grava quem retirou e calcula a garantia (padrão 90 dias, em Ajustes → Oficina).
+  Depois de entregue, o status fica travado.
+- **Situação financeira e encerramento**: cada atendimento mostra Em aberto, Pago em parte, Quitado, Sem valor ou
+  Crédito autorizado. A OS fica **encerrada** sozinha quando o carro foi entregue e o pagamento está regularizado
+  (quitado, sem valor, ou crédito/faturamento autorizado pelo administrador). Entregue com saldo aparece como
+  "Saldo em aberto" até ser quitado. Pagamento de carro já entregue só o administrador exclui (e a OS reabre se faltar dinheiro).
 
 ## Painel
 

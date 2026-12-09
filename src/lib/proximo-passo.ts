@@ -27,6 +27,10 @@ export type SituacaoAtendimento = {
   pecasPendentes: number;
   saldo: number;
   checklistSaida: "nenhum" | "rascunho" | "assinado";
+  /** A oficina exige a revisão final para "Pronto" e não há exceção autorizada. */
+  revisaoObrigatoria?: boolean;
+  /** Entregue e com o financeiro regularizado. */
+  encerrada?: boolean;
   temResponsavel: boolean;
 };
 
@@ -34,7 +38,14 @@ export type SituacaoAtendimento = {
 export function proximoPasso(s: SituacaoAtendimento): ProximoPasso | null {
   const base = `/atendimentos/${s.id}`;
   if (s.status === "cancelado") return { titulo: "Atendimento cancelado", tom: "feito" };
-  if (s.status === "entregue") return { titulo: "Veículo entregue", detalhe: "Atendimento concluído.", tom: "feito" };
+  if (s.status === "entregue") {
+    if (s.encerrada || !s.editor || s.saldo <= 0) return { titulo: s.encerrada ? "OS encerrada" : "Veículo entregue", detalhe: "Atendimento concluído.", tom: "feito" };
+    return {
+      titulo: "Receber o saldo",
+      detalhe: `Veículo entregue, mas falta receber ${moeda(s.saldo)}. A OS fecha quando o saldo for quitado ou o crédito for autorizado.`,
+      aba: "entrega", rotulo: "Registrar pagamento", tom: "alerta",
+    };
+  }
 
   if (s.checklist === "rascunho") {
     return s.editor
@@ -67,6 +78,14 @@ export function proximoPasso(s: SituacaoAtendimento): ProximoPasso | null {
 
   if (s.pecasPendentes > 0 && s.editor) {
     return { titulo: `Receber ${s.pecasPendentes === 1 ? "1 peça" : `${s.pecasPendentes} peças`}`, detalhe: "Marque cada peça quando chegar.", aba: "servico", rotulo: "Ver peças", tom: "alerta" };
+  }
+
+  if (s.status === "controle_qualidade" && s.editor && s.revisaoObrigatoria && s.checklistSaida !== "assinado") {
+    return {
+      titulo: "Fazer a revisão final",
+      detalhe: "O check-list de saída assinado é obrigatório para o carro ficar Pronto para retirada.",
+      aba: "entrega", rotulo: "Check-list de saída", tom: "acao",
+    };
   }
 
   if (s.status === "controle_qualidade") {

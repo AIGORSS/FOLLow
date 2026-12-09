@@ -3,7 +3,7 @@
 > Frente 01 — Desenvolvimento do Sistema · 09/12/2026
 > Base: [Diagnóstico](DIAGNOSTICO.md). Regra: cada etapa é um PR pequeno, com migração **aditiva**, testes (Vitest + RLS + E2E) e sem quebrar o que funciona.
 
-## Etapa 1 — Fechamento correto da OS (P0)
+## Etapa 1 — Fechamento correto da OS (P0) ✅ implementada
 
 Objetivo: cumprir o §7.8–7.10 e a regra de encerramento do §7.10.
 
@@ -20,6 +20,8 @@ Objetivo: cumprir o §7.8–7.10 e a regra de encerramento do §7.10.
 5. Telas: aba Entrega vira **Entrega e checkout**, e o pátio ganha uma coluna/filtro "Entregue com saldo".
 
 Critério de pronto: o E2E cobre pronto → entrega → pagamento parcial → saldo → quitação → encerrada.
+
+**Como ficou:** "Encerrada" virou o marco `encerrado_em` em vez de um status novo (decisão T-11), para não mexer em pátio, avisos, garantia, estoque e indicadores, que usam `entregue`. A entrega agora também é bloqueada por tarefas abertas, salvo exceção. Os testes de banco cobrem cada regra. O E2E foi atualizado para passar pela exceção do administrador e conferir "OS encerrada".
 
 ## Etapa 2 — Só executa o que foi autorizado (P0)
 
@@ -62,4 +64,4 @@ As melhorias de usabilidade do check-list (Tudo OK, etapas com barra de progress
 
 ## Próxima tarefa técnica recomendada
 
-**Etapa 1, item 1 + 2:** revisão final obrigatória para `pronto` e status financeiro calculado. São mudanças só no banco e na aba Entrega, de baixo risco, e fecham a regra mais crítica do documento ("a OS só termina depois da revisão final, da entrega e do checkout").
+**Etapa 2:** só executar o que foi autorizado (tarefa avulsa sem cobrança, visão autorizado/pendente/recusado para o mecânico, sugestão de serviço adicional).

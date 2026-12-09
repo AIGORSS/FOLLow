@@ -459,11 +459,27 @@ insert into public.pagamentos (oficina_id, atendimento_id, forma, valor, parcela
 select pg_temp.esperar_erro(format($$insert into public.pagamentos (oficina_id, atendimento_id, forma, valor, parcelas) values (public.oficina_atual(), %L, 'debito', 10, 2)$$, :'at1'), 'check constraint');
 select pg_temp.igual((select (sum(valor) * 100)::bigint from public.pagamentos where atendimento_id = :'at1' and registrado_por = auth.uid()), 38170, 'pagamentos registrados');
 select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at1'), 'pronto para retirada');
+-- Revisão final obrigatória: sem check-list de saída assinado, só com exceção do administrador
+select pg_temp.esperar_erro(format($$select public.mudar_status_atendimento(%L, 'pronto')$$, :'at1'), 'revisão final');
+select pg_temp.esperar_erro(format($$insert into public.excecoes_atendimento (oficina_id, atendimento_id, tipo, justificativa) values (public.oficina_atual(), %L, 'pronto_sem_revisao', 'Justificativa direta')$$, :'at1'), 'permission denied');
+select pg_temp.esperar_erro(format($$select public.registrar_excecao(%L, 'pronto_sem_revisao', 'curta')$$, :'at1'), 'justificativa');
+select pg_temp.esperar_erro(format($$select public.registrar_excecao(%L, 'credito_autorizado', 'Cliente fatura no fim do mês')$$, :'at1'), 'Não há saldo');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.registrar_excecao(%L, 'pronto_sem_revisao', 'Mecânico tentando liberar')$$, :'at1'), 'Só o administrador');
+select pg_temp.igual((select count(*) from (select public.situacao_financeira(:'at1') s) x where s is not null), 0, 'mecânico não vê a situação financeira');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.registrar_excecao(:'at1', 'pronto_sem_revisao', 'Revisão feita no papel, cliente com pressa');
+select pg_temp.esperar_erro(format($$select public.registrar_excecao(%L, 'pronto_sem_revisao', 'Revisão feita no papel, de novo')$$, :'at1'), 'já foi autorizada');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and texto like 'Exceção autorizada%pronto sem revisão final. Motivo: Revisão feita no papel%'), 1, 'exceção entra na linha do tempo');
 select public.mudar_status_atendimento(:'at1', 'pronto');
+select pg_temp.igual((select count(*) from (select public.situacao_financeira(:'at1') s) x where s = 'quitado'), 1, 'pagamentos cobrem o aprovado: quitado');
 insert into public.checklists (oficina_id, atendimento_id, tipo) values (public.oficina_atual(), :'at1', 'saida');
 select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at1'), 'check-list de saída');
 delete from public.checklists where atendimento_id = :'at1' and tipo = 'saida';
 select public.registrar_entrega(:'at1', 'Maria');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and encerrado_em is not null and encerrado_por = auth.uid()), 1, 'entregue e quitado: OS encerrada');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and texto like 'OS encerrada%'), 1, 'encerramento na linha do tempo');
+select pg_temp.esperar_erro(format($$update public.atendimentos set encerrado_em = null where id = %L$$, :'at1'), 'automaticamente');
 select pg_temp.igual((select count(*) from public.estoque_movimentos where peca_id = :'p_est' and tipo = 'saida' and origem = 'entrega' and saldo_apos = 0), 1, 'entrega dá baixa da peça no estoque');
 select pg_temp.igual((select estoque_atual from public.pecas where id = :'p_est')::int, 0, 'saldo volta a zero (comprada e usada)');
 select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and status = 'entregue' and entregue_por = auth.uid()
@@ -519,6 +535,7 @@ select public.atualizar_notificacao(:'n_wa', 'enviada');
 select pg_temp.igual((select count(*) from public.notificacoes where id = :'n_wa' and situacao = 'enviada'), 1, 'balcão marca WhatsApp como enviado');
 
 -- E-mail que falha 3 vezes é desistido
+select public.registrar_excecao(:'at3', 'pronto_sem_revisao', 'Teste de avisos por e-mail');
 select public.mudar_status_atendimento(:'at3', 'pronto');
 reset role;
 update public.notificacoes set tentativas = 3, reservada_em = now() - interval '10 minutes' where atendimento_id = :'at3' and canal = 'email' and situacao = 'pendente';
@@ -739,6 +756,39 @@ select pg_temp.esperar_erro(format($$update public.oficinas set meta_faturamento
 update public.oficinas set meta_faturamento_mensal = 50000 where id = :'ofa';
 insert into public.servicos_catalogo (oficina_id, nome, valor, explicacao) values (:'ofa', 'Serviço explicado', 10, 'Troca do fluido que protege o motor.');
 select pg_temp.esperar_erro(format($$update public.servicos_catalogo set explicacao = repeat('x', 501) where oficina_id = %L$$, :'ofa'), 'check');
+
+-- Etapa 1 AutoSyn: saldo em aberto, crédito autorizado, reabertura e entrega com pendência
+reset role;
+update public.perfis set papel = 'atendente' where id = '00000000-0000-0000-0000-00000000000c';
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select id as pg1 from public.pagamentos where atendimento_id = :'at1' and forma = 'pix' \gset
+select pg_temp.esperar_erro(format($$delete from public.pagamentos where id = %L$$, :'pg1'), 'Só o administrador');
+select pg_temp.esperar_erro(format($$select public.registrar_excecao(%L, 'credito_autorizado', 'Atendente tentando liberar')$$, :'at1'), 'Só o administrador');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+delete from public.pagamentos where id = :'pg1';
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and encerrado_em is null), 1, 'pagamento excluído reabre a OS');
+select pg_temp.igual((select count(*) from (select public.situacao_financeira(:'at1') s) x where s = 'parcial'), 1, 'pago em parte: parcial');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at1' and texto = 'OS reaberta: há saldo em aberto'), 1, 'reabertura na linha do tempo');
+select public.registrar_excecao(:'at1', 'credito_autorizado', 'Cliente frotista, fatura no dia 10');
+select pg_temp.igual((select count(*) from public.excecoes_atendimento where atendimento_id = :'at1' and tipo = 'credito_autorizado' and valor = 200 and autorizado_por = auth.uid()), 1, 'crédito guarda o saldo autorizado');
+select pg_temp.igual((select count(*) from (select public.situacao_financeira(:'at1') s) x where s = 'credito_autorizado'), 1, 'saldo com crédito autorizado');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and encerrado_em is not null), 1, 'crédito autorizado encerra a OS entregue');
+insert into public.pagamentos (oficina_id, atendimento_id, forma, valor) values (public.oficina_atual(), :'at1', 'pix', 200);
+select pg_temp.igual((select count(*) from (select public.situacao_financeira(:'at1') s) x where s = 'quitado'), 1, 'pagamento depois do crédito quita');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and encerrado_em is not null), 1, 'OS continua encerrada');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.excecoes_atendimento), 0, 'oficina B não vê exceções de A');
+select pg_temp.igual((select count(*) from (select public.situacao_financeira(:'at1') s) x where s is not null), 0, 'oficina B não vê a situação financeira de A');
+select pg_temp.esperar_erro(format($$select public.registrar_excecao(%L, 'credito_autorizado', 'Oficina B tentando')$$, :'at1'), 'não encontrado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.os_tarefas (oficina_id, atendimento_id, descricao) values (public.oficina_atual(), :'at3', 'Alinhamento');
+select pg_temp.esperar_erro(format($$select public.registrar_entrega(%L)$$, :'at3'), 'não concluída');
+select public.registrar_excecao(:'at3', 'entrega_com_pendencia', 'Cliente volta amanhã para o alinhamento');
+select public.registrar_entrega(:'at3');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at3' and status = 'entregue' and encerrado_em is not null), 1, 'sem valor a cobrar: entregue já encerra');
+reset role;
+update public.perfis set papel = 'mecanico' where id = '00000000-0000-0000-0000-00000000000c';
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';

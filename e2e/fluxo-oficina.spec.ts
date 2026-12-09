@@ -109,7 +109,20 @@ test("fluxo completo: atendimento, orçamento, OS, avisos, entrega e indicadores
     await celular.context().close();
   });
 
+  await test.step("revisão final obrigatória: o pátio recusa Pronto sem check-list de saída", async () => {
+    await p.goto("/patio");
+    const cartao = p.locator('section[aria-label="Controle de qualidade"] li', { hasText: "BRA2E19" });
+    await cartao.dragTo(p.locator('section[aria-label="Pronto para retirada"]'));
+    await expect(p.getByText(/Faça a revisão final \(check-list de saída assinado\)/)).toBeVisible();
+    await p.goto(`${atendimento}?aba=entrega`);
+    await p.getByText("Liberar sem revisão final (administrador)").click();
+    await p.getByLabel("Motivo (obrigatório)").fill("Revisão conferida no papel (teste)");
+    await p.getByRole("button", { name: "Autorizar" }).click();
+    await expect(p.getByText("Liberado pelo administrador sem revisão final.")).toBeVisible();
+  });
+
   await test.step("balcão arrasta o carro para Pronto e avisa o cliente pelo WhatsApp", async () => {
+    await p.goto("/patio");
     const cartao = p.locator('section[aria-label="Controle de qualidade"] li', { hasText: "BRA2E19" });
     await expect(cartao).toBeVisible();
     const salvo = p.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/patio"));
@@ -155,6 +168,7 @@ test("fluxo completo: atendimento, orçamento, OS, avisos, entrega e indicadores
     await p.getByRole("button", { name: "Registrar entrega" }).click();
     await expect(p.getByText(/Garantia até/)).toBeVisible();
     await expect(p.getByText("Retirado por Maria Cliente")).toBeVisible();
+    await expect(p.getByText("OS encerrada", { exact: true })).toBeVisible();
     await p.getByRole("button", { name: "Não avisar" }).click();
     await expect(p.getByRole("button", { name: "Não avisar" })).toHaveCount(0);
   });
