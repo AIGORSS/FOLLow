@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Buscar" };
 
 type Veic = {
   id: string; placa: string; marca: string | null; modelo: string | null; ano: number | null;
-  cor: string | null; motorizacao: string | null; combustivel: string | null;
+  cor: string | null; versao: string | null; motorizacao: string | null; combustivel: string | null;
   clientes: { id: string; nome: string; telefone: string | null } | null;
   atendimentos: { id: string; numero: number; status: StatusAtendimento }[];
 };
@@ -34,14 +34,14 @@ export default async function PaginaBuscar({ searchParams }: { searchParams: Pro
 
   if (q.length >= 2) {
     const descricao = buscaPorDescricao(q);
-    const filtrosVeic = descricao?.filtros ?? [`modelo.ilike.%${q}%`, `marca.ilike.%${q}%`, `motorizacao.ilike.%${q}%`];
+    const filtrosVeic = descricao?.filtros ?? [`modelo.ilike.%${q}%`, `marca.ilike.%${q}%`, `versao.ilike.%${q}%`, `motorizacao.ilike.%${q}%`];
     if (placa.length >= 3 && /[A-Z]/.test(placa)) filtrosVeic.push(`placa.like.%${placa}%`);
     const filtrosCli = [`nome.ilike.%${q}%`];
     if (digitos.length >= 4) filtrosCli.push(`telefone.like.%${digitos}%`, `documento.like.%${digitos}%`);
 
     const [v, c, a] = await Promise.all([
       supabase.from("veiculos")
-        .select("id, placa, marca, modelo, ano, cor, motorizacao, combustivel, clientes(id, nome, telefone), atendimentos(id, numero, status)")
+        .select("id, placa, marca, modelo, versao, ano, cor, motorizacao, combustivel, clientes(id, nome, telefone), atendimentos(id, numero, status)")
         .or(filtrosVeic.join(",")).order("placa").limit(descricao ? 100 : 20),
       supabase.from("clientes").select("id, nome, telefone, veiculos(placa)").or(filtrosCli.join(",")).order("nome").limit(20),
       soNumero

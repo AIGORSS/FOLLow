@@ -8,6 +8,7 @@ import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
 import { BotaoLerDaFoto } from "@/components/checklist/leitor";
 import { extrairPlacas } from "@/lib/leitura";
 import { sugerirModelo } from "@/lib/checklist";
+import { MarcaModeloSimples } from "@/components/veiculo/campos-marca-modelo";
 
 type OpcaoModelo = { id: string; nome: string; padrao: boolean };
 type OpcaoCliente = { id: string; rotulo: string };
@@ -147,8 +148,7 @@ export function FormNovoAtendimento({
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-semibold text-slate-700">Veículo</legend>
-            <Campo rotulo="Marca" name="marca" defaultValue={v.marca} erro={e.marca} placeholder="Fiat" />
-            <Campo rotulo="Modelo" name="modelo" defaultValue={v.modelo} erro={e.modelo} placeholder="Uno 1.0" />
+            <MarcaModeloSimples marcaInicial={v.marca} modeloInicial={v.modelo} erros={{ marca: e.marca, modelo: e.modelo }} />
             <Campo rotulo="Ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={v.ano} erro={e.ano} />
             <Campo rotulo="Cor" name="cor" defaultValue={v.cor} erro={e.cor} />
           </fieldset>

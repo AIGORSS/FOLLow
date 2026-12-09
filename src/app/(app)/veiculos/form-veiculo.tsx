@@ -1,79 +1,20 @@
 "use client";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { buscarDadosPlaca, excluirVeiculo, salvarVeiculo } from "./actions";
-import { anoDaFipe, normalizarTexto } from "@/lib/placa";
 import type { EstadoForm, Veiculo } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { COMBUSTIVEIS, combustivelDe, motorizacaoDe } from "@/lib/veiculo-modelo";
 import { Alerta, AreaTexto, Botao, Campo, Selecao } from "@/components/ui";
 import { BotaoConfirmar, BotaoEnviar } from "@/components/botao-enviar";
+import { CamposMarcaModelo, type InfoVersao } from "@/components/veiculo/campos-marca-modelo";
 
 type OpcaoCliente = { id: string; nome: string };
-type ItemFipe = { code: string; name: string };
-
-async function carregarFipe(params: string): Promise<ItemFipe[]> {
-  try {
-    const r = await fetch(`/api/fipe${params}`);
-    return r.ok ? ((await r.json()) as ItemFipe[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-const acharPorNome = (itens: ItemFipe[], nome: string) => {
-  const n = normalizarTexto(nome);
-  return n ? itens.find((i) => normalizarTexto(i.name) === n) : undefined;
-};
-
-/**
- * Sugestões da tabela FIPE (gratuita) para marca, modelo e ano. Os campos continuam livres:
- * as listas só ajudam a digitar mais rápido e padronizado.
- */
-function useSugestoesFipe() {
-  const [marcas, setMarcas] = useState<ItemFipe[]>([]);
-  const [modelos, setModelos] = useState<ItemFipe[]>([]);
-  const [anos, setAnos] = useState<number[]>([]);
-  const [combustivelAno, setCombustivelAno] = useState<Map<number, string>>(new Map());
-  const cache = useRef(new Map<string, Promise<ItemFipe[]>>());
-  const marcaAtual = useRef<string | null>(null);
-  const modeloAtual = useRef<string | null>(null);
-
-  const pedir = (params: string) => {
-    if (!cache.current.has(params)) cache.current.set(params, carregarFipe(params));
-    return cache.current.get(params)!;
-  };
-  const listaMarcas = async () => {
-    const m = await pedir("");
-    setMarcas(m);
-    return m;
-  };
-  async function aoMudarMarca(nome: string) {
-    const marca = acharPorNome(await listaMarcas(), nome);
-    if (!marca || marca.code === marcaAtual.current) return;
-    marcaAtual.current = marca.code;
-    modeloAtual.current = null;
-    setAnos([]);
-    setModelos(await pedir(`?marca=${marca.code}`));
-  }
-  async function aoMudarModelo(nome: string) {
-    if (!marcaAtual.current) return;
-    const modelo = acharPorNome(await pedir(`?marca=${marcaAtual.current}`), nome);
-    if (!modelo || modelo.code === modeloAtual.current) return;
-    modeloAtual.current = modelo.code;
-    const itens = await pedir(`?marca=${marcaAtual.current}&modelo=${modelo.code}`);
-    setAnos([...new Set(itens.map((i) => anoDaFipe(i.name)).filter((a): a is number => a !== null))].sort((a, b) => b - a));
-    // "2018 Gasolina": o combustível do ano ajuda quando o nome do modelo não diz "Flex".
-    setCombustivelAno(new Map(itens.map((i) => [anoDaFipe(i.name) ?? 0, i.name.replace(/^\S+\s*/, "")] as [number, string])));
-    return modelo.name;
-  }
-  return { marcas, modelos, anos, combustivelAno, listaMarcas, aoMudarMarca, aoMudarModelo };
-}
-
 const inicial = (v?: Veiculo, clienteId?: string): Record<string, string> => ({
   cliente_id: v?.cliente_id ?? clienteId ?? "",
   placa: v ? formatarPlaca(v.placa) : "",
   marca: v?.marca ?? "",
   modelo: v?.modelo ?? "",
+  versao: v?.versao ?? "",
   ano: v?.ano?.toString() ?? "",
   cor: v?.cor ?? "",
   motorizacao: v?.motorizacao ?? "",
@@ -93,18 +34,24 @@ export function FormVeiculo({
   const v = estado.valores ?? inicial(veiculo, clienteId);
   const e = estado.campos ?? {};
   const form = useRef<HTMLFormElement>(null);
-  const fipe = useSugestoesFipe();
+  const [marca, setMarca] = useState(v.marca ?? "");
+  const [modelo, setModelo] = useState(v.modelo ?? "");
+  const [versao, setVersao] = useState(v.versao ?? "");
+  const [infoVersao, setInfoVersao] = useState<InfoVersao | null>(null);
   const [buscando, iniciarBusca] = useTransition();
   const [consulta, setConsulta] = useState<{ tipo: "erro" | "sucesso" | "info"; texto: string } | null>(null);
 
   /** Preenche motorização e combustível pelo nome FIPE, sem apagar o que a pessoa digitou. */
-  function preencherMotor(nomeModelo: string, ano?: string) {
+  function preencherMotor(nomeModelo: string, ano?: string, info = infoVersao) {
     const campos = form.current?.elements;
     const motor = campos?.namedItem("motorizacao") as HTMLInputElement | null;
     const comb = campos?.namedItem("combustivel") as HTMLSelectElement | null;
     const m = motorizacaoDe(nomeModelo);
     if (motor && m && (!motor.value || motor.dataset.auto === "1")) { motor.value = m; motor.dataset.auto = "1"; }
-    const c = combustivelDe(nomeModelo, ano ? fipe.combustivelAno.get(Number(ano)) : null);
+    const doAno = ano ? info?.combustivelAno.get(Number(ano)) : null;
+    // Sem ano: se todos os anos da versão têm o mesmo combustível, já serve.
+    const todos = info ? [...new Set(info.combustivelAno.values())] : [];
+    const c = combustivelDe(nomeModelo, doAno ?? (todos.length === 1 ? todos[0] : null));
     if (comb && c && (!comb.value || comb.dataset.auto === "1")) { comb.value = c; comb.dataset.auto = "1"; }
   }
 
@@ -118,15 +65,17 @@ export function FormVeiculo({
         setConsulta({ tipo: "erro", texto: r.erro ?? "Não foi possível consultar a placa." });
         return;
       }
-      for (const nome of ["marca", "modelo", "ano", "cor"] as const) {
+      setMarca(r.dados.marca ?? "");
+      setModelo(r.dados.modelo ?? "");
+      setVersao("");
+      for (const nome of ["ano", "cor"] as const) {
         const campo = campos?.namedItem(nome) as HTMLInputElement | null;
         if (campo && r.dados[nome]) campo.value = r.dados[nome];
       }
       setConsulta(r.aviso
         ? { tipo: "erro", texto: `${r.aviso} Dados preenchidos; confira antes de salvar.` }
         : { tipo: "sucesso", texto: "Dados preenchidos pela placa. Confira antes de salvar." });
-      const { marca, modelo } = r.dados;
-      void fipe.aoMudarMarca(marca).then(() => fipe.aoMudarModelo(modelo));
+      if (r.dados.modelo) preencherMotor(r.dados.modelo);
     });
   }
 
@@ -153,27 +102,22 @@ export function FormVeiculo({
         </div>
         <Campo rotulo="Km atual" name="km_atual" inputMode="numeric" defaultValue={v.km_atual} erro={e.km_atual} />
         {consulta && <div className="sm:col-span-2"><Alerta tipo={consulta.tipo}>{consulta.texto}</Alerta></div>}
-        <Campo
-          rotulo="Marca" name="marca" placeholder="Fiat" defaultValue={v.marca} erro={e.marca} list="fipe-marcas" autoComplete="off"
-          onFocus={() => { void fipe.listaMarcas(); }}
-          onChange={(ev) => { void fipe.aoMudarMarca(ev.currentTarget.value); }}
-        />
-        <Campo
-          rotulo="Modelo" name="modelo" placeholder="Uno 1.0" defaultValue={v.modelo} erro={e.modelo} list="fipe-modelos" autoComplete="off"
-          dica={fipe.modelos.length ? "Sugestões da tabela FIPE" : undefined}
-          onFocus={(ev) => { const marca = (ev.currentTarget.form?.elements.namedItem("marca") as HTMLInputElement | null)?.value; if (marca) void fipe.aoMudarMarca(marca); }}
-          onChange={(ev) => { const nome = ev.currentTarget.value; preencherMotor(nome); void fipe.aoMudarModelo(nome); }}
+        <CamposMarcaModelo
+          marca={marca} modelo={modelo} versao={versao} onMarca={setMarca} onModelo={setModelo} onVersao={setVersao}
+          erros={{ marca: e.marca, modelo: e.modelo, versao: e.versao }}
+          aoEscolherVersao={(nome, info) => {
+            setInfoVersao(info);
+            const ano = (form.current?.elements.namedItem("ano") as HTMLInputElement | null)?.value;
+            preencherMotor(nome, ano, info);
+          }}
         />
         <Campo rotulo="Ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={v.ano} erro={e.ano} list="fipe-anos" autoComplete="off"
-          onFocus={(ev) => { const modelo = (ev.currentTarget.form?.elements.namedItem("modelo") as HTMLInputElement | null)?.value; if (modelo) void fipe.aoMudarModelo(modelo); }}
-          onChange={(ev) => { const modelo = (ev.currentTarget.form?.elements.namedItem("modelo") as HTMLInputElement | null)?.value; if (modelo && ev.currentTarget.value.length === 4) preencherMotor(modelo, ev.currentTarget.value); }}
+          onChange={(ev) => { if (versao && ev.currentTarget.value.length === 4) preencherMotor(versao, ev.currentTarget.value); }}
         />
-        <datalist id="fipe-marcas">{fipe.marcas.map((m) => <option key={m.code} value={m.name} />)}</datalist>
-        <datalist id="fipe-modelos">{fipe.modelos.map((m) => <option key={m.code} value={m.name} />)}</datalist>
-        <datalist id="fipe-anos">{fipe.anos.map((a) => <option key={a} value={a} />)}</datalist>
+        <datalist id="fipe-anos">{(infoVersao?.anos ?? []).map((a) => <option key={a} value={a} />)}</datalist>
         <Campo rotulo="Cor" name="cor" defaultValue={v.cor} erro={e.cor} />
         <Campo rotulo="Motorização" name="motorizacao" maxLength={40} placeholder="1.0 Turbo" defaultValue={v.motorizacao} erro={e.motorizacao}
-          dica="Preenchida pela tabela FIPE quando você escolhe o modelo" onInput={(ev) => { ev.currentTarget.dataset.auto = ""; }} />
+          dica="Preenchida pela tabela FIPE quando você escolhe a versão" onInput={(ev) => { ev.currentTarget.dataset.auto = ""; }} />
         <Selecao rotulo="Combustível" name="combustivel" defaultValue={v.combustivel} erro={e.combustivel}
           onChange={(ev) => { ev.currentTarget.dataset.auto = ""; }}>
           <option value="">—</option>

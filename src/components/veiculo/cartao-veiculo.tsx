@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { corDoCarro, logoMarca, marcaCurta } from "@/lib/veiculo-modelo";
 import type { FotoVeiculo } from "@/lib/veiculo-foto";
 import { formatarPlaca } from "@/lib/validacao";
+import { detalhesVeiculo } from "@/lib/frota-brasil";
 import { semCaixaAlta } from "@/lib/texto";
 
 type DadosCartao = {
   placa: string; marca: string | null; modelo: string | null; ano: number | null; cor: string | null;
-  motorizacao?: string | null; combustivel?: string | null;
+  versao?: string | null; motorizacao?: string | null; combustivel?: string | null;
 };
 
 /** Desenho lateral do carro na cor cadastrada (quando não há foto). */
@@ -41,7 +42,7 @@ export function CartaoVeiculo({ veiculo, foto, acao, compacto = false }: {
   const logo = logoMarca(veiculo.marca);
   const marca = veiculo.marca ? semCaixaAlta(marcaCurta(veiculo.marca)) : null;
   const nome = [marca, veiculo.modelo ? semCaixaAlta(veiculo.modelo) : null].filter(Boolean).join(" ") || "Veículo";
-  const detalhes = [veiculo.motorizacao, veiculo.combustivel, veiculo.cor ? semCaixaAlta(veiculo.cor) : null].filter(Boolean).join(" · ");
+  const detalhes = detalhesVeiculo({ ...veiculo, cor: veiculo.cor ? semCaixaAlta(veiculo.cor) : null }).join(" · ");
   const imagem = (
         <figure className={`overflow-hidden rounded-lg bg-slate-50 ${compacto ? "aspect-[4/3] w-28 shrink-0 sm:w-36" : "aspect-[16/9]"}`}>
           {foto ? (

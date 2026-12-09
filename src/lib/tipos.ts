@@ -39,6 +39,7 @@ export type Veiculo = {
   modelo: string | null;
   ano: number | null;
   cor: string | null;
+  versao?: string | null;
   motorizacao?: string | null;
   combustivel?: string | null;
   chassi: string | null;

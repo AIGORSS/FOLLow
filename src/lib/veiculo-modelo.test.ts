@@ -103,3 +103,10 @@ describe("buscaPorDescricao", () => {
     expect(buscaPorDescricao("onix prata")!.confere(onix)).toBe(false);
   });
 });
+
+describe("combustível pelo ano da FIPE", () => {
+  it("lê Flex no texto do ano", () => {
+    expect(combustivelDe("ONIX HATCH 1.0 12V TB 5p Mec.", "Flex")).toBe("Flex");
+    expect(combustivelDe("Hilux 2.8", "Diesel")).toBe("Diesel");
+  });
+});
