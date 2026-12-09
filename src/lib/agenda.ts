@@ -100,6 +100,18 @@ export function precisaLembrete(a: Pick<Agendamento, "status" | "lembrete_enviad
   return falta > 0 && diaDe(a.inicio) <= somarDias(diaDe(agora), 1);
 }
 
+/** Tolerância antes de considerar que o cliente não veio ao horário (minutos). */
+export const TOLERANCIA_ATRASO_MIN = 60;
+
+/**
+ * Horário de hoje que já passou da tolerância e o carro não chegou: o balcão liga ou reagenda.
+ * (Dos dias anteriores, o banco marca "faltou" sozinho de madrugada.)
+ */
+export function naoChegou(a: Pick<Agendamento, "status" | "inicio"> & { atendimento_id: string | null }, agora = new Date()) {
+  if (!STATUS_ATIVOS.includes(a.status) || a.atendimento_id) return false;
+  return Date.parse(a.inicio) + TOLERANCIA_ATRASO_MIN * 60_000 < agora.getTime() && diaDe(a.inicio) === diaDe(agora);
+}
+
 const dataHoraTexto = (iso: string) =>
   `${nomeDia(diaDe(iso), { weekday: "long", day: "2-digit", month: "2-digit" })} às ${horaDe(iso)}`;
 

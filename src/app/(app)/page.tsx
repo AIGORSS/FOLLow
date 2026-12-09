@@ -10,8 +10,9 @@ import { linkWhatsAppMensagem } from "@/lib/notificacoes";
 import { carregarAvisos } from "@/lib/notificacoes-dados";
 import { origemAtual } from "@/lib/origem";
 import { diaCurto, hojeBrasilia, intervalo, serieDiaria } from "@/lib/relatorios";
-import { diaDe, horaDe, limitesDoDia, precisaLembrete, somarDias, type StatusAgendamento } from "@/lib/agenda";
-import { abaixoDoMinimo } from "@/lib/estoque";
+import { diaDe, horaDe, limitesDoDia, naoChegou, precisaLembrete, somarDias, type StatusAgendamento } from "@/lib/agenda";
+import { itensPedido, type PecaEstoque } from "@/lib/estoque";
+import { carregarPecasParaOs } from "@/lib/estoque-dados";
 import { carregarPosVenda } from "@/lib/pos-venda-dados";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
 import { Cabecalho, Cartao } from "@/components/ui";
@@ -74,7 +75,7 @@ export default async function Painel() {
   const ids = carros.map((c) => c.id);
   const prontos = carros.filter((c) => c.status === "pronto").map((c) => c.id);
   const hojeDia = hojeBrasilia(new Date(agora));
-  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque] = editor
+  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque, pecasOs] = editor
     ? await Promise.all([
         ids.length
           ? supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids)
@@ -97,7 +98,8 @@ export default async function Painel() {
           .gte("inicio", limitesDoDia(hojeDia).de)
           .lt("inicio", limitesDoDia(somarDias(hojeDia, 1)).ate)
           .order("inicio"),
-        supabase.from("pecas").select("estoque_atual, estoque_minimo").eq("ativo", true).gt("estoque_minimo", 0).limit(2000),
+        supabase.from("pecas").select("id, descricao, codigo, marca, custo, estoque_atual, estoque_minimo").eq("ativo", true).limit(2000),
+        carregarPecasParaOs(supabase),
       ])
     : [];
 
@@ -136,6 +138,7 @@ export default async function Painel() {
   const agendaLinhas = ((agenda?.data ?? []) as unknown as LinhaAgenda[]);
   const agendaHoje = agendaLinhas.filter((a) => diaDe(a.inicio) === hojeDia && a.status !== "cancelado");
   const lembretesAmanha = agendaLinhas.filter((a) => precisaLembrete(a, new Date(agora))).length;
+  const atrasadosAgenda = agendaHoje.filter((a) => naoChegou(a, new Date(agora)));
 
   const posVenda = editor
     ? await carregarPosVenda(supabase, { hoje: hojeDia, oficina: oficina?.data?.nome ?? "oficina", origem: origem ?? "" })
@@ -152,7 +155,9 @@ export default async function Painel() {
     : { data: null };
   const contasVencendo = (contasHoje ?? []).length;
   const valorContas = (contasHoje ?? []).reduce((s, d) => s + Number(d.valor), 0);
-  const pecasRepor = ((estoque?.data ?? []) as { estoque_atual: number; estoque_minimo: number }[]).filter(abaixoDoMinimo).length;
+  const repor = itensPedido((estoque?.data ?? []) as PecaEstoque[], pecasOs ?? []);
+  const pecasRepor = repor.length;
+  const faltamParaOs = repor.filter((i) => i.paraOs > Math.max(0, i.saldo)).length;
 
   // Só o dono: meta do mês e roteiro de configuração.
   const admin = perfil.papel === "admin";
@@ -227,8 +232,13 @@ export default async function Painel() {
     texto: `${contasVencendo} ${contasVencendo === 1 ? "conta vencida ou vencendo hoje" : "contas vencidas ou vencendo hoje"} · ${moeda(valorContas)}`,
   });
   if (pecasRepor > 0) pendencias.push({
-    chave: "estoque", icone: "caixa", tom: "ambar", href: "/estoque?f=baixo", acao: "Repor",
-    texto: `${pecasRepor} ${pecasRepor === 1 ? "peça abaixo do estoque mínimo" : "peças abaixo do estoque mínimo"}`,
+    chave: "estoque", icone: "caixa", tom: faltamParaOs > 0 ? "vermelho" : "ambar", href: "/estoque/pedido", acao: "Pedir",
+    texto: `${pecasRepor} ${pecasRepor === 1 ? "peça para pedir ao fornecedor" : "peças para pedir ao fornecedor"}`
+      + (faltamParaOs > 0 ? ` · ${faltamParaOs} ${faltamParaOs === 1 ? "falta" : "faltam"} para OS em aberto` : ""),
+  });
+  if (atrasadosAgenda.length > 0) pendencias.push({
+    chave: "faltas", icone: "calendario", tom: "ambar", href: `/agenda?dia=${hojeDia}`, acao: "Ligar",
+    texto: `${atrasadosAgenda.length} ${atrasadosAgenda.length === 1 ? "cliente não apareceu" : "clientes não apareceram"} no horário de hoje (${atrasadosAgenda.map((a) => horaDe(a.inicio)).join(", ")}) · ligue ou reagende`,
   });
   if (lembretesAmanha > 0) pendencias.push({
     chave: "lembretes", icone: "celular", tom: "verde", href: `/agenda?dia=${somarDias(hojeDia, 1)}`, acao: "Lembrar",

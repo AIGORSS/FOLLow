@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoAgenda, avisoComentario, avisoOrcamento, contarNaoLidos, haQuanto, ordenarAvisos } from "./avisos-app";
+import { avisoAgenda, avisoComentario, avisoCronometro, avisoDesconto, avisoExcecao, avisoOrcamento, avisoSemChecklistSaida, contarNaoLidos, haQuanto, ordenarAvisos, percentualDesconto } from "./avisos-app";
 
 const atend = { numero: 12, veiculos: { placa: "ABC1D23" } };
 
@@ -48,5 +48,26 @@ describe("avisos do sininho", () => {
     expect(haQuanto("2026-12-07T07:00:00Z", agora)).toBe("há 5 h");
     expect(haQuanto("2026-12-06T10:00:00Z", agora)).toBe("ontem");
     expect(haQuanto("2026-12-03T10:00:00Z", agora)).toBe("há 4 dias");
+  });
+});
+
+describe("exceções para o dono", () => {
+  const atend = { numero: 7, veiculos: { placa: "ABC1D23" } };
+  it("percentual de desconto soma itens e desconto geral sobre o valor cheio", () => {
+    const itens = [{ quantidade: 2, preco_unitario: 100, desconto: 20 }, { quantidade: 1, preco_unitario: 300, desconto: 0 }];
+    expect(percentualDesconto(30, itens)).toBe(10); // (20 + 30) / 500
+    expect(percentualDesconto(0, [])).toBe(0);
+    expect(percentualDesconto(5, [{ quantidade: 3, preco_unitario: 10, desconto: 0 }])).toBe(16.7);
+  });
+  it("monta os avisos", () => {
+    expect(avisoDesconto({ id: "o1", atendimento_id: "a1", enviado_em: "2026-12-07T10:00:00Z", pct: 22.5, limite: 15, atendimentos: atend }))
+      .toMatchObject({ tipo: "excecao", titulo: "Orçamento com 22,5% de desconto", texto: "Nº 7 · ABC1D23 · acima do limite de 15%" });
+    expect(avisoExcecao({ id: "x1", atendimento_id: "a1", tipo: "entrega_com_pendencia", justificativa: "Cliente precisou do carro", created_at: "2026-12-07T10:00:00Z", autor: "Ana Lima", atendimentos: atend }).titulo)
+      .toBe("Entrega com tarefa pendente · por Ana");
+    expect(avisoSemChecklistSaida({ id: "a1", entregue_em: "2026-12-07T10:00:00Z", numero: 7, veiculos: { placa: "ABC1D23" } }).titulo)
+      .toBe("Entregue sem check-list de saída");
+    const c = avisoCronometro({ id: "p1", inicio: "2026-12-07T08:00:00Z", mecanico: "Igor Souza", atendimento_id: "a1", atendimentos: atend });
+    expect(c.quando).toBe("2026-12-07T18:00:00.000Z");
+    expect(c.titulo).toBe("Cronômetro ligado há mais de 10 h · Igor");
   });
 });

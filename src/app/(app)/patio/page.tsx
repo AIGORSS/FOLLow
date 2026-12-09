@@ -11,7 +11,13 @@ import { QuadroPatio, type CartaoPatio } from "./quadro";
 
 export const metadata: Metadata = { title: "Pátio" };
 
-type Orc = { atendimento_id: string; versao: number; status: string; total: number; total_aprovado: number | null };
+type Orc = { atendimento_id: string; versao: number; status: string; total: number; total_aprovado: number | null; enviado_em: string | null };
+
+/** Orçamento enviado e sem resposta: dias completos desde o envio (null se não se aplica). */
+function diasSemResposta(o: Orc, agora = Date.now()): number | null {
+  if (o.status !== "enviado" || !o.enviado_em) return null;
+  return Math.floor((agora - new Date(o.enviado_em).getTime()) / 86_400_000);
+}
 
 type Linha = {
   id: string; numero: number; status: StatusAtendimento; mecanico_id: string | null; box: string | null;
@@ -39,7 +45,7 @@ export default async function Patio() {
           .eq("tipo", "status").in("atendimento_id", ids).order("created_at", { ascending: false }).limit(2000)
       : Promise.resolve({ data: [] as { atendimento_id: string; status: StatusAtendimento | null; created_at: string }[] }),
     ids.length && editor
-      ? supabase.from("orcamentos").select("atendimento_id, versao, status, total, total_aprovado")
+      ? supabase.from("orcamentos").select("atendimento_id, versao, status, total, total_aprovado, enviado_em")
           .in("atendimento_id", ids).neq("status", "substituido").order("versao", { ascending: false })
       : Promise.resolve({ data: [] as Orc[] }),
   ]);
@@ -67,7 +73,11 @@ export default async function Patio() {
       whatsapp: linkWhatsApp(l.clientes?.telefone),
       relato: l.relato_cliente?.trim() || null,
       orcamento: orcamento.has(l.id)
-        ? { status: orcamento.get(l.id)!.status, valor: Number(orcamento.get(l.id)!.total_aprovado ?? orcamento.get(l.id)!.total) }
+        ? {
+            status: orcamento.get(l.id)!.status,
+            valor: Number(orcamento.get(l.id)!.total_aprovado ?? orcamento.get(l.id)!.total),
+            diasSemResposta: diasSemResposta(orcamento.get(l.id)!),
+          }
         : null,
       mecanicoId: l.mecanico_id,
       responsavel: l.mecanico_id ? nomes.get(l.mecanico_id) ?? null : null,

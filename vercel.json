@@ -6,6 +6,11 @@
       "schedule": "17 6 * * *",
       "path": "/api/limpeza/storage",
       "requestMethod": "GET"
+    },
+    "resumo-diario": {
+      "schedule": "7 10 * * *",
+      "path": "/api/rotina/resumo-diario",
+      "requestMethod": "GET"
     }
   }
 }

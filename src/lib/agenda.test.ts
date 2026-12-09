@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflitos, diaDe, diaPorExtenso, esquemaAgendamento, horaDe, limitesDoDia, mensagemAgendamento, precisaLembrete, semanaDe } from "./agenda";
+import { conflitos, diaDe, diaPorExtenso, esquemaAgendamento, horaDe, limitesDoDia, mensagemAgendamento, naoChegou, precisaLembrete, semanaDe } from "./agenda";
 
 describe("agenda", () => {
   it("converte para o horário de Brasília", () => {
@@ -55,5 +55,21 @@ describe("agenda", () => {
     expect(ok.success && ok.data).toMatchObject({ telefone: "11988887777", placa: "ABC1D23", inicio: "2026-12-05T12:00:00.000Z" });
     expect(esquemaAgendamento.safeParse({ nome: "", servico: "x", data: "2026-12-05", hora: "09:00", duracao_min: 60 }).success).toBe(false);
     expect(esquemaAgendamento.safeParse({ nome: "A", servico: "x", placa: "12", data: "2026-12-05", hora: "09:00", duracao_min: 60 }).success).toBe(false);
+  });
+});
+
+describe("naoChegou", () => {
+  const agora = new Date("2026-12-04T15:00:00Z"); // 12h em Brasília
+  const a = { status: "agendado" as const, inicio: "2026-12-04T12:00:00Z", atendimento_id: null };
+  it("passou mais de 1 h do horário de hoje e o carro não chegou", () => {
+    expect(naoChegou(a, agora)).toBe(true);
+    expect(naoChegou({ ...a, status: "confirmado" }, agora)).toBe(true);
+  });
+  it("dentro da tolerância, já chegou, cancelado ou de outro dia: não", () => {
+    expect(naoChegou({ ...a, inicio: "2026-12-04T14:30:00Z" }, agora)).toBe(false);
+    expect(naoChegou({ ...a, atendimento_id: "x" }, agora)).toBe(false);
+    expect(naoChegou({ ...a, status: "cancelado" }, agora)).toBe(false);
+    expect(naoChegou({ ...a, status: "faltou" }, agora)).toBe(false);
+    expect(naoChegou({ ...a, inicio: "2026-12-03T12:00:00Z" }, agora)).toBe(false);
   });
 });

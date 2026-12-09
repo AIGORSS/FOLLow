@@ -26,6 +26,47 @@ export function sugestaoReposicao(p: Pick<PecaEstoque, "estoque_atual" | "estoqu
   return Math.max(1, Math.ceil(alvo - Math.max(0, Number(p.estoque_atual))));
 }
 
+/** Peça do catálogo aprovada numa OS em aberto e que ainda não chegou ("Recebi" não marcado). */
+export type PecaParaOs = { pecaId: string; quantidade: number; numero: number };
+
+export type ItemPedido = {
+  id: string; descricao: string; codigo: string | null; marca: string | null;
+  saldo: number; minimo: number; sugestao: number;
+  /** Quanto as OS em aberto ainda vão usar desta peça e os números dessas OS. */
+  paraOs: number; numerosOs: number[];
+};
+
+/**
+ * Itens do pedido ao fornecedor: peças abaixo do mínimo e peças que faltam para as OS em aberto.
+ * A quantidade sugerida cobre o que as OS vão usar e devolve o saldo a 2× o mínimo
+ * (sem mínimo, só o que falta para as OS).
+ */
+export function itensPedido(pecas: PecaEstoque[], pedidas: PecaParaOs[]): ItemPedido[] {
+  const porPeca = new Map<string, { qtd: number; numeros: Set<number> }>();
+  for (const p of pedidas) {
+    const atual = porPeca.get(p.pecaId) ?? { qtd: 0, numeros: new Set<number>() };
+    atual.qtd += Number(p.quantidade);
+    atual.numeros.add(p.numero);
+    porPeca.set(p.pecaId, atual);
+  }
+  const itens: ItemPedido[] = [];
+  for (const p of pecas) {
+    const saldo = Number(p.estoque_atual);
+    const minimo = Number(p.estoque_minimo);
+    const os = porPeca.get(p.id);
+    const paraOs = os?.qtd ?? 0;
+    const faltaOs = paraOs - Math.max(0, saldo) > 0;
+    if (!abaixoDoMinimo(p) && !faltaOs) continue;
+    const alvo = minimo > 0 ? minimo * 2 : 0;
+    const sugestao = Math.max(1, Math.ceil(alvo + paraOs - Math.max(0, saldo)));
+    itens.push({
+      id: p.id, descricao: p.descricao, codigo: p.codigo, marca: p.marca, saldo, minimo, sugestao,
+      paraOs, numerosOs: os ? [...os.numeros].sort((a, b) => a - b) : [],
+    });
+  }
+  return itens;
+}
+
 /** Formata quantidade sem casas quando inteira ("3", "2,5"). */
 export const quantidade = (v: number | null | undefined) =>
   Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
