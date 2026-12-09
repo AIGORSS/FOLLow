@@ -38,16 +38,18 @@ export function FormVeiculo({
   const [modelo, setModelo] = useState(v.modelo ?? "");
   const [versao, setVersao] = useState(v.versao ?? "");
   const [infoVersao, setInfoVersao] = useState<InfoVersao | null>(null);
+  const [motor, setMotor] = useState(v.motorizacao ?? "");
+  // Motorização preenchida pela versão pode ser trocada por outra versão; a digitada não.
+  const motorAuto = useRef(false);
   const [buscando, iniciarBusca] = useTransition();
   const [consulta, setConsulta] = useState<{ tipo: "erro" | "sucesso" | "info"; texto: string } | null>(null);
 
   /** Preenche motorização e combustível pelo nome FIPE, sem apagar o que a pessoa digitou. */
   function preencherMotor(nomeModelo: string, ano?: string, info = infoVersao) {
     const campos = form.current?.elements;
-    const motor = campos?.namedItem("motorizacao") as HTMLInputElement | null;
     const comb = campos?.namedItem("combustivel") as HTMLSelectElement | null;
     const m = motorizacaoDe(nomeModelo);
-    if (motor && m && (!motor.value || motor.dataset.auto === "1")) { motor.value = m; motor.dataset.auto = "1"; }
+    if (m && (!motor || motorAuto.current)) { setMotor(m); motorAuto.current = true; }
     const doAno = ano ? info?.combustivelAno.get(Number(ano)) : null;
     // Sem ano: se todos os anos da versão têm o mesmo combustível, já serve.
     const todos = info ? [...new Set(info.combustivelAno.values())] : [];
@@ -103,8 +105,10 @@ export function FormVeiculo({
         <Campo rotulo="Km atual" name="km_atual" inputMode="numeric" defaultValue={v.km_atual} erro={e.km_atual} />
         {consulta && <div className="sm:col-span-2"><Alerta tipo={consulta.tipo}>{consulta.texto}</Alerta></div>}
         <CamposMarcaModelo
-          marca={marca} modelo={modelo} versao={versao} onMarca={setMarca} onModelo={setModelo} onVersao={setVersao}
-          erros={{ marca: e.marca, modelo: e.modelo, versao: e.versao }}
+          marca={marca} modelo={modelo} versao={versao} motorizacao={motor}
+          onMarca={setMarca} onModelo={setModelo} onVersao={setVersao}
+          onMotorizacao={(m) => { setMotor(m); motorAuto.current = false; }}
+          erros={{ marca: e.marca, modelo: e.modelo, versao: e.versao, motorizacao: e.motorizacao }}
           aoEscolherVersao={(nome, info) => {
             setInfoVersao(info);
             const ano = (form.current?.elements.namedItem("ano") as HTMLInputElement | null)?.value;
@@ -116,8 +120,6 @@ export function FormVeiculo({
         />
         <datalist id="fipe-anos">{(infoVersao?.anos ?? []).map((a) => <option key={a} value={a} />)}</datalist>
         <Campo rotulo="Cor" name="cor" defaultValue={v.cor} erro={e.cor} />
-        <Campo rotulo="Motorização" name="motorizacao" maxLength={40} placeholder="1.0 Turbo" defaultValue={v.motorizacao} erro={e.motorizacao}
-          dica="Preenchida pela tabela FIPE quando você escolhe a versão" onInput={(ev) => { ev.currentTarget.dataset.auto = ""; }} />
         <Selecao rotulo="Combustível" name="combustivel" defaultValue={v.combustivel} erro={e.combustivel}
           onChange={(ev) => { ev.currentTarget.dataset.auto = ""; }}>
           <option value="">—</option>

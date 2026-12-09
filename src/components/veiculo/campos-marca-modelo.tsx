@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { FROTA_BRASIL, marcaFrota, normalizarNome, versaoDoModelo } from "@/lib/frota-brasil";
 import { anoDaFipe } from "@/lib/placa";
-import { logoMarca, marcaCurta, modeloBase } from "@/lib/veiculo-modelo";
+import { logoMarca, marcaCurta, modeloBase, motorizacaoDe } from "@/lib/veiculo-modelo";
 import { LogoMarca } from "./logo-marca";
 import { CampoSugestoes, type OpcaoSugestao } from "./campo-sugestoes";
 
@@ -26,6 +26,9 @@ function acharMarcaFipe(itens: ItemFipe[], nome: string): ItemFipe | undefined {
   return itens.find((i) => nomes.has(normalizarNome(i.name)) || nomes.has(normalizarNome(marcaCurta(i.name))));
 }
 
+/** Motores mais comuns no Brasil, quando a FIPE não ajuda. */
+const MOTORES_COMUNS = ["1.0", "1.0 Turbo", "1.3", "1.4", "1.5", "1.6", "1.8", "2.0", "2.0 Turbo", "2.2", "2.4", "2.8", "3.0", "Elétrico"];
+
 const GRUPO_FROTA = "Mais comuns no Brasil";
 const GRUPO_FIPE = "Outros (tabela FIPE)";
 
@@ -35,11 +38,13 @@ const GRUPO_FIPE = "Outros (tabela FIPE)";
  * combustível e anos. Os campos continuam livres: dá para digitar o que não estiver na lista.
  */
 export function CamposMarcaModelo({
-  marca, modelo, versao, onMarca, onModelo, onVersao, erros, comVersao = true, aoEscolherVersao,
+  marca, modelo, versao, motorizacao, onMarca, onModelo, onVersao, onMotorizacao, erros, comVersao = true, aoEscolherVersao,
 }: {
-  marca: string; modelo: string; versao?: string;
+  marca: string; modelo: string; versao?: string; motorizacao?: string;
   onMarca: (v: string) => void; onModelo: (v: string) => void; onVersao?: (v: string) => void;
-  erros?: { marca?: string; modelo?: string; versao?: string };
+  /** Com este, mostra o campo Motorização (entre Modelo e Versão), com os motores do modelo na FIPE. */
+  onMotorizacao?: (v: string) => void;
+  erros?: { marca?: string; modelo?: string; versao?: string; motorizacao?: string };
   comVersao?: boolean;
   aoEscolherVersao?: (nome: string, info: InfoVersao | null) => void;
 }) {
@@ -113,7 +118,7 @@ export function CamposMarcaModelo({
     return r;
   }, [marca, versoes]);
 
-  const opcoesVersao = useMemo<OpcaoSugestao[]>(() => {
+  const versoesDoModelo = useMemo<ItemFipe[]>(() => {
     if (!modelo.trim()) return [];
     let r = versoes.filter((v) => versaoDoModelo(v.name, modelo));
     if (!r.length) {
@@ -123,9 +128,28 @@ export function CamposMarcaModelo({
     const vistos = new Set<string>();
     return r
       .filter((v) => { const k = normalizarNome(v.name); if (vistos.has(k)) return false; vistos.add(k); return true; })
-      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }))
-      .map((v) => ({ valor: v.name }));
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
   }, [modelo, versoes]);
+
+  /** Motores do modelo na FIPE (com quantas versões cada), depois os mais comuns em geral. */
+  const opcoesMotor = useMemo<OpcaoSugestao[]>(() => {
+    const conta = new Map<string, number>();
+    for (const v of versoesDoModelo) {
+      const m = motorizacaoDe(v.name);
+      if (m) conta.set(m, (conta.get(m) ?? 0) + 1);
+    }
+    const doModelo = [...conta.keys()].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+    const r: OpcaoSugestao[] = doModelo.map((m) => ({
+      valor: m, grupo: `Motores do ${modelo.trim()}`, detalhe: `${conta.get(m)} ${conta.get(m) === 1 ? "versão" : "versões"}`,
+    }));
+    for (const m of MOTORES_COMUNS) if (!conta.has(m)) r.push({ valor: m, grupo: doModelo.length ? "Outros" : undefined });
+    return r;
+  }, [versoesDoModelo, modelo]);
+
+  const motorEscolhido = motorizacao && opcoesMotor.some((o) => o.detalhe && o.valor === motorizacao) ? motorizacao : null;
+  const opcoesVersao = useMemo<OpcaoSugestao[]>(() => versoesDoModelo
+    .filter((v) => !motorEscolhido || motorizacaoDe(v.name) === motorEscolhido)
+    .map((v) => ({ valor: v.name })), [versoesDoModelo, motorEscolhido]);
 
   return (
     <>
@@ -146,6 +170,19 @@ export function CamposMarcaModelo({
           if (versao && onVersao && !versaoDoModelo(versao, v)) onVersao("");
         }}
       />
+      {onMotorizacao && (
+        <CampoSugestoes
+          rotulo="Motorização" name="motorizacao" value={motorizacao ?? ""} maxLength={40}
+          placeholder={modelo.trim() ? "Escolha ou digite o motor" : "Ex.: 1.0 Turbo"}
+          dica={motorEscolhido ? "A lista de versões mostra só as deste motor" : "Pela tabela FIPE, conforme o modelo"}
+          opcoes={opcoesMotor} erro={erros?.motorizacao} carregando={carregando && modelo.trim() !== ""}
+          onFocus={() => { if (marca.trim()) void carregarMarca(marca); }}
+          onChange={(m) => {
+            onMotorizacao(m);
+            if (versao && onVersao && motorizacaoDe(versao) && motorizacaoDe(versao) !== m) onVersao("");
+          }}
+        />
+      )}
       {comVersao && onVersao && (
         <CampoSugestoes
           rotulo="Versão" name="versao" value={versao ?? ""} maxLength={80}
