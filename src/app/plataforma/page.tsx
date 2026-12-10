@@ -6,6 +6,9 @@ import { emailConfigurado } from "@/lib/notificacoes-email";
 import { formatarTelefone } from "@/lib/validacao";
 import { Alerta, Cartao, Etiqueta } from "@/components/ui";
 import { DecidirAcesso } from "./decidir";
+import { ChavesPush } from "./chaves-push";
+import { AvisosAparelho } from "@/components/avisos-aparelho";
+import { chavePublicaPush, pushConfigurado } from "@/lib/push";
 
 export const metadata: Metadata = { title: "Plataforma · pedidos de acesso" };
 
@@ -48,6 +51,9 @@ export default async function PaginaPlataforma() {
           </Alerta>
         </div>
       )}
+      <div className="mt-4">
+        {pushConfigurado() ? <AvisosAparelho chavePublica={chavePublicaPush()} /> : <ChavesPush />}
+      </div>
       {error && <div className="mt-4"><Alerta>{error.message}</Alerta></div>}
 
       <ul className="mt-6 flex flex-col gap-3">

@@ -1,5 +1,6 @@
 import { exigirPerfil } from "@/lib/sessao";
 import { agendarEmails } from "@/lib/notificacoes-email";
+import { agendarPush, chavePublicaPush } from "@/lib/push";
 import { NOMES_PAPEIS } from "@/lib/tipos";
 import { NavInferior, NavLateral } from "@/components/navegacao";
 import { Toasts } from "@/components/toast";
@@ -17,6 +18,8 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const { data: adminPlataforma } = await supabase.rpc("eh_admin_plataforma");
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
+  agendarPush();
+  const chavePush = chavePublicaPush();
   const oficina = perfil.oficinas?.nome ?? "Oficina";
 
   return (
@@ -28,7 +31,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         </p>
         <div className="mb-6 flex items-center justify-between gap-2 pl-3">
           <p className="truncate text-xs text-[#94a3b8]">{oficina}</p>
-          <div className="-my-2"><Sino escuro /></div>
+          <div className="-my-2"><Sino escuro chavePush={chavePush} /></div>
         </div>
         <BotaoPaleta className="mb-4 flex min-h-10 items-center justify-between gap-2 rounded-lg border border-[#334155] bg-[#1e293b] px-3 text-left text-sm text-[#94a3b8] hover:text-white">
           <span className="truncate">Buscar…</span>
@@ -61,7 +64,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <p className="truncate text-xs text-slate-500">{oficina}</p>
         </div>
         <div className="flex items-center">
-        <Sino />
+        <Sino chavePush={chavePush} />
         <BotaoPaleta
           className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
         >

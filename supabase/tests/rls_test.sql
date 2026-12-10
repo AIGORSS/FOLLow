@@ -1198,6 +1198,80 @@ insert into public.clientes (oficina_id, nome, created_at) values (:'ofa', 'Outr
 select pg_temp.igual(public.anonimizar_clientes_inativos(:'ofa'), 0, '0 anos desliga a anonimização automática');
 
 
+-- ===================== Notificações push =====================
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.registrar_push('https://push.exemplo/a1', 'BPa1chavepublicadoaparelho0001', 'segredo-a1', 'Chrome');
+select pg_temp.igual((select count(*) from (select public.push_ativo('https://push.exemplo/a1') x) s where x), 1, 'aparelho do admin fica inscrito');
+select pg_temp.esperar_erro($$select * from public.push_inscricoes$$, 'permission denied');
+select pg_temp.esperar_erro($$select * from public.push_fila$$, 'permission denied');
+select pg_temp.esperar_erro($$select * from public.reservar_push(10)$$, 'permission denied');
+select pg_temp.esperar_erro($$select public.push_avisar(null, null, null, 'x', 'y', '/', null)$$, 'permission denied');
+select pg_temp.esperar_erro($$select public.registrar_push('http://inseguro/x', 'BPa1chavepublicadoaparelho0001', 'segredo-a1')$$, 'check constraint');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from (select public.push_ativo('https://push.exemplo/a1') x) s where x), 0, 'outra pessoa não vê a inscrição do admin');
+select public.remover_push('https://push.exemplo/a1');
+select public.registrar_push('https://push.exemplo/c1', 'BPc1chavepublicadoaparelho0001', 'segredo-c1', 'Safari');
+reset role;
+select pg_temp.igual((select count(*) from public.push_inscricoes where endpoint = 'https://push.exemplo/a1'), 1, 'mecânico não remove o aparelho de outra pessoa');
+set role anon;
+select pg_temp.esperar_erro($$select public.registrar_push('https://push.exemplo/x', 'BPa1chavepublicadoaparelho0001', 'segredo-x')$$, 'permission denied');
+reset role;
+
+-- Carro passa para o mecânico → aviso para ele; quem fez a ação não recebe
+select id as at_push from public.atendimentos where oficina_id = :'ofa' and status not in ('entregue', 'cancelado') order by numero limit 1 \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.atendimentos set mecanico_id = '00000000-0000-0000-0000-00000000000c' where id = :'at_push';
+reset role;
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000c' and titulo = 'Novo carro para você' and url = '/minhas'), 1, 'mecânico recebe aviso de carro novo');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000a'), 0, 'quem fez a ação não recebe o próprio aviso');
+
+-- Comentário do mecânico → balcão e dono; da equipe → o mecânico
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+insert into public.eventos_atendimento (oficina_id, atendimento_id, tipo, texto) values (:'ofa', :'at_push', 'comentario', 'Preciso da pastilha');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.eventos_atendimento (oficina_id, atendimento_id, tipo, texto) values (:'ofa', :'at_push', 'comentario', 'Já pedi');
+reset role;
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000a' and corpo = 'Preciso da pastilha' and url like '/atendimentos/%'), 1, 'comentário do mecânico avisa o dono');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000c' and corpo = 'Já pedi'), 1, 'comentário do dono avisa o mecânico');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000b'), 0, 'outra oficina não recebe nada');
+
+-- Pedido de horário pela internet → balcão e dono
+update public.oficinas set agenda_online = true where id = :'ofa';
+select pg_temp.como(null);
+set role anon;
+select (public.horarios_livres_agenda('oficina-a', :'d8')->>0)::timestamptz as h_push \gset
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h_push', 'Revisão', 'Paula Push', '11922223333', 'PSH1A23', null, null, true) r) s where r->>'estado' = 'ok'), 1, 'pedido online aceito');
+reset role;
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000a' and titulo = 'Pedido de horário pela internet' and corpo like 'Paula Push · %'), 1, 'pedido online avisa o dono');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000c' and titulo like 'Pedido de horário%'), 0, 'mecânico não recebe pedido de horário');
+update public.oficinas set agenda_online = false where id = :'ofa';
+
+-- Oficina nova pede acesso → administrador da plataforma
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.registrar_push('https://push.exemplo/f1', 'BPf1chavepublicadoaparelho0001', 'segredo-f1');
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-0000000000e1', 'nova@oficina-push.com', now());
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000e1');
+select public.criar_oficina('Oficina Push', 'Nova', null, 'Campinas') as of_push \gset
+reset role;
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-0000000000f1' and titulo = 'Nova oficina pediu acesso' and corpo = 'Oficina Push · Campinas' and url = '/plataforma'), 1, 'administrador da plataforma é avisado do pedido de acesso');
+
+-- Entrega: só o servidor reserva; não repete o que já saiu; aparelho morto é apagado
+set role service_role;
+select pg_temp.igual((select count(*) from public.reservar_push(50) where jsonb_array_length(inscricoes) >= 1), (select count(*) from public.push_fila where enviado_em is null), 'servidor reserva os avisos com os aparelhos');
+select pg_temp.igual((select count(*) from public.reservar_push(50)), 0, 'aviso reservado não é entregue duas vezes');
+select public.concluir_push((select array_agg(id) from public.push_fila), '{https://push.exemplo/c1}', '{https://push.exemplo/a1}');
+reset role;
+select pg_temp.igual((select count(*) from public.push_fila where enviado_em is null), 0, 'avisos entregues saem da fila');
+select pg_temp.igual((select count(*) from public.push_inscricoes where endpoint = 'https://push.exemplo/c1'), 0, 'aparelho que não existe mais é apagado');
+select pg_temp.igual((select count(*) from public.push_inscricoes where endpoint = 'https://push.exemplo/a1' and usado_em is not null), 1, 'aparelho que recebeu fica com a data de uso');
+delete from public.oficinas where id = :'of_push';
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

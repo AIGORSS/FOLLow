@@ -241,6 +241,15 @@ supabase/
   da mudança de status (e também quando alguém abre o app), sem atrasar a tela. Cada aviso é reservado
   antes do envio para não duplicar; depois de 3 tentativas sem sucesso ele fica como "falhou" no histórico.
 - O histórico de avisos de cada atendimento aparece logo abaixo do status.
+- **Notificações no celular e no computador** (Web Push): cada pessoa ativa no sino do app ("Avisos neste
+  aparelho"). Funciona no navegador e no **app instalado** (Android, Windows, Mac); no **iPhone só no app
+  instalado** pela opção "Adicionar à Tela de Início" (iOS 16.4+). Avisos: cliente aprovou/recusou o orçamento,
+  pedido de horário pela internet, cliente confirmou/cancelou o horário, carro novo ou liberado para o mecânico,
+  recados na OS (mecânico ↔ balcão), oficina nova pediu acesso (plataforma) e acesso liberado (dono).
+  Gatilhos no banco põem cada aviso na fila `push_fila` só para quem tem aparelho inscrito (quem fez a ação não
+  recebe); o servidor entrega em segundo plano com `web-push`. Precisa de `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`
+  (geradas no navegador em /plataforma) e `SUPABASE_SECRET_KEY`. As tabelas não são acessíveis pela API pública:
+  só funções do próprio usuário (`registrar_push`, `remover_push`) e o servidor com a chave secreta.
 
 ## Indicadores
 

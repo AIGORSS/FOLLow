@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { entregarAvisos } from "@/app/push-actions";
 import { moeda, totalItem, totalSelecionado } from "@/lib/orcamento";
 import { Alerta, Botao } from "@/components/ui";
 import { VisualizacaoOrcamento } from "@/components/orcamento/visualizacao";
@@ -45,6 +46,7 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
         p_token: token, p_aprovados: aprovados, p_nome: nome.trim(), p_motivo: motivo.trim() || null, p_lembrar: lembrar,
       });
       if (error) return setErro(error.message);
+      void entregarAvisos().catch(() => {}); // avisa a oficina no celular
       router.refresh();
     });
   }

@@ -2,6 +2,7 @@
  * - Arquivos do app (/_next/static) e do OCR (/ocr): guardados no primeiro uso.
  * - Páginas de check-list: rede primeiro; sem internet, a última versão aberta neste aparelho.
  * - Ao sair (tela de entrar), apaga as páginas guardadas.
+ * - Notificações (Web Push): mostra o aviso e, ao tocar, abre a tela do app (reaproveita a janela aberta).
  * Nada mais é interceptado (dados, ações e Supabase vão direto para a rede). */
 const ESTATICOS = "follow-estaticos-v1";
 const PAGINAS = "follow-paginas-v1";
@@ -56,5 +57,37 @@ self.addEventListener("fetch", (event) => {
         { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
       );
     }
+  })());
+});
+
+self.addEventListener("push", (event) => {
+  let dados = {};
+  try { dados = event.data ? event.data.json() : {}; } catch { dados = { title: "AutoSyn", body: event.data ? event.data.text() : "" }; }
+  const url = typeof dados.url === "string" && dados.url.startsWith("/") && !dados.url.startsWith("//") ? dados.url : "/";
+  event.waitUntil(self.registration.showNotification(dados.title || "AutoSyn", {
+    body: dados.body || "",
+    tag: dados.tag || undefined,
+    renotify: Boolean(dados.tag),
+    timestamp: dados.timestamp || Date.now(),
+    icon: "/icone-192.png",
+    badge: "/icone-192.png",
+    lang: "pt-BR",
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const destino = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin);
+  if (destino.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const j of janelas) {
+      if (new URL(j.url).origin !== self.location.origin) continue;
+      await j.focus();
+      if ("navigate" in j) await j.navigate(destino.href).catch(() => {});
+      return;
+    }
+    await self.clients.openWindow(destino.href);
   })());
 });

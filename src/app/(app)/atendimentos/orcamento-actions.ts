@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { agendarEmails } from "@/lib/notificacoes-email";
+import { agendarPush } from "@/lib/push";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { esquemaDadosOrcamento, type DadosOrcamento } from "@/lib/orcamento";
@@ -91,6 +92,7 @@ export async function registrarResposta(
   });
   if (error) return { erro: mensagemErroBanco(error) };
   await agendarEmails();
+  agendarPush();
   revalidatePath(rota(atendimentoId));
   revalidatePath(rota(atendimentoId, id));
   return {};
