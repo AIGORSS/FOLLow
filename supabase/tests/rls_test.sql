@@ -74,7 +74,7 @@ select pg_temp.igual((select count(*) from public.decidir_acesso(o.oficina_id, t
   from public.solicitacoes_acesso() o where o.oficina_nome = 'Oficina B';
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.igual((select count(*) from public.oficinas), 1, 'oficina liberada volta a enxergar os dados');
-select pg_temp.esperar_erro(format($$update public.oficinas set acesso = 'em_analise' where id = %L$$, :'ofa_criar_oficina'), 'feita pela plataforma');
+select pg_temp.esperar_erro(format($$update public.oficinas set acesso = 'em_analise' where id = %L$$, :'ofa_criar_oficina'), 'definidas pela plataforma');
 
 -- Admin A convida mecânico
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
@@ -1271,6 +1271,140 @@ select pg_temp.igual((select count(*) from public.push_fila where enviado_em is 
 select pg_temp.igual((select count(*) from public.push_inscricoes where endpoint = 'https://push.exemplo/c1'), 0, 'aparelho que não existe mais é apagado');
 select pg_temp.igual((select count(*) from public.push_inscricoes where endpoint = 'https://push.exemplo/a1' and usado_em is not null), 1, 'aparelho que recebeu fica com a data de uso');
 delete from public.oficinas where id = :'of_push';
+
+-- ===================== Licenças (painel da plataforma) =====================
+reset role;
+select id as pl_completo from public.planos where nome = 'Completo' \gset
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and em_teste and licenca_estado = 'teste' and plano_id = :'pl_completo'
+                       and licenca_ate = public.hoje_brasil() + 14), 1, 'liberar começa 14 dias de teste no plano padrão');
+select pg_temp.igual((select count(*) from public.licenca_eventos where oficina_id = :'ofa' and tipo = 'liberada'), 1, 'liberação fica no histórico');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro(format($$update public.oficinas set licenca_ate = '2099-01-01' where id = %L$$, :'ofa'), 'definidas pela plataforma');
+select pg_temp.esperar_erro(format($$update public.oficinas set bloqueada = true where id = %L$$, :'ofa'), 'definidas pela plataforma');
+select pg_temp.esperar_erro($$select public.plataforma_resumo()$$, 'Sem permissão');
+select pg_temp.esperar_erro(format($$select public.plataforma_registrar_pagamento(%L, 100, 12::smallint, null, 'pix')$$, :'ofa'), 'Sem permissão');
+select pg_temp.esperar_erro($$select * from public.planos$$, 'permission denied');
+select pg_temp.esperar_erro($$select * from public.licenca_pagamentos$$, 'permission denied');
+select pg_temp.esperar_erro($$select public.atualizar_licencas()$$, 'permission denied');
+select pg_temp.igual((select count(*) from (select public.minha_licenca() l) x where l->>'estado' = 'teste' and l->>'plano' = 'Completo' and (l->>'dias')::int = 14), 1, 'oficina vê a própria licença');
+reset role;
+set role anon;
+select pg_temp.esperar_erro($$select public.plataforma_oficinas()$$, 'permission denied');
+reset role;
+
+-- Dono da plataforma: visão geral e lista
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.igual((select (public.plataforma_resumo()->>'liberadas')::int >= 2)::int, 1, 'resumo conta oficinas liberadas');
+select pg_temp.igual((select count(*) from public.plataforma_oficinas() where oficina_id = :'ofa' and usuarios = 2 and plano = 'Completo'), 1, 'lista mostra plano e uso da oficina');
+
+-- Vencendo → aviso ao dono da oficina
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', public.hoje_brasil() + 3, false);
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_estado = 'vencendo'), 1, 'faltando 3 dias fica "vencendo"');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000a' and titulo = 'Sua licença do AutoSyn vence em breve'), 1, 'dono da oficina é avisado do vencimento');
+
+-- Venceu (pela rotina de hora em hora): carência (ainda grava) → plataforma avisada
+select pg_temp.como(null);
+update public.oficinas set licenca_ate = public.hoje_brasil() - 2 where id = :'ofa';
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.clientes (oficina_id, nome) values (:'ofa', 'Cliente na carência');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_estado = 'carencia'), 1, 'vencida há 2 dias fica em carência');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-0000000000f1' and titulo = 'Licença venceu: Oficina A'), 1, 'plataforma é avisada da licença vencida');
+
+-- Passou a carência: só consulta
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', public.hoje_brasil() - 10, false);
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.clientes where nome = 'Cliente na carência'), 1, 'só consulta: continua lendo');
+select pg_temp.esperar_erro(format($$insert into public.clientes (oficina_id, nome) values (%L, 'X')$$, :'ofa'), 'só para consulta');
+select pg_temp.esperar_erro($$update public.clientes set nome = 'Y' where nome = 'Cliente na carência'$$, 'só para consulta');
+select pg_temp.esperar_erro($$delete from public.clientes where nome = 'Cliente na carência'$$, 'só para consulta');
+select pg_temp.igual((select count(*) from (select public.pode_enviar_arquivo(:'ofa') p) x where not p), 1, 'só consulta: não envia fotos');
+reset role;
+select pg_temp.como(null);
+update public.clientes set observacoes = 'rotina' where nome = 'Cliente na carência';
+select pg_temp.igual((select count(*) from public.clientes where observacoes = 'rotina'), 1, 'rotinas do sistema continuam gravando');
+
+-- Pagamento: validade avança a partir de hoje e volta a gravar
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_registrar_pagamento(:'ofa', 149.90, 1::smallint, null, 'pix', 'Dezembro') as nova_validade \gset
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_ate = (public.hoje_brasil() - 1 + interval '1 month')::date
+                       and licenca_estado = 'ativa' and not em_teste), 1, 'pagamento renova um mês a partir de hoje');
+select pg_temp.igual((select count(*) from public.licenca_pagamentos where oficina_id = :'ofa' and valor = 149.90 and validade_antes = public.hoje_brasil() - 10), 1, 'pagamento registrado');
+select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000a' and titulo = 'Licença do AutoSyn em dia ✓'), 1, 'dono da oficina é avisado da renovação');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.clientes (oficina_id, nome) values (:'ofa', 'Cliente depois de pagar');
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_registrar_pagamento(:'ofa', 149.90, 2::smallint, null, 'pix');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_ate = (:'nova_validade'::date + interval '2 months')::date), 1, 'pagamento antecipado soma ao vencimento atual');
+
+-- Pagamento lançado por engano: excluir volta a validade
+select id as pag_engano from public.licenca_pagamentos where oficina_id = :'ofa' and meses = 2 \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_excluir_pagamento(:'pag_engano');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_ate = :'nova_validade'), 1, 'excluir pagamento volta a validade');
+
+-- Bloqueio manual: some tudo para a equipe; ao desbloquear, volta
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_bloquear(:'ofa', true, 'Uso indevido');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from (select public.oficina_atual() o) x where o is null), 1, 'bloqueada: oficina_atual vazia');
+select pg_temp.igual((select count(*) from public.clientes), 0, 'bloqueada: não vê dados');
+select pg_temp.igual((select count(*) from public.situacao_acesso() where licenca_estado = 'bloqueada' and bloqueio_motivo = 'Uso indevido'), 1, 'bloqueada: vê o motivo');
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_bloquear(:'ofa', false);
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.clientes where nome = 'Cliente depois de pagar'), 1, 'desbloqueada: volta a ver os dados');
+
+-- Regra "bloquear depois da carência" vale para todas ao salvar
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', public.hoje_brasil() - 10, false);
+select public.plataforma_salvar_config(14::smallint, 5::smallint, 'bloqueio', 7::smallint, '(81) 99999-0000');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_estado = 'bloqueada'), 1, 'depois da carência pode bloquear de vez');
+select pg_temp.igual((select count(*) from public.plataforma_config where contato_whatsapp = '81999990000'), 1, 'WhatsApp de contato guardado só com números');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_config(14::smallint, 5::smallint, 'somente_leitura', 7::smallint, null);
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', null, false);
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_estado = 'ativa' and licenca_ate is null), 1, 'sem vencimento fica ativa');
+select pg_temp.igual(((select count(*) from public.licenca_eventos where oficina_id = :'ofa' and tipo in ('pagamento', 'bloqueio', 'desbloqueio', 'validade')) >= 6)::int, 1, 'histórico registra pagamentos, bloqueios e validade');
+
+-- Planos: limites e módulos
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_plano(null, 'Mínimo', null, 49, 1::smallint, 1, 1, '{}', true, false) as pl_min \gset
+select pg_temp.esperar_erro(format($$select public.plataforma_salvar_plano(%L, 'Completo', null, 0, null, null, null, '{}', true, false)$$, :'pl_completo'), 'Mantenha um plano como padrão');
+select pg_temp.esperar_erro($$select public.plataforma_salvar_plano(null, 'Errado', null, 0, null, null, null, '{voar}', true, false)$$, 'check constraint');
+select public.plataforma_salvar_licenca(:'ofa', :'pl_min', null, false);
+select pg_temp.igual((select count(*) from public.plataforma_planos() where nome = 'Mínimo' and oficinas = 1), 1, 'plano mostra quantas oficinas usam');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro(format($$insert into public.convites (oficina_id, email, papel) values (%L, 'novo@oficina-a.com', 'mecanico')$$, :'ofa'), 'permite até 1 usuários');
+select pg_temp.esperar_erro(format($$insert into public.atendimentos (oficina_id, cliente_id, veiculo_id) select %L, cliente_id, id from public.veiculos limit 1$$, :'ofa'), 'atendimentos por mês');
+select pg_temp.esperar_erro(format($$insert into public.despesas (oficina_id, descricao, valor, vencimento) values (%L, 'Aluguel', 100, current_date)$$, :'ofa'), 'Financeiro');
+select pg_temp.esperar_erro(format($$update public.oficinas set agenda_online = true where id = %L$$, :'ofa'), 'Agenda online');
+select pg_temp.igual((select count(*) from (select public.minha_licenca() l) x where jsonb_array_length(l->'modulos') = 0 and (l->>'max_usuarios')::int = 1), 1, 'oficina vê limites e módulos do plano');
+reset role;
+insert into storage.objects (bucket_id, name, metadata) values ('checklists', :'ofa' || '/grande.jpg', '{"size": 2097152}');
+select pg_temp.igual((select count(*) from (select public.pode_enviar_arquivo(:'ofa') p) x where not p), 1, 'espaço do plano cheio: não envia fotos');
+delete from storage.objects where name = :'ofa' || '/grande.jpg';
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', null, false);
+reset role;
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';

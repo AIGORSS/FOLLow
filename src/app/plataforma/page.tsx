@@ -1,95 +1,112 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
-import { emailsPlataforma } from "@/lib/acesso-email";
-import { emailConfigurado } from "@/lib/notificacoes-email";
-import { formatarTelefone } from "@/lib/validacao";
-import { Alerta, Cartao, Etiqueta } from "@/components/ui";
-import { DecidirAcesso } from "./decidir";
-import { ChavesPush } from "./chaves-push";
-import { AvisosAparelho } from "@/components/avisos-aparelho";
+import { moeda } from "@/lib/orcamento";
+import { ESTADOS, mensagemCobranca, prazoTexto } from "@/lib/licenca";
+import { linkWhatsApp } from "@/lib/validacao";
 import { chavePublicaPush, pushConfigurado } from "@/lib/push";
+import { AvisosAparelho } from "@/components/avisos-aparelho";
+import { Alerta, Cartao, Etiqueta } from "@/components/ui";
+import { ChavesPush } from "./chaves-push";
+import type { OficinaLista, Resumo } from "./tipos";
 
-export const metadata: Metadata = { title: "Plataforma · pedidos de acesso" };
+export const metadata: Metadata = { title: "Plataforma · visão geral" };
 
-type Pedido = {
-  oficina_id: string; oficina_nome: string; cidade: string | null; telefone: string | null; mensagem: string | null;
-  responsavel_nome: string | null; responsavel_email: string | null; acesso: "em_analise" | "liberada" | "recusada";
-  motivo: string | null; solicitado_em: string; decidido_em: string | null; usuarios: number;
-};
+const ATENCAO = ["bloqueada", "somente_leitura", "carencia", "vencendo"];
 
-const SITUACAO = {
-  em_analise: { texto: "Em análise", cor: "laranja" },
-  liberada: { texto: "Liberada", cor: "verde" },
-  recusada: { texto: "Recusada", cor: "vermelho" },
-} as const;
+function Numero({ rotulo, valor, detalhe, href }: { rotulo: string; valor: string | number; detalhe?: string; href?: string }) {
+  const corpo = (
+    <Cartao className="h-full !p-4">
+      <p className="text-sm text-slate-600">{rotulo}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight">{valor}</p>
+      {detalhe && <p className="mt-1 text-xs text-slate-500">{detalhe}</p>}
+    </Cartao>
+  );
+  return href ? <Link href={href} className="block rounded-xl hover:ring-2 hover:ring-marca-200">{corpo}</Link> : corpo;
+}
 
-const data = (v: string) => new Date(v).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-
-export default async function PaginaPlataforma() {
+export default async function VisaoGeral() {
   const { supabase } = await obterSessao();
-  const { data: admin } = await supabase.rpc("eh_admin_plataforma");
-  if (!admin) notFound();
-  const { data: lista, error } = await supabase.rpc("solicitacoes_acesso");
-  const pedidos = (lista ?? []) as Pedido[];
-  const pendentes = pedidos.filter((p) => p.acesso === "em_analise");
-  const avisoEmail = !emailConfigurado() || !emailsPlataforma().length;
+  const [{ data: r, error }, { data: lista }] = await Promise.all([
+    supabase.rpc("plataforma_resumo"),
+    supabase.rpc("plataforma_oficinas"),
+  ]);
+  const resumo = (r ?? {}) as Resumo;
+  const oficinas = (lista ?? []) as OficinaLista[];
+  const atencao = oficinas
+    .filter((o) => o.acesso === "liberada" && ATENCAO.includes(o.licenca_estado))
+    .sort((a, b) => ATENCAO.indexOf(a.licenca_estado) - ATENCAO.indexOf(b.licenca_estado) || (a.dias ?? 0) - (b.dias ?? 0));
+  const problemas = resumo.carencia + resumo.somente_leitura + resumo.bloqueadas;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <p className="text-2xl font-extrabold tracking-tight">Auto<span className="text-marca-600">Syn</span> · plataforma</p>
-      <h1 className="mt-4 text-xl font-bold">Pedidos de acesso</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        {pendentes.length === 0 ? "Nenhum pedido esperando." : `${pendentes.length} ${pendentes.length === 1 ? "pedido esperando" : "pedidos esperando"} liberação.`}
-        {" "}Ao liberar ou recusar, o responsável recebe um e-mail.
-      </p>
-      {avisoEmail && (
-        <div className="mt-4">
-          <Alerta tipo="info">
-            O aviso por e-mail ainda não está ligado: configure RESEND_API_KEY, EMAIL_REMETENTE e PLATAFORMA_EMAIL na Vercel.
-            Até lá, confira esta página e avise o responsável pelo WhatsApp.
-          </Alerta>
-        </div>
-      )}
-      <div className="mt-4">
-        {pushConfigurado() ? <AvisosAparelho chavePublica={chavePublicaPush()} /> : <ChavesPush />}
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Visão geral</h1>
+        <p className="mt-1 text-sm text-slate-600">Assinaturas das oficinas, vencimentos e recebimentos.</p>
       </div>
-      {error && <div className="mt-4"><Alerta>{error.message}</Alerta></div>}
+      {error && <Alerta>{error.message}</Alerta>}
+      {resumo.pedidos > 0 && (
+        <Alerta tipo="info">
+          {resumo.pedidos === 1 ? "1 oficina pediu acesso" : `${resumo.pedidos} oficinas pediram acesso`}.{" "}
+          <Link href="/plataforma/pedidos" className="font-semibold underline">Ver pedidos</Link>
+        </Alerta>
+      )}
 
-      <ul className="mt-6 flex flex-col gap-3">
-        {pedidos.map((p) => (
-          <li key={p.oficina_id}>
-            <Cartao>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-semibold">{p.oficina_nome}</p>
-                  <p className="text-sm text-slate-600">{p.cidade ?? "Cidade não informada"} · pedido em {data(p.solicitado_em)}</p>
-                </div>
-                <Etiqueta cor={SITUACAO[p.acesso].cor}>{SITUACAO[p.acesso].texto}</Etiqueta>
-              </div>
-              <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
-                <div><dt className="inline text-slate-500">Responsável: </dt><dd className="inline">{p.responsavel_nome ?? "—"}</dd></div>
-                <div className="min-w-0 break-words"><dt className="inline text-slate-500">E-mail: </dt><dd className="inline">{p.responsavel_email ?? "—"}</dd></div>
-                <div>
-                  <dt className="inline text-slate-500">WhatsApp: </dt>
-                  <dd className="inline">
-                    {p.telefone ? (
-                      <a className="font-semibold text-marca-700 hover:underline" href={`https://wa.me/${p.telefone.length <= 11 ? "55" : ""}${p.telefone}`} target="_blank" rel="noopener noreferrer">
-                        {formatarTelefone(p.telefone)}
-                      </a>
-                    ) : "—"}
-                  </dd>
-                </div>
-                <div><dt className="inline text-slate-500">Usuários: </dt><dd className="inline">{p.usuarios}</dd></div>
-              </dl>
-              {p.mensagem && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700">{p.mensagem}</p>}
-              {p.acesso === "recusada" && p.motivo && <p className="mt-2 text-sm text-slate-600">Motivo da recusa: {p.motivo}</p>}
-              {p.decidido_em && p.acesso !== "em_analise" && <p className="mt-1 text-xs text-slate-500">Decidido em {data(p.decidido_em)}</p>}
-              <DecidirAcesso oficina={p.oficina_id} acesso={p.acesso} />
-            </Cartao>
-          </li>
-        ))}
-      </ul>
-    </main>
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Numero rotulo="Oficinas usando" valor={resumo.liberadas ?? 0} detalhe={`${resumo.em_dia ?? 0} em dia · ${resumo.em_teste ?? 0} em teste`} href="/plataforma/oficinas" />
+        <Numero rotulo="Vencendo" valor={resumo.vencendo ?? 0} detalhe={`nos próximos ${resumo.avisar_dias ?? 7} dias`} href="/plataforma/oficinas?filtro=vencendo" />
+        <Numero rotulo="Vencidas ou bloqueadas" valor={problemas || 0}
+          detalhe={`${resumo.carencia ?? 0} em carência · ${resumo.somente_leitura ?? 0} só consulta · ${resumo.bloqueadas ?? 0} bloqueadas`}
+          href="/plataforma/oficinas?filtro=vencidas" />
+        <Numero rotulo="Receita mensal prevista" valor={moeda(resumo.receita_mensal)} detalhe="soma dos planos das oficinas pagantes" />
+        <Numero rotulo="Recebido neste mês" valor={moeda(resumo.recebido_mes)} detalhe={`mês passado: ${moeda(resumo.recebido_mes_anterior)}`} />
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold">Precisam de atenção</h2>
+        {atencao.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-600">Nenhuma oficina vencendo, vencida ou bloqueada. 👍</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {atencao.map((o) => {
+              const zap = linkWhatsApp(o.telefone);
+              const msg = mensagemCobranca({ nome: o.nome, responsavel: o.responsavel_nome, estado: o.licenca_estado, ate: o.licenca_ate, em_teste: o.em_teste });
+              return (
+                <li key={o.oficina_id}>
+                  <Cartao className="!p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="font-semibold hover:underline">{o.nome}</Link>
+                        <p className="text-sm text-slate-600">
+                          {o.plano ?? "Sem plano"}{o.em_teste ? " · teste" : ""} · {o.bloqueada ? "bloqueada manualmente" : prazoTexto(o.dias)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Etiqueta cor={ESTADOS[o.licenca_estado].cor}>{ESTADOS[o.licenca_estado].rotulo}</Etiqueta>
+                        {zap && !o.bloqueada && (
+                          <a href={`${zap}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
+                            className="flex min-h-10 items-center rounded-lg border border-green-300 px-3 text-sm font-semibold text-green-800 hover:bg-green-50">
+                            Cobrar no WhatsApp
+                          </a>
+                        )}
+                        <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex min-h-10 items-center rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
+                          Abrir
+                        </Link>
+                      </div>
+                    </div>
+                  </Cartao>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="max-w-xl">
+        <h2 className="mb-2 text-lg font-bold">Notificações neste aparelho</h2>
+        {pushConfigurado() ? <AvisosAparelho chavePublica={chavePublicaPush()} /> : <ChavesPush />}
+        <p className="mt-2 text-xs text-slate-500">Você é avisado quando uma oficina pede acesso ou quando uma licença vence.</p>
+      </section>
+    </div>
   );
 }
