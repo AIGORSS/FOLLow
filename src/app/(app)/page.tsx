@@ -75,7 +75,7 @@ export default async function Painel() {
   const ids = carros.map((c) => c.id);
   const prontos = carros.filter((c) => c.status === "pronto").map((c) => c.id);
   const hojeDia = hojeBrasilia(new Date(agora));
-  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque, pecasOs] = editor
+  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque, pecasOs, pedidosOnline] = editor
     ? await Promise.all([
         ids.length
           ? supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids)
@@ -100,6 +100,8 @@ export default async function Painel() {
           .order("inicio"),
         supabase.from("pecas").select("id, descricao, codigo, marca, custo, estoque_atual, estoque_minimo").eq("ativo", true).limit(2000),
         carregarPecasParaOs(supabase),
+        supabase.from("agendamentos").select("id", { count: "exact", head: true })
+          .eq("status", "solicitado").gte("inicio", new Date(agora).toISOString()),
       ])
     : [];
 
@@ -136,7 +138,7 @@ export default async function Painel() {
     telefone: string | null; lembrete_enviado_em: string | null; atendimento_id: string | null; veiculos: { placa: string } | null;
   };
   const agendaLinhas = ((agenda?.data ?? []) as unknown as LinhaAgenda[]);
-  const agendaHoje = agendaLinhas.filter((a) => diaDe(a.inicio) === hojeDia && a.status !== "cancelado");
+  const agendaHoje = agendaLinhas.filter((a) => diaDe(a.inicio) === hojeDia && a.status !== "cancelado" && a.status !== "solicitado");
   const lembretesAmanha = agendaLinhas.filter((a) => precisaLembrete(a, new Date(agora))).length;
   const atrasadosAgenda = agendaHoje.filter((a) => naoChegou(a, new Date(agora)));
 
@@ -235,6 +237,11 @@ export default async function Painel() {
     chave: "estoque", icone: "caixa", tom: faltamParaOs > 0 ? "vermelho" : "ambar", href: "/estoque/pedido", acao: "Pedir",
     texto: `${pecasRepor} ${pecasRepor === 1 ? "peça para pedir ao fornecedor" : "peças para pedir ao fornecedor"}`
       + (faltamParaOs > 0 ? ` · ${faltamParaOs} ${faltamParaOs === 1 ? "falta" : "faltam"} para OS em aberto` : ""),
+  });
+  const nPedidos = pedidosOnline?.count ?? 0;
+  if (nPedidos > 0) pendencias.push({
+    chave: "pedidos-online", icone: "calendario", tom: "ambar", href: "/agenda", acao: "Responder",
+    texto: `${nPedidos} ${nPedidos === 1 ? "pedido de horário feito pela internet aguarda" : "pedidos de horário feitos pela internet aguardam"} a sua resposta`,
   });
   if (atrasadosAgenda.length > 0) pendencias.push({
     chave: "faltas", icone: "calendario", tom: "ambar", href: `/agenda?dia=${hojeDia}`, acao: "Ligar",

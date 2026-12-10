@@ -678,6 +678,101 @@ set role anon;
 select pg_temp.esperar_erro(format($$select public.responder_agendamento(%L, false)$$, :'agtok'), 'não pode mais ser alterado');
 reset role;
 
+-- ===================== Agenda online =====================
+select ((now() at time zone 'America/Sao_Paulo')::date + 5) as d5, ((now() at time zone 'America/Sao_Paulo')::date + 6) as d6,
+       ((now() at time zone 'America/Sao_Paulo')::date + 7) as d7, ((now() at time zone 'America/Sao_Paulo')::date + 8) as d8 \gset
+select ((:'d5'::date + time '10:00') at time zone 'America/Sao_Paulo') as h10, ((:'d5'::date + time '11:00') at time zone 'America/Sao_Paulo') as h11,
+       ((:'d5'::date + time '12:00') at time zone 'America/Sao_Paulo') as h12, ((:'d5'::date + time '10:30') at time zone 'America/Sao_Paulo') as h1030 \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro($$update public.oficinas set agenda_online = true where id = public.oficina_atual()$$, 'oficinas_agenda_link_obrigatorio');
+select pg_temp.esperar_erro($$update public.oficinas set agenda_link = 'Com Espaço' where id = public.oficina_atual()$$, 'check constraint');
+select pg_temp.esperar_erro($$update public.oficinas set agenda_abre = '18:00', agenda_fecha = '08:00' where id = public.oficina_atual()$$, 'oficinas_agenda_expediente');
+select pg_temp.esperar_erro($$update public.oficinas set agenda_tipos = '{"",Revisão}' where id = public.oficina_atual()$$, 'oficinas_agenda_tipos');
+select pg_temp.esperar_erro($$update public.oficinas set agenda_dias = '{1,9}' where id = public.oficina_atual()$$, 'check constraint');
+update public.oficinas set agenda_online = true, agenda_link = 'oficina-a', agenda_dias = '{0,1,2,3,4,5,6}',
+  agenda_abre = '08:00', agenda_fecha = '18:00', agenda_pausa_inicio = '12:00', agenda_pausa_fim = '13:00',
+  agenda_intervalo_min = 60, agenda_vagas = 1, agenda_antecedencia_horas = 0, agenda_janela_dias = 30
+ where id = public.oficina_atual();
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+update public.oficinas set agenda_online = false where id = public.oficina_atual();
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro($$update public.oficinas set agenda_link = 'oficina-a' where id = public.oficina_atual()$$, 'duplicate key');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where agenda_link = 'oficina-a' and agenda_online), 1, 'admin liga a agenda online (mecânico não desliga)');
+
+set role anon;
+select pg_temp.igual((select count(*) from (select public.agenda_publica('oficina-a') j) s where jsonb_array_length(j->'tipos') = 3 and jsonb_array_length(j->'dias') = 31 and j->'oficina'->>'nome' is not null), 1, 'página pública mostra tipos e os dias do prazo');
+select pg_temp.igual((select count(*) from (select public.agenda_publica('OFICINA-A ') j) s where j is not null), 1, 'link aceita maiúsculas e espaços');
+select pg_temp.igual((select count(*) from (select public.agenda_publica('nao-existe') j) s where j is not null), 0, 'link inexistente não mostra nada');
+select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', :'d5'))), 9, 'expediente 8h-18h de hora em hora, sem o almoço: 9 horários');
+select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', (now() at time zone 'America/Sao_Paulo')::date + 40))), 0, 'além do prazo não há horários');
+select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', (now() at time zone 'America/Sao_Paulo')::date - 1))), 0, 'dia passado não tem horários');
+select pg_temp.esperar_erro($$select * from public.vagas_agenda(gen_random_uuid(), current_date)$$, 'permission denied');
+select pg_temp.esperar_erro($$select * from public.agendamentos$$, 'permission denied');
+
+select public.solicitar_agendamento('oficina-a', :'h10', 'Revisão', '  Maria   Souza ', '(11) 97777-6666', 'abc-1d23', 'Gol 2015', 'Barulho ao frear', true) ->> 'token' as tok_online \gset
+select pg_temp.igual((select count(*) from (select public.agendamento_publico(:'tok_online') j) s where j->'agendamento'->>'status' = 'solicitado' and j->'agendamento'->>'origem' = 'online' and j->'oficina'->>'agenda' = 'oficina-a'), 1, 'pedido feito aparece no link como solicitado');
+select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', :'d5'))), 8, 'horário pedido sai da lista');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h11', 'Revisão', 'Maria', '11977776666', 'XYZ1A23', null, null, true) r) s where r->>'estado' = 'repetido'), 1, 'mesmo WhatsApp no mesmo dia é recusado');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h11', 'Revisão', 'Outra Pessoa', '11955554444', 'ABC1D23', null, null, true) r) s where r->>'estado' = 'repetido'), 1, 'mesma placa no mesmo dia é recusada');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h10', 'Revisão', 'Outra Pessoa', '11955554444', 'XYZ1A23', null, null, true) r) s where r->>'estado' = 'ocupado'), 1, 'horário sem vaga é recusado');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h12', 'Revisão', 'Outra Pessoa', '11955554444', 'XYZ1A23', null, null, true) r) s where r->>'estado' = 'ocupado'), 1, 'horário do almoço é recusado');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h1030', 'Revisão', 'Outra Pessoa', '11955554444', 'XYZ1A23', null, null, true) r) s where r->>'estado' = 'ocupado'), 1, 'horário fora da grade é recusado');
+select pg_temp.esperar_erro(format($$select public.solicitar_agendamento('oficina-a', %L, 'Revisão', 'Outra', '11955554444', 'XYZ1A23', null, null, false)$$, :'h11'), 'aviso de privacidade');
+select pg_temp.esperar_erro(format($$select public.solicitar_agendamento('oficina-a', %L, 'Troca de motor', 'Outra', '11955554444', 'XYZ1A23', null, null, true)$$, :'h11'), 'tipo de atendimento');
+select pg_temp.esperar_erro(format($$select public.solicitar_agendamento('oficina-a', %L, 'Revisão', 'Outra', '1234', 'XYZ1A23', null, null, true)$$, :'h11'), 'WhatsApp com DDD');
+select pg_temp.esperar_erro(format($$select public.solicitar_agendamento('oficina-a', %L, 'Revisão', 'Outra', '11955554444', '123', null, null, true)$$, :'h11'), 'Placa inválida');
+select pg_temp.esperar_erro(format($$select public.solicitar_agendamento('nao-existe', %L, 'Revisão', 'Outra', '11955554444', 'XYZ1A23', null, null, true)$$, :'h11'), 'não está recebendo');
+select pg_temp.esperar_erro(format($$select public.responder_agendamento(%L, true)$$, :'tok_online'), 'ainda vai confirmar');
+-- Limite de pedidos em aberto do mesmo WhatsApp (3)
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', ((:'d6'::date + time '09:00') at time zone 'America/Sao_Paulo'), 'Revisão', 'Maria', '11977776666', 'ABC1D23', null, null, true) r) s where r->>'estado' = 'ok'), 1, 'mesmo cliente pode pedir em outro dia');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', ((:'d7'::date + time '09:00') at time zone 'America/Sao_Paulo'), 'Revisão', 'Maria', '11977776666', 'ABC1D23', null, null, true) r) s where r->>'estado' = 'ok'), 1, 'terceiro pedido em aberto ainda passa');
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', ((:'d8'::date + time '09:00') at time zone 'America/Sao_Paulo'), 'Revisão', 'Maria', '11977776666', 'ABC1D23', null, null, true) r) s where r->>'estado' = 'muitos'), 1, 'quarto pedido em aberto do mesmo WhatsApp é barrado');
+reset role;
+select pg_temp.igual((select count(*) from public.agendamentos where token_publico = :'tok_online' and nome = 'Maria Souza' and telefone = '11977776666' and placa = 'ABC1D23' and consentimento_em is not null and duracao_min = 60 and criado_por is null), 1, 'pedido gravado com dados normalizados e aceite');
+
+-- Marcação da equipe no mesmo dia também bloqueia o pedido online do mesmo cliente
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.agendamentos (oficina_id, nome, telefone, servico, inicio)
+values (public.oficina_atual(), 'Carlos', '11944443333', 'Alinhamento', ((:'d6'::date + time '15:00') at time zone 'America/Sao_Paulo'));
+select pg_temp.igual((select count(*) from public.agendamentos where token_publico = :'tok_online' and status = 'solicitado' and origem = 'online'), 1, 'balcão vê o pedido online');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+update public.agendamentos set status = 'confirmado' where token_publico = :'tok_online';
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.agendamentos where token_publico = :'tok_online'), 0, 'outra oficina não vê o pedido');
+reset role;
+select pg_temp.igual((select count(*) from public.agendamentos where token_publico = :'tok_online' and status = 'solicitado'), 1, 'mecânico não aceita pedido');
+set role anon;
+select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', ((:'d6'::date + time '10:00') at time zone 'America/Sao_Paulo'), 'Revisão', 'Carlos', '11944443333', 'QWE1R23', null, null, true) r) s where r->>'estado' = 'repetido'), 1, 'cliente marcado pelo balcão não pede outro horário no mesmo dia');
+select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', :'d6'))), 7, 'marcação do balcão ocupa a vaga');
+reset role;
+
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.agendamentos set status = 'confirmado', confirmado_pelo_cliente = true where token_publico = :'tok_online';
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from (select public.agendamento_publico(:'tok_online') j) s where j->'agendamento'->>'status' = 'confirmado'), 1, 'oficina aceita o pedido');
+select pg_temp.igual((select count(*) from (select public.responder_agendamento(:'tok_online', false) r) s where r = 'cancelado'), 1, 'cliente desiste pelo link');
+select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', :'d5'))), 9, 'desistência libera o horário');
+reset role;
+
+-- Agenda desligada ou oficina sem liberação: link some
+update public.oficinas set acesso = 'em_analise' where agenda_link = 'oficina-a';
+set role anon;
+select pg_temp.igual((select count(*) from (select public.agenda_publica('oficina-a') j) s where j is not null), 0, 'oficina sem liberação não recebe pedidos');
+reset role;
+update public.oficinas set acesso = 'liberada' where agenda_link = 'oficina-a';
+
+-- Pedido não respondido até o horário é encerrado de madrugada
+insert into public.agendamentos (oficina_id, nome, servico, inicio, status, origem)
+values (:'ofa', 'Pedido Esquecido', 'Revisão', now() - interval '1 day', 'solicitado', 'online');
+select public.marcar_faltas_agenda(:'ofa') \gset
+select pg_temp.igual((select count(*) from public.agendamentos where nome = 'Pedido Esquecido' and status = 'cancelado' and motivo_recusa is not null), 1, 'pedido sem resposta é encerrado');
+update public.oficinas set agenda_online = false where id = :'ofa';
+
 -- ===================== Estoque =====================
 set role authenticated;
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');

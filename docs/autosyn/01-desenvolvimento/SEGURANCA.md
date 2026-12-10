@@ -24,6 +24,19 @@
 4. **Pedido de acesso só com e-mail confirmado** (`criar_oficina`).
 5. `search_path` fixo na função de gatilho nova e política explícita "ninguém" em `plataforma_admins`.
 
+## Agenda online (link público)
+
+A página `/agendar/<link>` não exige login. Por isso as regras ficam no banco, e não só na tela:
+
+- quem não está logado só consegue chamar três funções: ver a agenda, ver os horários livres e enviar o pedido. A tabela de agendamentos continua fechada;
+- cada pedido é conferido no banco: oficina liberada e com a agenda ligada, horário dentro do expediente e com vaga, aceite do aviso de privacidade, WhatsApp, placa e tipo de atendimento válidos;
+- pedidos da mesma oficina são processados um de cada vez, para duas pessoas não ficarem com a última vaga;
+- limite de pedidos em aberto: 3 por WhatsApp e 60 por oficina. Isso impede que alguém lote a agenda com pedidos falsos;
+- a página tem um campo escondido que só robôs preenchem;
+- o link do pedido (`/ag/<token>`) mostra só o primeiro nome. O pedido não é ligado a um cliente ou veículo já cadastrado, para que digitar a placa de outra pessoa não revele dados do carro dela.
+
+Se aparecer abuso de verdade, o próximo passo é um CAPTCHA (por exemplo, o Turnstile da Cloudflare) no envio do pedido.
+
 ## O que só o dono do projeto pode ligar (painel do Supabase)
 
 - **Authentication → Providers → Email → Password:** mínimo de **8** caracteres, com letras e números.

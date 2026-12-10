@@ -12,11 +12,15 @@ import { Icone } from "@/components/icone";
 export const metadata: Metadata = { title: "Seu horário na oficina", robots: { index: false, follow: false } };
 
 type Publico = {
-  oficina: { nome: string; telefone: string | null; endereco: string | null; logo: string | null; cor: string | null };
-  agendamento: { nome: string; servico: string; inicio: string; duracao_min: number; status: StatusAgendamento; placa: string | null; veiculo: string | null };
+  oficina: { nome: string; telefone: string | null; endereco: string | null; logo: string | null; cor: string | null; agenda: string | null };
+  agendamento: {
+    nome: string; servico: string; inicio: string; duracao_min: number; status: StatusAgendamento; placa: string | null; veiculo: string | null;
+    origem: "equipe" | "online"; motivo: string | null;
+  };
 };
 
 const SITUACAO: Record<StatusAgendamento, { titulo: string; texto: string; cor: string }> = {
+  solicitado: { titulo: "Pedido enviado · aguardando a oficina", texto: "A oficina vai conferir a agenda e confirmar o seu horário. A resposta chega pelo WhatsApp e aparece aqui.", cor: "bg-amber-50 text-amber-900" },
   agendado: { titulo: "Aguardando sua confirmação", texto: "Confirme abaixo para garantirmos o seu horário.", cor: "bg-amber-50 text-amber-900" },
   confirmado: { titulo: "Horário confirmado ✓", texto: "Obrigado! Estamos esperando você.", cor: "bg-green-50 text-green-900" },
   chegou: { titulo: "Veículo recebido", texto: "Seu veículo já está com a gente.", cor: "bg-sky-50 text-sky-900" },
@@ -33,7 +37,8 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
   const { oficina, agendamento: a } = data as Publico;
   const identidade = await carregarIdentidade(supabase, token);
   const s = SITUACAO[a.status];
-  const ativo = a.status === "agendado" || a.status === "confirmado";
+  const ativo = a.status === "solicitado" || a.status === "agendado" || a.status === "confirmado";
+  const recusado = a.status === "cancelado" && a.origem === "online" && a.motivo;
   const passou = Date.parse(a.inicio) < new Date().getTime() - 2 * 3600 * 1000;
 
   return (
@@ -45,7 +50,7 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
       />
       <p className="mb-2 text-slate-600">Olá, {a.nome}!</p>
       <section className="mb-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Seu horário</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{a.status === "solicitado" ? "Horário pedido" : "Seu horário"}</p>
         <p className="mt-1 text-2xl font-bold first-letter:uppercase">{nomeDia(diaDe(a.inicio), { weekday: "long", day: "2-digit", month: "long" })}</p>
         <p className="text-3xl font-bold tabular-nums text-marca-700">{horaDe(a.inicio)}</p>
         <p className="mt-3">{a.servico}</p>
@@ -59,11 +64,16 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
       </section>
 
       <section className={`mb-4 rounded-xl px-5 py-4 ${s.cor}`} role="status">
-        <p className="font-semibold">{s.titulo}</p>
-        <p className="text-sm">{s.texto}</p>
+        <p className="font-semibold">{recusado ? "Não foi possível atender neste horário" : s.titulo}</p>
+        <p className="text-sm">{recusado ? a.motivo : s.texto}</p>
       </section>
 
-      {ativo && !passou && <RespostaAgendamento token={token} confirmado={a.status === "confirmado"} />}
+      {ativo && !passou && <RespostaAgendamento token={token} confirmado={a.status === "confirmado"} pedido={a.status === "solicitado"} />}
+      {!ativo && oficina.agenda && (
+        <a href={`/agendar/${oficina.agenda}`} className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
+          Escolher outro horário
+        </a>
+      )}
 
       <AvisoPrivacidade identidade={identidade} />
       <FalarComOficina telefone={oficina.telefone} mensagem={`Olá! Sobre o meu horário de ${nomeDia(diaDe(a.inicio), { day: "2-digit", month: "2-digit" })} às ${horaDe(a.inicio)}: `} />

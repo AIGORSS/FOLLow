@@ -36,6 +36,7 @@
 | T-26 | Fotos vencidas saem do Storage; as linhas ficam (a tela já ignora arquivo ausente) e o atendimento ganha `midia_removida_em`. A assinatura do check-list não é apagada | idem |
 | T-27 | Oficina nova nasce "em análise"; o bloqueio é no banco (`oficina_atual()`/`papel_atual()` só respondem para oficina liberada). Quem libera está em `plataforma_admins` (e-mail confirmado); o aviso do pedido vai para `PLATAFORMA_EMAIL` | pedido do dono do produto, 10/12/2026 |
 | T-28 | Nome visível do produto passa a ser **AutoSyn**; o endereço e os nomes internos (repositório, projeto Vercel/Supabase) continuam `fol-low`/FOLLow por enquanto | idem |
+| T-29 | **Agenda online**: o cliente pede horário em `/agendar/<link-da-oficina>`; o pedido entra como "Pedido pela internet" e **só vale quando a oficina aceita**. O mesmo WhatsApp ou a mesma placa não pede outro horário num dia em que já tem marcação ou pedido (contando também as marcações do balcão). Limites: 3 pedidos em aberto por WhatsApp e 60 por oficina. Pedido não respondido até o horário é encerrado de madrugada | Pedido do dono da oficina, 10/12/2026 |
 
 ## Pendentes de definição
 
@@ -65,3 +66,4 @@
 - **09/12/2026** — D-06 (só alerta) e D-09 (os dois) decididas. Etapa 4 implementada (check-list aguardando confirmação, representante autorizado, confirmação de recebimento, trinca/observação e região da avaria). Decisões T-20 a T-23.
 - **10/12/2026** — Etapa 5 (parte LGPD) implementada com padrões configuráveis. Decisões T-24 a T-26. D-15 continua pendente.
 - **10/12/2026** — Página de apresentação AutoSyn, pedido de liberação de uso das oficinas com aviso por e-mail e tela /plataforma. Guia de publicação em `01-desenvolvimento/PUBLICACAO.md`. Decisões T-27 e T-28.
+- **10/12/2026** — Agenda online: link público por oficina, horários livres pelo expediente configurado em Ajustes, bloqueio de pedido repetido no mesmo dia, aceitar/recusar na Agenda e aviso no Painel. Decisão T-29.
