@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { agendarPush } from "@/lib/push";
 import { avisarDecisao } from "@/lib/acesso-email";
 import { origemAtual } from "@/lib/origem";
 import type { EstadoForm } from "@/lib/tipos";
@@ -19,6 +20,7 @@ export async function decidirAcesso(_: EstadoForm, formData: FormData): Promise<
   });
   if (error) return { erro: error.message === "Sem permissão" ? "Você não administra a plataforma." : error.message };
   revalidatePath("/plataforma");
+  agendarPush();
 
   const r = (data as { oficina_nome: string; responsavel_nome: string | null; responsavel_email: string | null }[])[0];
   const falha = await avisarDecisao(r?.responsavel_email ?? null, {

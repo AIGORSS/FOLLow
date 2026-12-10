@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { agendarPush } from "@/lib/push";
 import { esquemaPedidoOnline, LINK_AGENDA_VALIDO } from "@/lib/agenda";
 
 /** Horários com vaga num dia (lista de instantes ISO). */
@@ -44,6 +45,7 @@ export async function enviarPedido(_: EstadoPedido, formData: FormData): Promise
     p_veiculo: d.veiculo, p_observacoes: d.observacoes, p_aceite: true,
   });
   if (error) return { erro: error.message, valores };
+  agendarPush();
   const resposta = data as { estado: EstadoPedido["estado"]; token?: string };
   return { estado: resposta.estado, token: resposta.token, valores };
 }

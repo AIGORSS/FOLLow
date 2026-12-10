@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { agendarPush } from "@/lib/push";
 import { avisarPedidoAcesso } from "@/lib/acesso-email";
 import { origemAtual } from "@/lib/origem";
 import { lerForm } from "@/lib/esquemas";
@@ -32,6 +33,7 @@ export async function criarOficina(_: EstadoForm, formData: FormData): Promise<E
   const origem = await origemAtual();
   // O e-mail para a plataforma sai depois da resposta (não atrasa a tela).
   after(() => avisarPedidoAcesso({ oficina, nome, email, telefone, cidade, mensagem, origem }));
+  agendarPush();
   redirect("/bem-vindo");
 }
 

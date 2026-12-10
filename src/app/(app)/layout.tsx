@@ -1,5 +1,6 @@
 import { exigirPerfil } from "@/lib/sessao";
 import { agendarEmails } from "@/lib/notificacoes-email";
+import { agendarPush, chavePublicaPush } from "@/lib/push";
 import { NOMES_PAPEIS } from "@/lib/tipos";
 import { NavInferior, NavLateral } from "@/components/navegacao";
 import { Toasts } from "@/components/toast";
@@ -8,12 +9,17 @@ import { PreferenciasAparencia } from "@/components/aparencia";
 import { Sino } from "@/components/sino";
 import { BotaoPaleta, PaletaComandos } from "@/components/paleta";
 import { Principal } from "@/components/principal";
+import Link from "next/link";
 import { sair } from "../(auth)/actions";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
-  const { perfil } = await exigirPerfil();
+  const { perfil, supabase } = await exigirPerfil();
+  // Atalho para liberar oficinas novas: só aparece para quem administra a plataforma.
+  const { data: adminPlataforma } = await supabase.rpc("eh_admin_plataforma");
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
+  agendarPush();
+  const chavePush = chavePublicaPush();
   const oficina = perfil.oficinas?.nome ?? "Oficina";
 
   return (
@@ -25,13 +31,18 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         </p>
         <div className="mb-6 flex items-center justify-between gap-2 pl-3">
           <p className="truncate text-xs text-[#94a3b8]">{oficina}</p>
-          <div className="-my-2"><Sino escuro /></div>
+          <div className="-my-2"><Sino escuro chavePush={chavePush} /></div>
         </div>
         <BotaoPaleta className="mb-4 flex min-h-10 items-center justify-between gap-2 rounded-lg border border-[#334155] bg-[#1e293b] px-3 text-left text-sm text-[#94a3b8] hover:text-white">
           <span className="truncate">Buscar…</span>
           <kbd className="whitespace-nowrap rounded border border-[#475569] px-1.5 text-xs">Ctrl K</kbd>
         </BotaoPaleta>
         <NavLateral papel={perfil.papel} />
+        {adminPlataforma === true && (
+          <Link href="/plataforma" className="mt-2 flex min-h-10 items-center rounded-lg border border-dashed border-[#475569] px-3 text-sm font-semibold text-[#fdba74] hover:bg-[#1e293b]">
+            Gerenciar plataforma
+          </Link>
+        )}
         <div className="mt-auto border-t border-[#1e293b] px-3 pt-4">
           <p className="truncate text-sm font-medium text-white">{perfil.nome}</p>
           <p className="text-xs text-[#94a3b8]">{NOMES_PAPEIS[perfil.papel]}</p>
@@ -53,7 +64,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <p className="truncate text-xs text-slate-500">{oficina}</p>
         </div>
         <div className="flex items-center">
-        <Sino />
+        <Sino chavePush={chavePush} />
         <BotaoPaleta
           className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
         >
@@ -66,7 +77,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </header>
 
       <Principal>{children}</Principal>
-      <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} />
+      <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} plataforma={adminPlataforma === true} />
       <PaletaComandos papel={perfil.papel} />
       <Toasts />
     </div>

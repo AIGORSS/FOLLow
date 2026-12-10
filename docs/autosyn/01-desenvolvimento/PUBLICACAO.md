@@ -48,7 +48,9 @@ Vercel → projeto fol-low → Settings → Environment Variables (ambiente **Pr
 | `PLATAFORMA_EMAIL` | quem recebe os **pedidos de acesso** de oficinas novas (pode ter mais de um, separados por vírgula) | seu e-mail |
 | `NEXT_PUBLIC_SITE_URL` | endereço usado nos links dos e-mails | `https://fol-low.vercel.app` |
 | `CRON_SECRET` | protege as rotinas diárias | texto aleatório longo |
-| `SUPABASE_SECRET_KEY` | rotinas diárias (limpeza de arquivos, fotos vencidas, resumo) | Supabase → Settings → API Keys → secret |
+| `SUPABASE_SECRET_KEY` | rotinas diárias (limpeza de arquivos, fotos vencidas, resumo) e entrega das notificações no celular | Supabase → Settings → API Keys → secret |
+| `VAPID_PUBLIC_KEY` | notificações no celular/computador (chave pública) | gere no botão **Gerar chaves** da tela /plataforma |
+| `VAPID_PRIVATE_KEY` | notificações no celular/computador (chave privada; marque como Sensitive) | gerada junto com a pública |
 
 Depois de salvar, faça um novo deploy (Deployments → ⋯ → Redeploy) para as variáveis valerem.
 

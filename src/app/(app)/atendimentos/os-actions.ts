@@ -7,6 +7,7 @@ import { itensDoModelo } from "@/lib/checklist";
 import { lerForm } from "@/lib/esquemas";
 import { localParaIso } from "@/lib/os";
 import { agendarEmails } from "@/lib/notificacoes-email";
+import { agendarPush } from "@/lib/push";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
 import type { EstadoForm, ItemChecklist, ModeloChecklist, Pertence, StatusAtendimento } from "@/lib/tipos";
 
@@ -23,6 +24,7 @@ const uuid = z.uuid();
 /** Atualiza as telas que mostram a OS. */
 async function revalidar(atendimentoId?: string) {
   await agendarEmails();
+  agendarPush();
   if (atendimentoId) revalidatePath(`/atendimentos/${atendimentoId}`);
   revalidatePath("/patio");
   revalidatePath("/minhas");

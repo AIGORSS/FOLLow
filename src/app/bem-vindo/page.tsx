@@ -5,6 +5,8 @@ import { NOMES_PAPEIS, type Papel } from "@/lib/tipos";
 import { Alerta, Botao, Cartao } from "@/components/ui";
 import { sair } from "../(auth)/actions";
 import { FormAceitarConvite, FormCriarOficina } from "./forms";
+import { AvisosAparelho } from "@/components/avisos-aparelho";
+import { chavePublicaPush } from "@/lib/push";
 
 export const metadata: Metadata = { title: "Bem-vindo" };
 
@@ -59,6 +61,9 @@ export default async function PaginaBemVindo() {
                 Vamos conferir os dados e liberar o uso. Você recebe um e-mail em <strong>{email}</strong> assim que a oficina for liberada.
                 Depois é só entrar de novo.
               </Alerta>
+              {chavePublicaPush() && (
+                <div className="mt-4"><AvisosAparelho chavePublica={chavePublicaPush()} /></div>
+              )}
               <a href="/bem-vindo" className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
                 Já foi liberada? Verificar de novo
               </a>

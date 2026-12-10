@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { CHAVE_VISTO, contarNaoLidos, haQuanto, type AvisoApp, type TipoAvisoApp } from "@/lib/avisos-app";
 import { carregarAvisosApp } from "@/app/(app)/avisos-actions";
 import { Icone, type NomeIcone } from "@/components/icone";
+import { AvisosAparelho } from "@/components/avisos-aparelho";
 
 const ICONE_AVISO: Record<TipoAvisoApp, NomeIcone> = {
   orcamento: "dinheiro",
@@ -27,7 +28,7 @@ function marcarVisto(quando: string) {
 }
 
 /** Sininho com o que aconteceu na oficina nos últimos dias. `escuro`: na barra lateral escura. */
-export function Sino({ escuro = false }: { escuro?: boolean }) {
+export function Sino({ escuro = false, chavePush = null }: { escuro?: boolean; chavePush?: string | null }) {
   const [avisos, setAvisos] = useState<AvisoApp[] | null>(null);
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState(false);
@@ -142,6 +143,7 @@ export function Sino({ escuro = false }: { escuro?: boolean }) {
                 })}
               </ul>
             </div>
+            <AvisosAparelho chavePublica={chavePush} compacto />
           </div>
         </div>,
         document.body,
