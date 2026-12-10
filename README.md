@@ -250,6 +250,12 @@ supabase/
   recebe); o servidor entrega em segundo plano com `web-push`. Precisa de `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`
   (geradas no navegador em /plataforma) e `SUPABASE_SECRET_KEY`. As tabelas não são acessíveis pela API pública:
   só funções do próprio usuário (`registrar_push`, `remover_push`) e o servidor com a chave secreta.
+- **Licenças e planos** (painel do dono da plataforma em `/plataforma`): planos com limites de usuários,
+  atendimentos/mês, espaço e módulos; validade por oficina, pagamentos manuais, teste grátis, aviso de
+  vencimento, carência, modo só consulta e bloqueio. O banco garante as regras (gatilho `a_licenca_gravacao`
+  em todas as tabelas da oficina, limites e módulos por gatilho, `oficina_atual()` vazia quando bloqueada);
+  o app esconde do menu os módulos fora do plano e mostra a faixa de vencimento. Detalhes em
+  `docs/autosyn/01-desenvolvimento/PUBLICACAO.md` (seção 5.1).
 
 ## Indicadores
 

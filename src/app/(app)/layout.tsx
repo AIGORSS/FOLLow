@@ -11,11 +11,14 @@ import { BotaoPaleta, PaletaComandos } from "@/components/paleta";
 import { Principal } from "@/components/principal";
 import Link from "next/link";
 import { sair } from "../(auth)/actions";
+import { minhaLicenca, rotasOcultas } from "@/lib/licenca-servidor";
+import { FaixaLicenca } from "@/components/licenca/faixa-licenca";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { perfil, supabase } = await exigirPerfil();
   // Atalho para liberar oficinas novas: só aparece para quem administra a plataforma.
-  const { data: adminPlataforma } = await supabase.rpc("eh_admin_plataforma");
+  const [{ data: adminPlataforma }, licenca] = await Promise.all([supabase.rpc("eh_admin_plataforma"), minhaLicenca()]);
+  const ocultos = rotasOcultas(licenca);
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
   agendarPush();
@@ -37,7 +40,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <span className="truncate">Buscar…</span>
           <kbd className="whitespace-nowrap rounded border border-[#475569] px-1.5 text-xs">Ctrl K</kbd>
         </BotaoPaleta>
-        <NavLateral papel={perfil.papel} />
+        <NavLateral papel={perfil.papel} ocultos={ocultos} />
         {adminPlataforma === true && (
           <Link href="/plataforma" className="mt-2 flex min-h-10 items-center rounded-lg border border-dashed border-[#475569] px-3 text-sm font-semibold text-[#fdba74] hover:bg-[#1e293b]">
             Gerenciar plataforma
@@ -76,8 +79,9 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         </div>
       </header>
 
+      <FaixaLicenca licenca={licenca} admin={perfil.papel === "admin"} />
       <Principal>{children}</Principal>
-      <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} plataforma={adminPlataforma === true} />
+      <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} plataforma={adminPlataforma === true} ocultos={ocultos} />
       <PaletaComandos papel={perfil.papel} />
       <Toasts />
     </div>

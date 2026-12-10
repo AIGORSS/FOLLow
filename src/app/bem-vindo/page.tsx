@@ -7,6 +7,7 @@ import { sair } from "../(auth)/actions";
 import { FormAceitarConvite, FormCriarOficina } from "./forms";
 import { AvisosAparelho } from "@/components/avisos-aparelho";
 import { chavePublicaPush } from "@/lib/push";
+import { linkWhatsApp } from "@/lib/validacao";
 
 export const metadata: Metadata = { title: "Bem-vindo" };
 
@@ -16,7 +17,9 @@ export default async function PaginaBemVindo() {
 
   // Tem perfil ativo mas a oficina não aparece: ainda em análise ou recusada.
   const { data: situacoes } = perfil?.ativo ? await supabase.rpc("situacao_acesso") : { data: null };
-  const situacao = (situacoes as { oficina_nome: string; acesso: string; motivo: string | null; solicitado_em: string }[] | null)?.[0];
+  const situacao = (situacoes as { oficina_nome: string; acesso: string; motivo: string | null; solicitado_em: string; licenca_estado: string | null; bloqueio_motivo: string | null; contato_whatsapp: string | null }[] | null)?.[0];
+
+  const zapAutoSyn = linkWhatsApp(situacao?.contato_whatsapp);
 
   const { data: convites } = perfil
     ? { data: null }
@@ -34,6 +37,26 @@ export default async function PaginaBemVindo() {
             <>
               <h1 className="mb-3 text-xl font-bold">Acesso desativado</h1>
               <Alerta>Seu acesso à oficina foi desativado. Fale com o administrador.</Alerta>
+            </>
+          ) : situacao?.acesso === "liberada" && situacao.licenca_estado === "bloqueada" ? (
+            <>
+              <h1 className="mb-3 text-xl font-bold">Acesso suspenso</h1>
+              <Alerta>
+                O acesso da oficina <strong>{situacao.oficina_nome}</strong> ao AutoSyn está suspenso
+                {situacao.bloqueio_motivo ? <>: {situacao.bloqueio_motivo}</> : perfil?.papel === "admin" ? " por falta de renovação da licença." : "."}
+                {" "}Seus dados continuam guardados.
+              </Alerta>
+              {perfil?.papel === "admin" && zapAutoSyn ? (
+                <a href={`${zapAutoSyn}?text=${encodeURIComponent(`Olá! Quero reativar o AutoSyn da oficina ${situacao.oficina_nome}.`)}`} target="_blank" rel="noopener noreferrer"
+                  className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+                  Falar com a AutoSyn
+                </a>
+              ) : perfil?.papel !== "admin" ? (
+                <p className="mt-3 text-sm text-slate-600">Fale com o responsável pela oficina.</p>
+              ) : null}
+              <a href="/bem-vindo" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+                Verificar de novo
+              </a>
             </>
           ) : situacao && perfil?.papel !== "admin" ? (
             <>

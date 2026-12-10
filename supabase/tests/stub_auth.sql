@@ -26,7 +26,8 @@ create table storage.objects (
   bucket_id text references storage.buckets (id),
   name text,
   owner uuid default auth.uid(),
-  owner_id text default auth.uid()::text
+  owner_id text default auth.uid()::text,
+  metadata jsonb
 );
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$

@@ -45,7 +45,7 @@ const ITENS: Record<string, Item> = {
  * Menus por perfil. A busca fica no botão "Buscar…" (Ctrl K) do menu e na lupa do topo no celular. O mecânico começa pelas próprias OS; balcão e administração pelo painel.
  * No celular, a barra de baixo mostra só o essencial e o resto fica em "Mais".
  */
-function menus(papel: Papel) {
+function menusPapel(papel: Papel) {
   if (papel === "mecanico") {
     return {
       lateral: [ITENS.minhas, ITENS.patio, ITENS.agenda, ITENS.atendimentos, ITENS.veiculos],
@@ -62,6 +62,13 @@ function menus(papel: Papel) {
   };
 }
 
+/** Menu do papel, sem as telas de módulos que não fazem parte do plano da oficina. */
+function menus(papel: Papel, ocultos: string[] = []) {
+  const m = menusPapel(papel);
+  const ver = (i: Item) => !ocultos.includes(i.href);
+  return { ...m, lateral: m.lateral.filter(ver), inferior: m.inferior.filter(ver), mais: m.mais.filter(ver) };
+}
+
 function Icone({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -75,9 +82,9 @@ const ativo = (caminho: string, item: Item) =>
     ? caminho === "/"
     : [item.href, ...(item.extras ?? [])].some((h) => caminho === h || caminho.startsWith(`${h}/`));
 
-export function NavLateral({ papel }: { papel: Papel }) {
+export function NavLateral({ papel, ocultos = [] }: { papel: Papel; ocultos?: string[] }) {
   const caminho = usePathname();
-  const { lateral, novo } = menus(papel);
+  const { lateral, novo } = menus(papel, ocultos);
   return (
     <nav className="flex flex-col gap-1">
       {novo && (
@@ -107,10 +114,10 @@ const itemBarra =
   "flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center text-[10px] font-medium leading-tight tracking-tight text-slate-500 min-[360px]:text-[11px] min-[360px]:tracking-normal aria-[current=page]:text-marca-600";
 
 export function NavInferior({
-  papel, nome, papelNome, oficina, sair, plataforma = false,
-}: { papel: Papel; nome: string; papelNome: string; oficina: string; sair: () => Promise<void>; plataforma?: boolean }) {
+  papel, nome, papelNome, oficina, sair, plataforma = false, ocultos = [],
+}: { papel: Papel; nome: string; papelNome: string; oficina: string; sair: () => Promise<void>; plataforma?: boolean; ocultos?: string[] }) {
   const caminho = usePathname();
-  const { inferior, mais, novo } = menus(papel);
+  const { inferior, mais, novo } = menus(papel, ocultos);
   const [aberto, setAberto] = useState(false);
   const maisAtivo = mais.some((i) => ativo(caminho, i));
 

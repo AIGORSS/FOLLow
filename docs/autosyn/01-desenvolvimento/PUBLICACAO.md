@@ -62,10 +62,31 @@ Depois de salvar, faça um novo deploy (Deployments → ⋯ → Redeploy) para a
 - O aviso do pedido chega em `PLATAFORMA_EMAIL` com o link **/plataforma**.
 - Em **/plataforma** você vê os pedidos, chama o responsável no WhatsApp e clica em **Liberar uso**
   ou **Recusar** (com motivo). O responsável recebe um e-mail com a decisão.
-- Uma oficina liberada também pode ser bloqueada depois, pela mesma tela.
+- Ao liberar, a oficina entra no **plano padrão** com o **teste grátis** (14 dias, ajustável).
 - Quem pode abrir /plataforma fica na tabela `plataforma_admins` do banco (por e-mail confirmado).
   Para incluir outra pessoa, rode no Supabase → SQL Editor:
   `insert into public.plataforma_admins (email) values ('pessoa@exemplo.com');`
+
+## 5.1 Painel da plataforma: planos, licenças e cobrança
+
+O painel **/plataforma** é só seu (dono da plataforma) e fica separado do app da oficina. Abas:
+
+- **Visão geral**: oficinas em dia, em teste, vencendo, vencidas e bloqueadas; receita mensal prevista
+  e quanto entrou no mês. A lista "Precisam de atenção" tem o botão **Cobrar no WhatsApp**.
+- **Oficinas**: filtro e busca. No detalhe de cada oficina: plano, validade (+7/+15/+30 dias ou sem
+  vencimento), **registrar pagamento** (a validade avança N meses a partir do vencimento), bloquear/desbloquear
+  com motivo, anotações internas, uso (usuários, atendimentos do mês, espaço) e histórico.
+- **Pedidos de acesso**: liberar ou recusar oficinas novas.
+- **Planos**: nome, preço, limites (usuários ativos, atendimentos por mês, espaço de fotos) e módulos
+  (Financeiro, Estoque, Agenda online, Pós-venda, Indicadores). Um plano é o **padrão** das oficinas novas.
+- **Regras e avisos**: dias de teste, aviso antes de vencer, dias de carência, o que acontece depois da
+  carência (**só consulta** ou **bloqueio**) e o WhatsApp da AutoSyn que aparece para as oficinas.
+
+Como a licença anda (recalculada de hora em hora pelo pg_cron e a cada alteração):
+`teste/ativa` → `vencendo` (faixa amarela para o dono da oficina + aviso no celular) → `carência`
+(faixa vermelha; você recebe aviso) → `só consulta` (ninguém da oficina cria ou edita; links dos
+clientes continuam funcionando) ou `bloqueada` (a equipe vê a tela "Acesso suspenso"). Registrar o
+pagamento volta tudo ao normal na hora. A cobrança é manual por enquanto; o pagamento automático entra depois.
 
 ## 6. Plano da Vercel
 

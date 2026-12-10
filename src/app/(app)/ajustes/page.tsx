@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import { exigirPerfil } from "@/lib/sessao";
 import { NOMES_PAPEIS } from "@/lib/tipos";
 import { Cabecalho } from "@/components/ui";
+import { minhaLicenca } from "@/lib/licenca-servidor";
+import { CartaoPlano } from "@/components/licenca/cartao-plano";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 export default async function PaginaAjustes() {
   const { perfil, email } = await exigirPerfil();
   const admin = perfil.papel === "admin";
+  const licenca = admin ? await minhaLicenca() : null;
   const itens = [
     { href: "/ajustes/servicos", titulo: "Serviços", descricao: "Mão de obra com valor padrão para os orçamentos" },
     { href: "/ajustes/pecas", titulo: "Peças", descricao: "Custo, preço de venda e margem" },
@@ -27,6 +30,7 @@ export default async function PaginaAjustes() {
   return (
     <>
       <Cabecalho titulo="Ajustes" descricao={`${perfil.nome} · ${NOMES_PAPEIS[perfil.papel]} · ${email}`} />
+      {licenca && <CartaoPlano licenca={licenca} />}
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {itens.map((i) => (
           <li key={i.href}>
