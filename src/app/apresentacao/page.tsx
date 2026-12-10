@@ -1,0 +1,192 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { Icone, type NomeIcone } from "@/components/icone";
+
+export const metadata: Metadata = {
+  title: { absolute: "AutoSyn · gestão de oficina mecânica" },
+  description:
+    "Check-list com fotos, orçamento aprovado pelo WhatsApp, ordem de serviço, pátio e agenda. O cliente acompanha tudo por um link.",
+};
+
+const RECURSOS: { icone: NomeIcone; titulo: string; texto: string }[] = [
+  { icone: "camera", titulo: "Check-list com fotos", texto: "Avarias marcadas no desenho do carro, fotos guiadas, pertences e assinatura do cliente no celular. Funciona até sem sinal." },
+  { icone: "conversa", titulo: "Orçamento aprovado no link", texto: "O cliente recebe pelo WhatsApp, vê foto e motivo de cada item e aprova o que quiser. Nada de “quem autorizou isso?”." },
+  { icone: "chave", titulo: "OS e pátio em tempo real", texto: "Cada mecânico vê o que fazer, aponta o tempo e pede peça. O balcão vê o pátio inteiro e o que está parado." },
+  { icone: "calendario", titulo: "Agenda com lembrete", texto: "Horários do dia, confirmação e lembrete pelo WhatsApp e aviso de quem não apareceu." },
+  { icone: "celular", titulo: "Cliente acompanha", texto: "Um link mostra a etapa do serviço, o orçamento e a entrega, com o nome e a cor da sua oficina." },
+  { icone: "dinheiro", titulo: "Financeiro e indicadores", texto: "Contas a pagar e receber, comissões, recibo, meta do mês e quanto cada serviço rende." },
+  { icone: "peca", titulo: "Estoque de peças", texto: "Baixa automática na OS, aviso de estoque mínimo e pedido ao fornecedor com as peças que faltam." },
+  { icone: "posvenda", titulo: "Pós-venda", texto: "Lembrete de revisão, pesquisa de satisfação e garantia vencendo: o cliente volta sem você precisar lembrar." },
+];
+
+const PASSOS = [
+  { titulo: "Crie a sua conta", texto: "Com o e-mail do responsável pela oficina." },
+  { titulo: "Peça o acesso", texto: "Conte o nome e a cidade da oficina. Conferimos e liberamos; você recebe um e-mail." },
+  { titulo: "Chame a equipe", texto: "Convide o balcão e os mecânicos. Cada um vê só o que precisa." },
+];
+
+const PAPEIS = [
+  { titulo: "Dono", texto: "Painel do dia, faturamento, meta e o que precisa de atenção." },
+  { titulo: "Balcão", texto: "Recebe o carro, faz o check-list, monta e envia o orçamento." },
+  { titulo: "Mecânico", texto: "Lista do que fazer, cronômetro, fotos e pedido de peça com um toque." },
+  { titulo: "Cliente", texto: "Aprova pelo celular e acompanha o carro sem precisar ligar." },
+];
+
+function Logo({ claro = false }: { claro?: boolean }) {
+  return (
+    <span className={`text-2xl font-extrabold tracking-tight ${claro ? "text-white" : ""}`}>
+      Auto<span className={claro ? "text-[#fb923c]" : "text-marca-600"}>Syn</span>
+    </span>
+  );
+}
+
+/** Celular ilustrativo com a linha do tempo que o cliente recebe. */
+function CelularExemplo() {
+  const etapas = [
+    { t: "Carro recebido", h: "08:12", feito: true },
+    { t: "Orçamento aprovado", h: "10:40", feito: true },
+    { t: "Em serviço", h: "agora", feito: true, atual: true },
+    { t: "Pronto para retirar", h: "", feito: false },
+  ];
+  return (
+    <div aria-hidden className="mx-auto w-full max-w-[280px] rounded-[2.2rem] border-[6px] border-[#1e293b] bg-[#f8fafc] p-4 shadow-2xl shadow-black/40">
+      <div className="mx-auto mb-4 h-1.5 w-16 rounded-full bg-[#cbd5e1]" />
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#64748b]">Oficina do Zé</p>
+      <p className="mt-1 text-lg font-bold text-[#0f172a]">Onix · ABC1D23</p>
+      <div className="mt-3 rounded-xl bg-[#fff7ed] p-3 text-sm text-[#9a3412]">
+        Previsão de entrega: <strong>hoje, 17h</strong>
+      </div>
+      <ol className="mt-4 space-y-3">
+        {etapas.map((e) => (
+          <li key={e.t} className="flex items-center gap-3">
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                e.atual ? "bg-[#ea580c] text-white ring-4 ring-[#fed7aa]" : e.feito ? "bg-[#16a34a] text-white" : "bg-[#e2e8f0] text-[#94a3b8]"
+              }`}
+            >
+              {e.feito && !e.atual ? "✓" : ""}
+            </span>
+            <span className={`flex-1 text-sm ${e.feito ? "font-semibold text-[#0f172a]" : "text-[#94a3b8]"}`}>{e.t}</span>
+            <span className="text-xs text-[#64748b]">{e.h}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-5 rounded-xl bg-[#16a34a] py-2.5 text-center text-sm font-semibold text-white">Falar com a oficina</div>
+    </div>
+  );
+}
+
+export default function PaginaApresentacao() {
+  return (
+    <div className="min-h-dvh bg-white text-slate-900">
+      <header className="bg-[#0f172a]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+          <Logo claro />
+          <nav className="flex items-center gap-2 text-sm font-semibold">
+            <Link href="/entrar" className="rounded-lg px-3 py-2 text-[#e2e8f0] hover:bg-white/10">Entrar</Link>
+            <Link href="/cadastro" className="rounded-lg bg-[#ea580c] px-3 py-2 text-white hover:bg-[#c2410c]">Criar conta</Link>
+          </nav>
+        </div>
+
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-8 md:grid-cols-[1.2fr_1fr] md:pb-24 md:pt-14">
+          <div>
+            <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#fdba74]">
+              Gestão de oficina mecânica
+            </p>
+            <h1 className="text-balance text-4xl font-extrabold leading-tight text-white md:text-5xl">
+              A oficina inteira no celular, do check-list à entrega.
+            </h1>
+            <p className="mt-4 max-w-xl text-lg text-[#cbd5e1]">
+              Check-list com fotos, orçamento aprovado pelo WhatsApp, ordem de serviço, pátio e agenda. E o cliente
+              acompanha tudo por um link, sem ligar para perguntar.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#ea580c] px-6 text-base font-semibold text-white hover:bg-[#c2410c]">
+                Pedir acesso para minha oficina
+              </Link>
+              <Link href="/entrar" className="flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 text-base font-semibold text-white hover:bg-white/10">
+                Já tenho conta
+              </Link>
+            </div>
+            <p className="mt-4 text-sm text-[#94a3b8]">Funciona no navegador e instala no celular como aplicativo.</p>
+          </div>
+          <CelularExemplo />
+        </section>
+      </header>
+
+      <main>
+        <section className="mx-auto max-w-6xl px-4 py-16">
+          <h2 className="text-center text-3xl font-extrabold">Tudo o que acontece com o carro, num lugar só</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-slate-600">
+            Feito para a rotina de oficina: botões grandes, pouco digitar e foto em vez de papel.
+          </p>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {RECURSOS.map((r) => (
+              <li key={r.titulo} className="rounded-2xl border border-slate-200 p-5">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-marca-50 text-marca-700">
+                  <Icone nome={r.icone} className="h-6 w-6" />
+                </span>
+                <h3 className="mt-4 font-bold">{r.titulo}</h3>
+                <p className="mt-1 text-sm text-slate-600">{r.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="bg-slate-50">
+          <div className="mx-auto max-w-6xl px-4 py-16">
+            <h2 className="text-center text-3xl font-extrabold">Cada pessoa vê o que precisa</h2>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PAPEIS.map((p) => (
+                <li key={p.titulo} className="rounded-2xl bg-white p-5 shadow-sm">
+                  <h3 className="text-lg font-bold text-marca-700">{p.titulo}</h3>
+                  <p className="mt-1 text-sm text-slate-600">{p.texto}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-4xl px-4 py-16">
+          <h2 className="text-center text-3xl font-extrabold">Como começar</h2>
+          <ol className="mt-10 grid gap-6 md:grid-cols-3">
+            {PASSOS.map((p, i) => (
+              <li key={p.titulo} className="text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-marca-600 text-lg font-bold text-white">{i + 1}</span>
+                <h3 className="mt-4 font-bold">{p.titulo}</h3>
+                <p className="mt-1 text-sm text-slate-600">{p.texto}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10 rounded-2xl border border-slate-200 p-5 text-sm text-slate-600">
+            <p className="font-semibold text-slate-900">Seus dados e os dos seus clientes protegidos</p>
+            <p className="mt-1">
+              Cada oficina só enxerga os próprios dados. Os links enviados aos clientes expiram, as fotos antigas são apagadas no
+              prazo que você escolher e o cliente pode pedir os dados dele, como manda a LGPD.
+            </p>
+          </div>
+        </section>
+
+        <section className="bg-[#0f172a]">
+          <div className="mx-auto max-w-4xl px-4 py-14 text-center">
+            <h2 className="text-3xl font-extrabold text-white">Quer testar na sua oficina?</h2>
+            <p className="mx-auto mt-3 max-w-xl text-[#cbd5e1]">Crie a conta e peça o acesso. Avisamos por e-mail assim que estiver liberado.</p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#ea580c] px-6 font-semibold text-white hover:bg-[#c2410c]">
+                Criar conta
+              </Link>
+              <Link href="/entrar" className="flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 font-semibold text-white hover:bg-white/10">
+                Entrar
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row">
+        <Logo />
+        <p>Gestão de oficina mecânica · {new Date().getFullYear()}</p>
+      </footer>
+    </div>
+  );
+}

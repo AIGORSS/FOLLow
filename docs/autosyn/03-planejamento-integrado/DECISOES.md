@@ -34,6 +34,8 @@
 | T-24 | LGPD com padrões configuráveis por oficina (Ajustes → Privacidade): fotos/vídeos 12 meses após a entrega, links do cliente 90 dias, anonimização de inativos em 5 anos; registros do serviço 5 anos. Exportar e anonimizar cliente, consentimento separado para promoções, política pública por oficina. Detalhes em [LGPD.md](../01-desenvolvimento/LGPD.md) | `20261225000000_privacidade.sql` |
 | T-25 | Link expirado = token trocado (não há checagem de data nas funções públicas): vale para atendimento, orçamentos e agendamento. "Trocar link" gera outro a qualquer momento | idem |
 | T-26 | Fotos vencidas saem do Storage; as linhas ficam (a tela já ignora arquivo ausente) e o atendimento ganha `midia_removida_em`. A assinatura do check-list não é apagada | idem |
+| T-27 | Oficina nova nasce "em análise"; o bloqueio é no banco (`oficina_atual()`/`papel_atual()` só respondem para oficina liberada). Quem libera está em `plataforma_admins` (e-mail confirmado); o aviso do pedido vai para `PLATAFORMA_EMAIL` | pedido do dono do produto, 10/12/2026 |
+| T-28 | Nome visível do produto passa a ser **AutoSyn**; o endereço e os nomes internos (repositório, projeto Vercel/Supabase) continuam `fol-low`/FOLLow por enquanto | idem |
 
 ## Pendentes de definição
 
@@ -62,3 +64,4 @@
 - **09/12/2026** — Etapa 3 implementada (catálogo por grupos com carga padrão, achados do diagnóstico com justificativa e foto, envio ao orçamento, "lembrar depois" no pós-venda). Decisões T-16 (revista) a T-19.
 - **09/12/2026** — D-06 (só alerta) e D-09 (os dois) decididas. Etapa 4 implementada (check-list aguardando confirmação, representante autorizado, confirmação de recebimento, trinca/observação e região da avaria). Decisões T-20 a T-23.
 - **10/12/2026** — Etapa 5 (parte LGPD) implementada com padrões configuráveis. Decisões T-24 a T-26. D-15 continua pendente.
+- **10/12/2026** — Página de apresentação AutoSyn, pedido de liberação de uso das oficinas com aviso por e-mail e tela /plataforma. Guia de publicação em `01-desenvolvimento/PUBLICACAO.md`. Decisões T-27 e T-28.

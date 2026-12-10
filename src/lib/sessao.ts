@@ -31,7 +31,8 @@ export const obterSessao = cache(async () => {
 /** Exige usuário com perfil ativo; caso contrário, manda para o onboarding. */
 export async function exigirPerfil() {
   const sessao = await obterSessao();
-  if (!sessao.perfil || !sessao.perfil.ativo) redirect("/bem-vindo");
+  // Sem oficina visível = oficina ainda em análise (ou recusada): a tela de boas-vindas explica.
+  if (!sessao.perfil || !sessao.perfil.ativo || !sessao.perfil.oficinas) redirect("/bem-vindo");
   return { ...sessao, perfil: sessao.perfil };
 }
 

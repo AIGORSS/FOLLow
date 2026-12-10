@@ -17,6 +17,11 @@ function traduzirErroAuth(msg: string): string {
   return msg;
 }
 
+/** Só caminhos internos (evita mandar a pessoa para outro site depois do login). */
+function destinoSeguro(v: string | undefined): string {
+  return v && /^\/(?!\/)[\w\-/]*$/.test(v) ? v : "/";
+}
+
 export async function entrar(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const valores = lerForm(formData);
   const supabase = await createClient();
@@ -25,7 +30,7 @@ export async function entrar(_: EstadoForm, formData: FormData): Promise<EstadoF
     password: valores.senha ?? "",
   });
   if (error) return { erro: traduzirErroAuth(error.message), valores: { email: valores.email } };
-  redirect("/");
+  redirect(destinoSeguro(valores.proximo));
 }
 
 const esquemaCadastro = z.object({

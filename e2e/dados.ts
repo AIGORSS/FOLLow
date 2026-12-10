@@ -87,6 +87,9 @@ export async function criarDadosDeTeste() {
   if (erroOficina) throw erroOficina;
   const { data: perfil } = await anon.from("perfis").select("oficina_id").single();
   await anon.auth.signOut();
+  // Oficina nova nasce em análise; o teste libera direto (papel de servidor).
+  const { error: erroLiberar } = await sb.from("oficinas").update({ acesso: "liberada" }).eq("id", perfil!.oficina_id);
+  if (erroLiberar) throw erroLiberar;
 
   const { error } = await sb.from("perfis").insert({
     id: criados[MECANICO.email], oficina_id: perfil!.oficina_id, nome: MECANICO.nome, email: MECANICO.email, papel: "mecanico",

@@ -111,7 +111,7 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
         <VisualizacaoOrcamento itens={d.itens} desconto={o.desconto} totais={totais} observacoes={o.observacoes} mostrarResposta={respondido} />
       )}
 
-      <footer className="mt-8 text-center text-xs text-slate-500">Gerado pelo FOLLow · gerenciamento de oficina</footer>
+      <footer className="mt-8 text-center text-xs text-slate-500">Gerado pelo AutoSyn · gerenciamento de oficina</footer>
       <FalarComOficina
         telefone={identidade?.telefone ?? d.oficina.telefone}
         acima={aberto}

@@ -48,7 +48,7 @@ export default async function PoliticaPrivacidade({ params }: { params: Promise<
           {p.endereco && <> Endereço: {p.endereco}.</>}
           {canalTexto && <> Para assuntos de privacidade, fale com a gente por <strong>{canalTexto}</strong>.</>}
         </p>
-        <p>Usamos o sistema FOLLow, que guarda os dados em nosso nome e só para prestar o serviço (operador).</p>
+        <p>Usamos o sistema AutoSyn, que guarda os dados em nosso nome e só para prestar o serviço (operador).</p>
       </Secao>
 
       <Secao titulo="Quais dados usamos">
@@ -71,7 +71,7 @@ export default async function PoliticaPrivacidade({ params }: { params: Promise<
 
       <Secao titulo="Com quem compartilhamos">
         <p>
-          Não vendemos seus dados. Eles ficam no FOLLow e nos provedores de nuvem que ele usa (banco de dados no Brasil;
+          Não vendemos seus dados. Eles ficam no AutoSyn e nos provedores de nuvem que ele usa (banco de dados no Brasil;
           alguns serviços de hospedagem e e-mail ficam nos Estados Unidos, com contratos de proteção de dados).
           Também compartilhamos quando a lei exige, como com autoridades fiscais.
         </p>
@@ -110,7 +110,7 @@ export default async function PoliticaPrivacidade({ params }: { params: Promise<
           Contato da oficina: {[formatarTelefone(p.telefone), p.email].filter(Boolean).join(" · ")}
         </p>
       )}
-      <p className="mt-6 text-center text-xs text-slate-400">FOLLow · gestão de oficina</p>
+      <p className="mt-6 text-center text-xs text-slate-400">AutoSyn · gestão de oficina</p>
     </main>
   );
 }

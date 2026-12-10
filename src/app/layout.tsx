@@ -4,9 +4,9 @@ import { SCRIPT_APARENCIA } from "@/lib/aparencia";
 import { CarroAnimado } from "@/components/carregando";
 
 export const metadata: Metadata = {
-  title: { default: "FOLLow", template: "%s · FOLLow" },
+  title: { default: "AutoSyn", template: "%s · AutoSyn" },
   description: "Gerenciamento de oficina: check-list, orçamentos, ordens de serviço e acompanhamento.",
-  applicationName: "FOLLow",
+  applicationName: "AutoSyn",
 };
 
 export const viewport: Viewport = {

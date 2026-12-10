@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const ROTAS_PUBLICAS = ["/entrar", "/cadastro", "/auth", "/c", "/o", "/a", "/ag", "/assinar", "/privacidade"];
+const ROTAS_PUBLICAS = ["/apresentacao", "/entrar", "/cadastro", "/auth", "/c", "/o", "/a", "/ag", "/assinar", "/privacidade"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -38,10 +38,19 @@ export async function updateSession(request: NextRequest) {
     (r) => caminho === r || caminho.startsWith(`${r}/`),
   );
 
+  // Visitante sem login na página inicial vê a apresentação (o endereço continua sendo "/").
+  if (!logado && caminho === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/apresentacao";
+    return NextResponse.rewrite(url);
+  }
+
   if (!logado && !publica) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";
     url.search = "";
+    // Depois de entrar, volta para a página pedida (ex.: link de /plataforma no e-mail).
+    if (caminho !== "/") url.searchParams.set("proximo", caminho);
     return NextResponse.redirect(url);
   }
 
