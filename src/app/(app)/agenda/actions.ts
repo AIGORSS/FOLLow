@@ -70,3 +70,36 @@ export async function excluirAgendamento(id: string): Promise<{ erro?: string }>
   revalidar();
   return {};
 }
+
+/** Aceita o pedido feito pela internet: o horário fica confirmado (o cliente já escolheu). */
+export async function aceitarPedido(id: string): Promise<{ erro?: string }> {
+  const { supabase } = await exigirEditor();
+  if (!z.uuid().safeParse(id).success) return { erro: "Dados inválidos." };
+  const { data, error } = await supabase
+    .from("agendamentos")
+    .update({ status: "confirmado", confirmado_pelo_cliente: true, motivo_recusa: null })
+    .eq("id", id)
+    .eq("status", "solicitado")
+    .select("id");
+  if (error) return { erro: mensagemErroBanco(error) };
+  if (!data?.length) return { erro: "Este pedido já foi respondido ou o cliente desistiu." };
+  revalidar();
+  return {};
+}
+
+/** Recusa o pedido feito pela internet, com o motivo que o cliente vê no link. */
+export async function recusarPedido(id: string, motivo: string): Promise<{ erro?: string }> {
+  const { supabase } = await exigirEditor();
+  const m = motivo.trim().slice(0, 300) || null;
+  if (!z.uuid().safeParse(id).success) return { erro: "Dados inválidos." };
+  const { data, error } = await supabase
+    .from("agendamentos")
+    .update({ status: "cancelado", motivo_recusa: m })
+    .eq("id", id)
+    .eq("status", "solicitado")
+    .select("id");
+  if (error) return { erro: mensagemErroBanco(error) };
+  if (!data?.length) return { erro: "Este pedido já foi respondido ou o cliente desistiu." };
+  revalidar();
+  return {};
+}

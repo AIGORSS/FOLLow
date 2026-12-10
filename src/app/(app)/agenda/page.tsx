@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import {
-  conflitos, diaDe, diaPorExtenso, limitesDoDia, mensagemAgendamento, nomeDia, precisaLembrete, semanaDe, somarDias,
+  conflitos, diaDe, diaPorExtenso, limitesDoDia, mensagemAgendamento, mensagemRecusa, nomeDia, precisaLembrete, semanaDe, somarDias,
   SELECAO_AGENDAMENTO, STATUS_ATIVOS, type Agendamento,
 } from "@/lib/agenda";
 import { hojeBrasilia } from "@/lib/relatorios";
@@ -12,6 +12,7 @@ import { origemAtual } from "@/lib/origem";
 import { Alerta, BotaoLink, Cabecalho, Vazio } from "@/components/ui";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { CartaoAgendamento } from "./cartao";
+import { CopiarLink } from "@/components/copiar-link";
 
 export const metadata: Metadata = { title: "Agenda" };
 
@@ -25,7 +26,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const dia = params.dia && /^\d{4}-\d{2}-\d{2}$/.test(params.dia) ? params.dia : hoje;
   const semana = semanaDe(dia);
 
-  const [{ data }, { data: equipe }, { data: oficina }, origem] = await Promise.all([
+  const [{ data }, { data: equipe }, { data: oficina }, origem, { data: pedidosData }] = await Promise.all([
     supabase
       .from("agendamentos")
       .select(SELECAO_AGENDAMENTO)
@@ -34,24 +35,40 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       .order("inicio")
       .limit(1000),
     supabase.from("perfis").select("id, nome").eq("ativo", true),
-    supabase.from("oficinas").select("nome").maybeSingle(),
+    supabase.from("oficinas").select("nome, agenda_online, agenda_link").maybeSingle(),
     origemAtual(),
+    supabase
+      .from("agendamentos")
+      .select(SELECAO_AGENDAMENTO)
+      .eq("status", "solicitado")
+      .gte("inicio", limitesDoDia(hoje).de)
+      .order("inicio")
+      .limit(200),
   ]);
   const todos = (data ?? []) as unknown as Linha[];
   const nomes = new Map((equipe ?? []).map((p) => [p.id as string, p.nome as string]));
-  const doDia = todos.filter((a) => diaDe(a.inicio) === dia);
+  const doDia = todos.filter((a) => diaDe(a.inicio) === dia && a.status !== "solicitado");
+  const pedidos = (pedidosData ?? []) as unknown as Linha[];
+  const linkAgenda = oficina?.agenda_online && oficina.agenda_link ? `${origem}/agendar/${oficina.agenda_link}` : null;
   const emConflito = conflitos(doDia);
   const agora = new Date();
-  const contagem = (d: string) => todos.filter((a) => diaDe(a.inicio) === d && STATUS_ATIVOS.includes(a.status)).length;
+  const contagem = (d: string) => todos.filter((a) => diaDe(a.inicio) === d && (STATUS_ATIVOS.includes(a.status) || a.status === "solicitado")).length;
 
-  const cartoes = doDia.map((a) => {
+  const cartao = (a: Linha, mostrarDia = false) => {
     const placa = a.veiculos?.placa ?? a.placa;
     const veiculo = a.veiculos ? [a.veiculos.marca, a.veiculos.modelo].filter(Boolean).join(" ") : a.veiculo_descricao;
     const whats = linkWhatsApp(a.telefone);
     const link = `${origem}/ag/${a.token_publico}`;
     const lembrete = precisaLembrete(a, agora);
+    const online = a.origem === "online";
     const msg = (tipo: "confirmacao" | "lembrete") =>
-      whats ? linkWhatsAppMensagem(whats, mensagemAgendamento({ ...a, placa }, oficina?.nome ?? "oficina", link, tipo)) : null;
+      whats
+        ? linkWhatsAppMensagem(whats, mensagemAgendamento({ ...a, placa }, oficina?.nome ?? "oficina", link,
+          tipo === "confirmacao" && online && a.status === "confirmado" ? "aceito" : tipo))
+        : null;
+    const whatsRecusa = whats && online && a.status === "cancelado" && !a.confirmado_pelo_cliente
+      ? linkWhatsAppMensagem(whats, mensagemRecusa(a, oficina?.nome ?? "oficina", a.motivo_recusa, linkAgenda))
+      : null;
     return {
       id: a.id, nome: a.nome, telefone: a.telefone, placa, veiculo, servico: a.servico, observacoes: a.observacoes,
       inicio: a.inicio, duracao: a.duracao_min, status: a.status, atendimentoId: a.atendimento_id,
@@ -59,18 +76,38 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       confirmadoPeloCliente: a.confirmado_pelo_cliente, lembreteEnviado: Boolean(a.lembrete_enviado_em),
       conflito: emConflito.has(a.id), precisaLembrete: lembrete,
       whatsConfirmacao: msg("confirmacao"), whatsLembrete: msg("lembrete"),
+      online, motivoRecusa: a.motivo_recusa, whatsRecusa, mostrarDia,
     };
-  });
+  };
+  const cartoes = doDia.map((a) => cartao(a));
+  const cartoesPedidos = pedidos.map((a) => cartao(a, true));
 
   return (
     <>
       <Cabecalho
         titulo="Agenda"
         descricao="Horários marcados. Confirme pelo WhatsApp e, quando o carro chegar, abra o atendimento com um toque."
-        acoes={editor ? <BotaoLink href={`/agenda/novo?dia=${dia}`}>Novo agendamento</BotaoLink> : undefined}
+        acoes={editor ? (
+          <>
+            {linkAgenda && <CopiarLink link={linkAgenda} rotulo="Link da agenda online" titulo={`Agende seu horário · ${oficina?.nome ?? ""}`} />}
+            <BotaoLink href={`/agenda/novo?dia=${dia}`}>Novo agendamento</BotaoLink>
+          </>
+        ) : undefined}
       />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["agendamentos"]} />
       {params.criado && <div className="mb-4"><Alerta tipo="sucesso">Agendamento criado. Envie a confirmação pelo WhatsApp.</Alerta></div>}
+
+      {cartoesPedidos.length > 0 && (
+        <section aria-labelledby="pedidos-online" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-3 sm:p-4">
+          <h2 id="pedidos-online" className="mb-1 font-semibold text-amber-950">
+            {cartoesPedidos.length === 1 ? "1 pedido de horário aguardando resposta" : `${cartoesPedidos.length} pedidos de horário aguardando resposta`}
+          </h2>
+          <p className="mb-3 text-sm text-amber-900">Feitos pelos clientes na agenda online. Aceite ou recuse e avise pelo WhatsApp.</p>
+          <ul className="flex flex-col gap-3">
+            {cartoesPedidos.map((c) => <li key={c.id}><CartaoAgendamento ag={c} editor={editor} /></li>)}
+          </ul>
+        </section>
+      )}
 
       <nav aria-label="Dias da semana" className="mb-5">
         <div className="mb-2 flex items-center justify-between gap-2 text-sm">

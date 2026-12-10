@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conflitos, diaDe, diaPorExtenso, esquemaAgendamento, horaDe, limitesDoDia, mensagemAgendamento, naoChegou, precisaLembrete, semanaDe } from "./agenda";
+import { esquemaAgendaOnline, esquemaPedidoOnline, LINK_AGENDA_VALIDO, mensagemRecusa, sugerirLinkAgenda } from "./agenda";
 
 describe("agenda", () => {
   it("converte para o horário de Brasília", () => {
@@ -71,5 +72,52 @@ describe("naoChegou", () => {
     expect(naoChegou({ ...a, status: "cancelado" }, agora)).toBe(false);
     expect(naoChegou({ ...a, status: "faltou" }, agora)).toBe(false);
     expect(naoChegou({ ...a, inicio: "2026-12-03T12:00:00Z" }, agora)).toBe(false);
+  });
+});
+
+describe("agenda online", () => {
+  it("sugere o link a partir do nome", () => {
+    expect(sugerirLinkAgenda("Auto Center São José")).toBe("auto-center-sao-jose");
+    expect(sugerirLinkAgenda("  AB  ")).toBe("oficina-ab");
+    expect(LINK_AGENDA_VALIDO.test(sugerirLinkAgenda("Mecânica do Zé & Filhos Ltda. — Unidade Centro Norte"))).toBe(true);
+  });
+
+  const base = {
+    agenda_online: "on", agenda_link: "Auto-Sol", agenda_dias: "1,2,3,4,5,6", agenda_abre: "08:00", agenda_fecha: "18:00",
+    agenda_sabado_fecha: "12:00", agenda_pausa_inicio: "12:00", agenda_pausa_fim: "13:00", agenda_intervalo_min: "60",
+    agenda_vagas: "2", agenda_antecedencia_horas: "2", agenda_janela_dias: "30", agenda_tipos: "Revisão\n\nVistoria\nRevisão", agenda_aviso: "",
+  };
+
+  it("lê os ajustes da agenda online", () => {
+    const r = esquemaAgendaOnline.parse(base);
+    expect(r).toMatchObject({ agenda_online: true, agenda_link: "auto-sol", agenda_dias: [1, 2, 3, 4, 5, 6], agenda_vagas: 2, agenda_tipos: ["Revisão", "Vistoria"], agenda_aviso: null });
+    expect(esquemaAgendaOnline.parse({ ...base, agenda_online: undefined, agenda_sabado_fecha: "", agenda_pausa_inicio: "", agenda_pausa_fim: "" }))
+      .toMatchObject({ agenda_online: false, agenda_sabado_fecha: null, agenda_pausa_inicio: null });
+  });
+
+  it("recusa ajustes incoerentes", () => {
+    const erro = (v: Record<string, string>) => esquemaAgendaOnline.safeParse({ ...base, ...v }).error?.issues[0]?.path[0];
+    expect(erro({ agenda_fecha: "07:00" })).toBe("agenda_fecha");
+    expect(erro({ agenda_pausa_fim: "" })).toBe("agenda_pausa_fim");
+    expect(erro({ agenda_dias: "" })).toBe("agenda_dias");
+    expect(erro({ agenda_link: "a" })).toBe("agenda_link");
+    expect(erro({ agenda_tipos: "  " })).toBe("agenda_tipos");
+  });
+
+  it("valida o pedido do cliente", () => {
+    const pedido = {
+      link: "auto-sol", tipo: "Revisão", inicio: "2026-12-15T13:00:00+00:00", nome: " Maria ", telefone: "(11) 97777-6666",
+      placa: "abc-1d23", veiculo: "", observacoes: "", aceite: "on",
+    };
+    expect(esquemaPedidoOnline.parse(pedido)).toMatchObject({ nome: "Maria", telefone: "11977776666", placa: "ABC1D23", veiculo: null });
+    expect(esquemaPedidoOnline.safeParse({ ...pedido, aceite: undefined }).success).toBe(false);
+    expect(esquemaPedidoOnline.safeParse({ ...pedido, inicio: "" }).success).toBe(false);
+  });
+
+  it("monta a resposta de recusa com o link da agenda", () => {
+    const m = mensagemRecusa({ nome: "Maria Souza", inicio: "2026-12-15T13:00:00Z" }, "Auto Sol", "agenda cheia", "https://x/agendar/auto-sol");
+    expect(m).toContain("Olá, Maria!");
+    expect(m).toContain("às 10:00): agenda cheia");
+    expect(m).toContain("https://x/agendar/auto-sol");
   });
 });
