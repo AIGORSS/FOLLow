@@ -1,3 +1,4 @@
+import { autorizadoPorSegredo } from "@/lib/segredo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailConfigurado, enviarResend } from "@/lib/notificacoes-email";
 import { hojeBrasilia } from "@/lib/relatorios";
@@ -11,8 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  const segredo = process.env.CRON_SECRET;
-  if (!segredo || request.headers.get("authorization") !== `Bearer ${segredo}`) {
+  if (!autorizadoPorSegredo(request)) {
     return new Response("Unauthorized", { status: 401 });
   }
   const url = new URL(request.url);

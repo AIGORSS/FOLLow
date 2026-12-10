@@ -43,6 +43,9 @@ select pg_temp.como('00000000-0000-0000-0000-00000000000b');
 select public.criar_oficina('Oficina B', 'Bruno');
 select pg_temp.como(null);
 select pg_temp.esperar_erro($$select public.criar_oficina('X', 'Y')$$, 'Não autenticado');
+select pg_temp.como('00000000-0000-0000-0000-00000000000d');
+select pg_temp.esperar_erro($$select public.criar_oficina('Sem confirmar', 'Z')$$, 'Confirme seu e-mail');
+select pg_temp.como(null);
 
 -- Liberação de uso: oficina nova fica em análise até a plataforma liberar
 reset role;
