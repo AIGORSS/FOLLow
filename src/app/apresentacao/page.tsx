@@ -94,7 +94,7 @@ export default function PaginaApresentacao() {
               Gestão de oficina mecânica
             </p>
             <h1 className="text-balance text-4xl font-extrabold leading-tight text-white md:text-5xl">
-              A oficina inteira no celular, do check-list à entrega.
+              A oficina inteira a um clique, do check-list à entrega.
             </h1>
             <p className="mt-4 max-w-xl text-lg text-[#cbd5e1]">
               Check-list com fotos, orçamento aprovado pelo WhatsApp, ordem de serviço, pátio e agenda. E o cliente
