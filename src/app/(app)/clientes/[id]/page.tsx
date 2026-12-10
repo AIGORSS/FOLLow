@@ -4,9 +4,10 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import type { Cliente, Veiculo } from "@/lib/tipos";
 import { linkWhatsApp } from "@/lib/validacao";
-import { BotaoLink, Cabecalho, Cartao, Vazio } from "@/components/ui";
+import { Alerta, BotaoLink, Cabecalho, Cartao, Vazio } from "@/components/ui";
 import { FormCliente } from "../form-cliente";
 import { ExcluirCliente } from "../excluir";
+import { AnonimizarCliente } from "../privacidade-cliente";
 import { CartaoVeiculo } from "@/components/veiculo/cartao-veiculo";
 import { BuscarFotosModelos } from "@/components/veiculo/foto-modelo";
 import { carregarFotosVeiculos } from "@/lib/veiculo-foto";
@@ -25,7 +26,8 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
   const c = cliente as Cliente;
   const lista = (veiculos ?? []) as Pick<Veiculo, "id" | "placa" | "marca" | "modelo" | "ano" | "cor" | "versao" | "motorizacao" | "combustivel">[];
   const { fotos, buscar } = await carregarFotosVeiculos(supabase, lista);
-  const editavel = podeEditarCadastros(perfil.papel);
+  const anonimizado = Boolean(c.anonimizado_em);
+  const editavel = podeEditarCadastros(perfil.papel) && !anonimizado;
   const whats = linkWhatsApp(c.telefone);
 
   return (
@@ -41,6 +43,14 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
         }
       />
 
+      {anonimizado && (
+        <div className="mb-4">
+          <Alerta tipo="info">
+            Cliente anonimizado em {new Date(c.anonimizado_em!).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} (LGPD).
+            Os dados pessoais foram apagados; os atendimentos continuam nos relatórios.
+          </Alerta>
+        </div>
+      )}
       <section className="mb-6">
         <h2 className="mb-3 font-semibold">Veículos</h2>
         {lista.length === 0 ? (
@@ -63,6 +73,23 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
         <h2 className="mb-4 font-semibold">Cadastro</h2>
         <FormCliente cliente={c} somenteLeitura={!editavel} />
       </Cartao>
+
+      {podeEditarCadastros(perfil.papel) && (
+        <Cartao className="mt-6 flex flex-col gap-3">
+          <h2 className="font-semibold">Dados pessoais (LGPD)</h2>
+          <p className="text-sm text-slate-600">
+            Se o cliente pedir: baixe tudo o que a oficina guarda sobre ele (acesso e portabilidade) ou, só o administrador,
+            anonimize o cadastro (exclusão). Os registros do serviço ficam pelo prazo da lei.
+          </p>
+          <div className="flex flex-wrap items-start gap-3">
+            <a href={`/clientes/${c.id}/dados`} download
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+              Baixar dados do cliente
+            </a>
+            {perfil.papel === "admin" && !anonimizado && <AnonimizarCliente id={c.id} />}
+          </div>
+        </Cartao>
+      )}
 
       {editavel && (
         <div className="mt-6"><ExcluirCliente id={c.id} /></div>

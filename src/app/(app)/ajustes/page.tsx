@@ -18,6 +18,7 @@ export default async function PaginaAjustes() {
       ? [
           { href: "/ajustes/oficina", titulo: "Dados da oficina", descricao: "Nome, contatos, margem de peças e validade dos orçamentos" },
           { href: "/ajustes/modelos", titulo: "Modelos de check-list", descricao: "Itens verificados na entrada do veículo" },
+          { href: "/ajustes/privacidade", titulo: "Privacidade (LGPD)", descricao: "Prazos de guarda, contato do titular e política de privacidade" },
         ]
       : []),
   ];

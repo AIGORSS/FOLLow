@@ -31,6 +31,9 @@
 | T-21 | D-09 (os dois): representante só retira com **autorização do cliente pelo link** (nome + documento) **e** o documento conferido no balcão, que precisa bater com o autorizado. Tabela `retiradas`, escrita só pelas funções | idem |
 | T-22 | Confirmação digital do recebimento pelo link de acompanhamento (nome, data/hora, IP, aparelho), até 30 dias após a entrega. Não bloqueia o encerramento da OS | idem |
 | T-23 | Avarias: novos tipos **trinca** e **observação** (observação não conta como avaria na comparação entrada × saída). A região (ex.: "Porta dianteira esquerda") é calculada pelo ponto marcado, sem gravar nada novo, e vale também para check-lists antigos | código (`regiaoAvaria`) |
+| T-24 | LGPD com padrões configuráveis por oficina (Ajustes → Privacidade): fotos/vídeos 12 meses após a entrega, links do cliente 90 dias, anonimização de inativos em 5 anos; registros do serviço 5 anos. Exportar e anonimizar cliente, consentimento separado para promoções, política pública por oficina. Detalhes em [LGPD.md](../01-desenvolvimento/LGPD.md) | `20261225000000_privacidade.sql` |
+| T-25 | Link expirado = token trocado (não há checagem de data nas funções públicas): vale para atendimento, orçamentos e agendamento. "Trocar link" gera outro a qualquer momento | idem |
+| T-26 | Fotos vencidas saem do Storage; as linhas ficam (a tela já ignora arquivo ausente) e o atendimento ganha `midia_removida_em`. A assinatura do check-list não é apagada | idem |
 
 ## Pendentes de definição
 
@@ -58,3 +61,4 @@
 - **09/12/2026** — D-08 decidida (encerra sem cobrar). Etapa 2 implementada (serviço adicional sugerido, itens aguardando/recusados para o mecânico, tarefa interna). Decisões T-14 a T-16.
 - **09/12/2026** — Etapa 3 implementada (catálogo por grupos com carga padrão, achados do diagnóstico com justificativa e foto, envio ao orçamento, "lembrar depois" no pós-venda). Decisões T-16 (revista) a T-19.
 - **09/12/2026** — D-06 (só alerta) e D-09 (os dois) decididas. Etapa 4 implementada (check-list aguardando confirmação, representante autorizado, confirmação de recebimento, trinca/observação e região da avaria). Decisões T-20 a T-23.
+- **10/12/2026** — Etapa 5 (parte LGPD) implementada com padrões configuráveis. Decisões T-24 a T-26. D-15 continua pendente.

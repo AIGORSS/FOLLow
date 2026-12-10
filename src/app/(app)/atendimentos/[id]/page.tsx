@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrivacidadeAtendimento } from "@/components/os/privacidade-atendimento";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { carregarMidia } from "@/lib/midia";
@@ -207,6 +208,19 @@ export default async function DetalheAtendimento({
             <summary className="cursor-pointer text-sm font-semibold text-slate-700">Link de acompanhamento para o cliente</summary>
             <div className="mt-3">
               <CompartilharLink link={linkAcompanhamento} whatsapp={whatsappAcompanhamento} rotuloAbrir="Abrir página do cliente" />
+            </div>
+          </details>
+        )}
+        {editor && (
+          <details className="mt-3 border-t border-slate-100 pt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Privacidade: link e fotos</summary>
+            <div className="mt-3">
+              <PrivacidadeAtendimento
+                atendimentoId={id}
+                reter={Boolean(atendimento.reter_midia)}
+                midiaRemovidaEm={atendimento.midia_removida_em ?? null}
+                linkExpiradoEm={atendimento.link_expirado_em ?? null}
+              />
             </div>
           </details>
         )}

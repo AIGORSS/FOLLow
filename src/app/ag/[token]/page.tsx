@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { CabecalhoPublico, FalarComOficina, estiloMarca } from "@/components/publico";
+import { AvisoPrivacidade, CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import { diaDe, horaDe, nomeDia, type StatusAgendamento } from "@/lib/agenda";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Placa } from "@/components/ui";
@@ -31,6 +31,7 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
   const { data } = await supabase.rpc("agendamento_publico", { p_token: token });
   if (!data) notFound();
   const { oficina, agendamento: a } = data as Publico;
+  const identidade = await carregarIdentidade(supabase, token);
   const s = SITUACAO[a.status];
   const ativo = a.status === "agendado" || a.status === "confirmado";
   const passou = Date.parse(a.inicio) < new Date().getTime() - 2 * 3600 * 1000;
@@ -64,7 +65,7 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
 
       {ativo && !passou && <RespostaAgendamento token={token} confirmado={a.status === "confirmado"} />}
 
-      <p className="mt-8 text-center text-xs text-slate-400">FOLLow · gestão de oficina</p>
+      <AvisoPrivacidade identidade={identidade} />
       <FalarComOficina telefone={oficina.telefone} mensagem={`Olá! Sobre o meu horário de ${nomeDia(diaDe(a.inicio), { day: "2-digit", month: "2-digit" })} às ${horaDe(a.inicio)}: `} />
     </main>
   );
