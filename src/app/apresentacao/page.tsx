@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Icone, type NomeIcone } from "@/components/icone";
@@ -30,6 +31,47 @@ const PAPEIS = [
   { titulo: "Balcão", texto: "Recebe o carro, faz o check-list, monta e envia o orçamento." },
   { titulo: "Mecânico", texto: "Lista do que fazer, cronômetro, fotos e pedido de peça com um toque." },
   { titulo: "Cliente", texto: "Aprova pelo celular e acompanha o carro sem precisar ligar." },
+];
+
+/** Capturas reais do app, com a oficina fictícia “Auto Center Modelo”. */
+const TELAS: { img: string; alt: string; rotulo: string; titulo: string; texto: string }[] = [
+  {
+    img: "painel", rotulo: "Painel", titulo: "O dia da oficina numa tela só",
+    alt: "Painel do AutoSyn com pendências do dia, agenda de hoje e clientes a avisar",
+    texto: "Contas vencendo, peças a pedir, pedidos de horário, carro atrasado e cliente para avisar: o que precisa de você aparece primeiro, com o botão para resolver.",
+  },
+  {
+    img: "patio", rotulo: "Pátio", titulo: "Todos os carros, etapa por etapa",
+    alt: "Pátio em colunas com os carros por etapa, mecânico, box e previsão",
+    texto: "Arraste o cartão para mudar a etapa. Veja quem está atrasado, parado ou sem mecânico, e quanto há em orçamentos em cada coluna.",
+  },
+  {
+    img: "atendimento", rotulo: "Ordem de serviço", titulo: "Cada tarefa com dono e cronômetro",
+    alt: "Ordem de serviço com tarefas, mecânico responsável e tempo trabalhado",
+    texto: "O orçamento aprovado vira tarefas. O mecânico inicia, pausa e conclui; o balcão acompanha o progresso e o tempo de cada serviço.",
+  },
+  {
+    img: "agenda", rotulo: "Agenda", titulo: "Agenda com pedidos pela internet",
+    alt: "Agenda da semana com um pedido de horário feito pela internet aguardando resposta",
+    texto: "O cliente escolhe o horário no link da oficina, você aceita ou recusa com um toque e a confirmação sai pronta para o WhatsApp.",
+  },
+  {
+    img: "indicadores", rotulo: "Indicadores", titulo: "Números que mostram para onde ir",
+    alt: "Indicadores de faturamento, ticket médio, aprovação de orçamentos e margem em peças",
+    texto: "Faturamento, ticket médio, aprovação de orçamentos, entregas no prazo e margem em peças, comparados com o período anterior.",
+  },
+  {
+    img: "financeiro", rotulo: "Financeiro", titulo: "O que entrou, o que saiu, o que falta",
+    alt: "Financeiro com entradas, saídas, resultado e contas a pagar",
+    texto: "Caixa do mês, contas a pagar com vencimento e o que os clientes ainda devem. Sem planilha paralela.",
+  },
+];
+
+const TELAS_CELULAR: { img: string; alt: string; titulo: string; texto: string }[] = [
+  { img: "minhas", titulo: "Mecânico", texto: "Tarefa em andamento com cronômetro.", alt: "Tela Minhas OS do mecânico com cronômetro da tarefa em andamento" },
+  { img: "orcamento", titulo: "Orçamento", texto: "O cliente aprova pelo celular.", alt: "Orçamento aberto pelo cliente no celular com botão de aprovar" },
+  { img: "acompanhamento", titulo: "Acompanhamento", texto: "Etapa e previsão de entrega.", alt: "Página de acompanhamento do cliente com a linha do tempo do serviço" },
+  { img: "agendar", titulo: "Agenda online", texto: "O cliente pede o horário.", alt: "Página pública para o cliente escolher o serviço, o dia e o horário" },
 ];
 
 function Logo({ claro = false }: { claro?: boolean }) {
@@ -133,12 +175,53 @@ export default function PaginaApresentacao() {
           </ul>
         </section>
 
-        <section className="bg-slate-50">
+        <section className="bg-slate-50" aria-labelledby="por-dentro">
+          <div className="mx-auto max-w-6xl px-4 py-16">
+            <h2 id="por-dentro" className="text-center text-3xl font-extrabold">Veja o AutoSyn por dentro</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-center text-slate-600">
+              Telas reais do sistema, com uma oficina e clientes fictícios.
+            </p>
+            <div className="mt-12 space-y-16 md:space-y-24">
+              {TELAS.map((t, i) => (
+                <figure key={t.img} className={`grid items-center gap-6 md:gap-10 ${i % 2 ? "md:grid-cols-[1fr_1.6fr]" : "md:grid-cols-[1.6fr_1fr]"}`}>
+                  <div className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10 ${i % 2 ? "md:order-2" : ""}`}>
+                    <div aria-hidden className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-100 px-3 py-2">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#4ade80]" />
+                    </div>
+                    <Image src={`/apresentacao/${t.img}.webp`} alt={t.alt} width={1600} height={1000} sizes="(min-width: 768px) 680px, 100vw" className="block h-auto w-full" />
+                  </div>
+                  <figcaption className={i % 2 ? "md:order-1" : ""}>
+                    <p className="text-sm font-semibold uppercase tracking-wide text-marca-700">{t.rotulo}</p>
+                    <h3 className="mt-2 text-2xl font-extrabold">{t.titulo}</h3>
+                    <p className="mt-3 text-slate-600">{t.texto}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            <h3 className="mt-20 text-center text-2xl font-extrabold">No celular do mecânico e do cliente</h3>
+            <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+              {TELAS_CELULAR.map((t) => (
+                <li key={t.img} className="text-center">
+                  <div className="mx-auto max-w-[230px] overflow-hidden rounded-[1.8rem] border-[5px] border-[#1e293b] bg-white shadow-xl shadow-slate-900/15">
+                    <Image src={`/apresentacao/${t.img}.webp`} alt={t.alt} width={780} height={1688} sizes="230px" className="block h-auto w-full" />
+                  </div>
+                  <p className="mt-4 font-bold">{t.titulo}</p>
+                  <p className="text-sm text-slate-600">{t.texto}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section>
           <div className="mx-auto max-w-6xl px-4 py-16">
             <h2 className="text-center text-3xl font-extrabold">Cada pessoa vê o que precisa</h2>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {PAPEIS.map((p) => (
-                <li key={p.titulo} className="rounded-2xl bg-white p-5 shadow-sm">
+                <li key={p.titulo} className="rounded-2xl border border-slate-200 bg-white p-5">
                   <h3 className="text-lg font-bold text-marca-700">{p.titulo}</h3>
                   <p className="mt-1 text-sm text-slate-600">{p.texto}</p>
                 </li>
