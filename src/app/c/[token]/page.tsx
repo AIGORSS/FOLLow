@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
+import { AvisoPrivacidade, CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import type { Avaria, ItemChecklist, Pertence } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Alerta, Placa } from "@/components/ui";
@@ -73,6 +73,7 @@ export default async function ChecklistPublico({ params }: { params: Promise<{ t
 
       <footer className="mt-8 text-center text-xs text-slate-400">Gerado pelo FOLLow · gerenciamento de oficina</footer>
       <FalarComOficina telefone={identidade?.telefone ?? d.oficina.telefone} mensagem={`Olá! Sobre o check-list do veículo ${formatarPlaca(v.placa)} (atendimento nº ${d.atendimento.numero}): `} />
+      <AvisoPrivacidade identidade={identidade} />
     </main>
   );
 }

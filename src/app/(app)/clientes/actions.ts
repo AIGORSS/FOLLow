@@ -18,9 +18,11 @@ export async function salvarCliente(id: string | null, _: EstadoForm, formData: 
   const valores = lerForm(formData);
   const r = esquemaCliente.safeParse(valores);
   if (!r.success) return errosDoZod(r.error, valores);
+  const aceita_marketing = formData.get("aceita_marketing") === "on";
+  valores.aceita_marketing = aceita_marketing ? "on" : "";
 
   if (id) {
-    const { error } = await supabase.from("clientes").update(r.data).eq("id", id);
+    const { error } = await supabase.from("clientes").update({ ...r.data, aceita_marketing }).eq("id", id);
     if (error) return { erro: mensagemErroBanco(error, ERROS), valores };
     revalidatePath("/clientes", "layout");
     return { sucesso: "Cliente atualizado.", valores };
@@ -28,7 +30,7 @@ export async function salvarCliente(id: string | null, _: EstadoForm, formData: 
 
   const { data, error } = await supabase
     .from("clientes")
-    .insert({ ...r.data, oficina_id: perfil.oficina_id })
+    .insert({ ...r.data, aceita_marketing, oficina_id: perfil.oficina_id })
     .select("id")
     .single();
   if (error) return { erro: mensagemErroBanco(error, ERROS), valores };
@@ -44,4 +46,13 @@ export async function excluirCliente(id: string, _: EstadoForm): Promise<EstadoF
   if (!count) return { erro: "Cliente não encontrado." };
   revalidatePath("/clientes");
   redirect("/clientes");
+}
+
+export async function anonimizarCliente(id: string, _: EstadoForm): Promise<EstadoForm> {
+  const { supabase, perfil } = await exigirPerfil();
+  if (perfil.papel !== "admin") return { erro: "Só o administrador pode anonimizar clientes." };
+  const { error } = await supabase.rpc("anonimizar_cliente", { p_cliente: id });
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath("/clientes", "layout");
+  return { sucesso: "Cliente anonimizado. Nome, contatos e observações foram apagados; os registros do serviço continuam." };
 }

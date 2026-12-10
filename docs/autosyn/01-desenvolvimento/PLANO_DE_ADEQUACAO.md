@@ -52,8 +52,8 @@ Critério de pronto: o E2E cobre pronto → entrega → pagamento parcial → sa
 ## Etapa 5 — Segurança e auditoria (P1)
 
 1. **Auditoria genérica** por gatilho: pagamentos, orçamentos, cadastros, perfis e exceções (antes/depois, usuário, data).
-2. **Expiração e revogação** dos links públicos, com botão "Gerar novo link". Log de acesso aos links.
-3. LGPD: termo/aviso no link do cliente, exportação e eliminação dos dados de um cliente, política de retenção de mídia (depende do jurídico).
+2. ✅ **Expiração e revogação** dos links públicos, com botão "Trocar link". Falta o log de acesso aos links.
+3. ✅ LGPD: aviso e política no link do cliente, exportação e anonimização do cliente, consentimento para promoções, retenção de mídia e expiração/troca dos links, com prazos configuráveis ([LGPD.md](LGPD.md)). Falta a revisão do advogado.
 4. Papel **gestor** separado do admin, se a decisão D-15 confirmar.
 
 ## Etapa 6 — Inteligência operacional (P2)

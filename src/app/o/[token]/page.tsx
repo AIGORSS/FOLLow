@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
+import { AvisoPrivacidade, CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import { moeda, type Prioridade, type StatusOrcamento, type TipoItem } from "@/lib/orcamento";
 import { formatarDocumento, formatarPlaca, formatarTelefone } from "@/lib/validacao";
 import { Alerta, Placa } from "@/components/ui";
@@ -117,6 +117,7 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
         acima={aberto}
         mensagem={`Olá! Tenho uma dúvida sobre o orçamento do veículo ${formatarPlaca(v.placa)} (atendimento nº ${d.atendimento.numero}): `}
       />
+      <AvisoPrivacidade identidade={identidade} />
     </main>
   );
 }

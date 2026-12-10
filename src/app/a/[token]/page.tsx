@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
+import { AvisoPrivacidade, CabecalhoPublico, FalarComOficina, carregarIdentidade, estiloMarca } from "@/components/publico";
 import { ETAPAS_CLIENTE, NOME_STATUS_CLIENTE, dataHora, etapaCliente } from "@/lib/os";
 import type { StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone } from "@/lib/validacao";
@@ -231,6 +231,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
         telefone={identidade?.telefone ?? d.oficina.telefone}
         mensagem={`Olá! Sobre o meu veículo ${formatarPlaca(d.veiculo.placa)} (atendimento nº ${a.numero}): `}
       />
+      <AvisoPrivacidade identidade={identidade} />
     </main>
   );
 }

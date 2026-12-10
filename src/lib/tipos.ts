@@ -28,6 +28,9 @@ export type Cliente = {
   endereco: string | null;
   observacoes: string | null;
   created_at: string;
+  aceita_marketing?: boolean;
+  marketing_em?: string | null;
+  anonimizado_em?: string | null;
 };
 
 export type Veiculo = {
@@ -86,6 +89,9 @@ export const NOMES_STATUS: Record<StatusAtendimento, string> = {
 export const STATUS_ENCERRADOS: StatusAtendimento[] = ["entregue", "cancelado"];
 
 export type Atendimento = {
+  reter_midia?: boolean;
+  midia_removida_em?: string | null;
+  link_expirado_em?: string | null;
   id: string;
   oficina_id: string;
   numero: number;

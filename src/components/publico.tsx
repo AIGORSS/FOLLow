@@ -2,8 +2,11 @@ import type { CSSProperties, ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { identidadeCor } from "@/lib/cores";
 import { formatarTelefone, linkWhatsApp } from "@/lib/validacao";
+import { avisoCurto } from "@/lib/privacidade";
 
-export type Identidade = { nome: string; logo: string | null; cor: string | null; telefone: string | null };
+export type Identidade = {
+  id?: string; nome: string; logo: string | null; cor: string | null; telefone: string | null; retencao_midia_meses?: number;
+};
 
 /** Nome, logo, cor e telefone da oficina a partir do link público. */
 export async function carregarIdentidade(supabase: SupabaseClient, token: string): Promise<Identidade | null> {
@@ -77,5 +80,32 @@ export function FalarComOficina({ telefone, mensagem, acima = false }: { telefon
       {/* No celular é só o ícone redondo, para não cobrir a linha do tempo nem os itens. */}
       <span className="sr-only sm:not-sr-only">Falar com a oficina</span>
     </a>
+  );
+}
+
+/** Rodapé das páginas do cliente: aviso curto de privacidade (LGPD) e link para a política da oficina. */
+export function AvisoPrivacidade({ identidade }: { identidade: Identidade | null }) {
+  if (!identidade?.id) return <p className="mt-8 text-center text-xs text-slate-400">FOLLow · gestão de oficina</p>;
+  return (
+    <footer className="mt-10 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-500 print:hidden">
+      <p>{avisoCurto(identidade.nome, identidade.retencao_midia_meses ?? 12)}</p>
+      <p className="mt-2">
+        <a href={`/privacidade/${identidade.id}`} className="font-semibold text-slate-700 underline">Política de privacidade</a>
+        <span aria-hidden> · </span>FOLLow · gestão de oficina
+      </p>
+    </footer>
+  );
+}
+
+/** Link expirado, trocado ou inexistente. */
+export function LinkIndisponivel() {
+  return (
+    <main className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-3 px-4 text-center">
+      <p className="text-4xl" aria-hidden>🔒</p>
+      <h1 className="text-xl font-bold">Este link não está mais disponível</h1>
+      <p className="text-slate-600">
+        Ele pode ter expirado ou sido trocado pela oficina, para proteger os seus dados. Peça um novo link à oficina.
+      </p>
+    </main>
   );
 }

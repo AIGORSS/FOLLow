@@ -362,3 +362,21 @@ export async function gerarLinkAssinatura(
   const telefone = (ck.atendimentos as unknown as { clientes: { telefone: string | null } | null } | null)?.clientes?.telefone ?? null;
   return { url: `${await origemAtual()}/assinar/${token}`, telefone };
 }
+
+/** Troca o link do cliente (enviado à pessoa errada, ou para reabrir um link expirado). */
+export async function trocarLinkCliente(atendimentoId: string, _: EstadoForm): Promise<EstadoForm> {
+  const { supabase } = await exigirEditor();
+  const { error } = await supabase.rpc("revogar_links", { p_atendimento: atendimentoId });
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath(`/atendimentos/${atendimentoId}`);
+  return { sucesso: "Link trocado: o anterior não abre mais. Envie o novo link ao cliente." };
+}
+
+/** "Manter fotos": reclamação ou garantia em aberto segura as fotos além do prazo de guarda. */
+export async function manterFotos(atendimentoId: string, manter: boolean): Promise<{ erro?: string }> {
+  const { supabase } = await exigirEditor();
+  const { error } = await supabase.from("atendimentos").update({ reter_midia: manter }).eq("id", atendimentoId);
+  if (error) return { erro: mensagemErroBanco(error) };
+  revalidatePath(`/atendimentos/${atendimentoId}`);
+  return {};
+}

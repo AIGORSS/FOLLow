@@ -333,7 +333,7 @@ select public.salvar_orcamento(:'v5', '{"itens": [{"tipo":"servico","descricao":
 update public.orcamentos set status = 'enviado' where id = :'v5';
 reset role;
 alter table public.orcamentos disable trigger orcamentos_atualizar;
-update public.orcamentos set validade = current_date - 1 where id = :'v5';
+update public.orcamentos set validade = current_date - 2 where id = :'v5';
 alter table public.orcamentos enable trigger orcamentos_atualizar;
 set role anon;
 select pg_temp.igual((select count(*) from (select public.orcamento_publico(:'v5tok') j) s where (j->'orcamento'->>'vencido')::boolean), 1, 'página pública indica orçamento vencido');
@@ -962,6 +962,114 @@ set role authenticated;
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.esperar_erro($$select public.marcar_faltas_agenda()$$, 'permission denied');
 reset role;
+
+-- ===================== Privacidade (LGPD) =====================
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and retencao_midia_meses = 12 and validade_links_dias = 90 and anonimizar_inativos_anos = 5), 1, 'prazos de privacidade começam nos padrões sugeridos');
+select pg_temp.esperar_erro(format($$update public.oficinas set validade_links_dias = 10 where id = %L$$, :'ofa'), 'check constraint');
+select cliente_id as cli_at1 from public.atendimentos where id = :'at1' \gset
+select token_publico as tok_at1 from public.atendimentos where id = :'at1' \gset
+select token_publico as otok_at1 from public.orcamentos where atendimento_id = :'at1' order by versao limit 1 \gset
+
+-- Consentimento para promoções guarda a data
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.clientes set aceita_marketing = true where id = :'cli_at1';
+select pg_temp.igual((select count(*) from public.clientes where id = :'cli_at1' and aceita_marketing and marketing_em is not null), 1, 'consentimento para promoções registra a data');
+update public.clientes set anonimizado_em = now() where id = :'cli_at1';
+select pg_temp.igual((select count(*) from public.clientes where id = :'cli_at1' and anonimizado_em is null), 1, 'anonimização não é marcada por update direto');
+
+-- Trocar o link: só balcão/admin da própria oficina; atendimento e orçamentos ganham token novo
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.revogar_links(%L)$$, :'at1'), 'Sem permissão');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$select public.revogar_links(%L)$$, :'at1'), 'Sem permissão');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.revogar_links(:'at1') as tok_novo \gset
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and token_publico = :'tok_novo' and token_publico <> :'tok_at1'), 1, 'trocar o link gera token novo do atendimento');
+select pg_temp.igual((select count(*) from public.orcamentos where token_publico = :'otok_at1'), 0, 'trocar o link também troca o dos orçamentos');
+reset role;
+set role anon;
+select pg_temp.igual((select count(*) from public.identidade_publica(:'tok_at1') i where i is not null), 0, 'link antigo deixa de abrir');
+select pg_temp.igual((select count(*) from public.identidade_publica(:'tok_novo') i where i->>'id' = :'ofa'), 1, 'link novo abre e traz o id da oficina');
+select pg_temp.igual((select count(*) from public.politica_privacidade(:'ofa') p where p->>'nome' = 'Oficina A' and (p->>'retencao_midia_meses')::int = 12), 1, 'política de privacidade é pública');
+reset role;
+select pg_temp.esperar_erro($$update public.orcamentos set token_publico = gen_random_uuid()$$, 'não pode ser alterado');
+
+-- Links expiram depois da validade (entrega há 100 dias; horário há 200 dias)
+set session_replication_role = replica;
+update public.atendimentos set entregue_em = now() - interval '100 days' where id = :'at1';
+set session_replication_role = default;
+insert into public.agendamentos (oficina_id, nome, servico, inicio, status) values (:'ofa', 'Horário Antigo', 'Revisão', now() - interval '200 days', 'faltou');
+select public.expirar_links(:'ofa') as expirados \gset
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and link_expirado_em is not null and token_publico <> :'tok_novo'), 1, 'link de atendimento entregue há mais de 90 dias expira');
+select pg_temp.igual((select count(*) from public.agendamentos where nome = 'Horário Antigo' and link_expirado_em is not null), 1, 'link de horário antigo expira');
+select pg_temp.igual((select count(*) from public.agendamentos where nome = 'Faltou Ontem' and link_expirado_em is null), 1, 'horário recente continua com link');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at_aberto' and link_expirado_em is null), 1, 'atendimento aberto não expira');
+select pg_temp.igual(public.expirar_links(:'ofa'), 0, 'expirar de novo não troca nada');
+
+-- Fotos e vídeos depois do prazo (12 meses)
+set session_replication_role = replica;
+update public.atendimentos set entregue_em = now() - interval '400 days' where id in (:'at1', :'at3');
+set session_replication_role = default;
+select id as ck_at1 from public.checklists where atendimento_id = :'at1' limit 1 \gset
+insert into storage.objects (bucket_id, name) values
+  ('checklists', :'ofa' || '/servico/' || :'at1' || '/lgpd-1.jpg'),
+  ('checklists', :'ofa' || '/' || :'ck_at1' || '/lgpd-2.jpg');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.midias_vencidas(:'ofa') n where n like '%/lgpd-_.jpg'), 2, 'admin lista fotos vencidas da própria oficina');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$select public.midias_vencidas(%L)$$, :'ofa'), 'Sem permissão');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.midias_vencidas(%L)$$, :'ofa'), 'Sem permissão');
+reset role;
+set role anon;
+select pg_temp.esperar_erro(format($$select public.midias_vencidas(%L)$$, :'ofa'), 'permission denied');
+reset role;
+select pg_temp.como(null);
+update public.atendimentos set reter_midia = true where id = :'at1';
+select pg_temp.igual((select count(*) from public.midias_vencidas(:'ofa') n where n like '%/lgpd-_.jpg'), 0, '"manter fotos" segura as fotos do atendimento');
+update public.atendimentos set reter_midia = false where id = :'at1';
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.marcar_midia_removida(:'ofa') as marcados \gset
+reset role;
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at1' and midia_removida_em is null), 1, 'atendimento com arquivos ainda não é marcado');
+select pg_temp.igual((select count(*) from public.atendimentos where id = :'at3' and midia_removida_em is not null), 1, 'atendimento sem arquivos é marcado como fotos removidas');
+delete from storage.objects where name like '%/lgpd-_.jpg';
+select pg_temp.igual((select count(*) from public.atendimentos_midia_vencida(:'ofa') v where v.atendimento_id = :'at3'), 0, 'atendimento marcado sai da lista');
+
+-- Anonimizar cliente: só o administrador, sem atendimento aberto; registros do serviço ficam
+insert into public.clientes (oficina_id, nome, telefone, email, observacoes, aceita_marketing)
+  values (:'ofa', 'Titular LGPD', '11987654321', 'titular@x.com', 'gosta de café', true) returning id as cli_lgpd \gset
+insert into public.agendamentos (oficina_id, cliente_id, nome, telefone, servico, inicio) values (:'ofa', :'cli_lgpd', 'Titular LGPD', '11987654321', 'Revisão', now() + interval '3 days');
+select cliente_id as cli_aberto from public.atendimentos where id = :'at_aberto' \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro(format($$select public.anonimizar_cliente(%L)$$, :'cli_lgpd'), 'Só o administrador');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.esperar_erro(format($$select public.anonimizar_cliente(%L)$$, :'cli_lgpd'), 'Só o administrador');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro(format($$select public.anonimizar_cliente(%L)$$, :'cli_aberto'), 'em aberto');
+select public.anonimizar_cliente(:'cli_lgpd');
+select pg_temp.igual((select count(*) from public.clientes where id = :'cli_lgpd' and nome = 'Cliente anonimizado' and telefone is null and email is null and observacoes is null and not aceita_marketing and anonimizado_em is not null), 1, 'cliente anonimizado perde nome, contato e observações');
+select pg_temp.igual((select count(*) from public.agendamentos where cliente_id = :'cli_lgpd' and nome = 'Cliente anonimizado' and telefone is null), 1, 'agendamentos do cliente também são anonimizados');
+select pg_temp.esperar_erro(format($$select public.anonimizar_cliente(%L)$$, :'cli_lgpd'), 'já anonimizado');
+select pg_temp.esperar_erro(format($$update public.clientes set nome = 'Volta' where id = %L$$, :'cli_lgpd'), 'anonimizado não pode');
+select pg_temp.esperar_erro($$select public.anonimizar_clientes_inativos()$$, 'permission denied');
+select pg_temp.esperar_erro($$select public.expirar_links()$$, 'permission denied');
+reset role;
+
+-- Inativos há mais de 5 anos são anonimizados; recentes e com atendimento recente, não
+insert into public.clientes (oficina_id, nome, telefone, created_at) values
+  (:'ofa', 'Sumido Há Anos', '11911112222', now() - interval '6 years'),
+  (:'ofa', 'Cliente Novo', '11933334444', now());
+select pg_temp.igual(public.anonimizar_clientes_inativos(:'ofa'), 1, 'só o cliente sem movimento há 5 anos é anonimizado');
+select pg_temp.igual((select count(*) from public.clientes where nome = 'Cliente Novo' and anonimizado_em is null), 1, 'cliente recente continua');
+update public.oficinas set anonimizar_inativos_anos = 0 where id = :'ofa';
+insert into public.clientes (oficina_id, nome, created_at) values (:'ofa', 'Outro Sumido', now() - interval '9 years');
+select pg_temp.igual(public.anonimizar_clientes_inativos(:'ofa'), 0, '0 anos desliga a anonimização automática');
+
 
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
