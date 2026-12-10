@@ -31,7 +31,7 @@ export async function convidar(_: EstadoForm, formData: FormData): Promise<Estad
   }
   revalidatePath("/equipe");
   return {
-    sucesso: `Convite criado. Peça para ${r.data.email} criar uma conta no FOLLow com este e-mail (deixando o nome da oficina em branco). O convite vale por 7 dias.`,
+    sucesso: `Convite criado. Peça para ${r.data.email} criar uma conta no AutoSyn com este e-mail (deixando o nome da oficina em branco). O convite vale por 7 dias.`,
   };
 }
 

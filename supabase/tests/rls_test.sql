@@ -44,6 +44,35 @@ select public.criar_oficina('Oficina B', 'Bruno');
 select pg_temp.como(null);
 select pg_temp.esperar_erro($$select public.criar_oficina('X', 'Y')$$, 'Não autenticado');
 
+-- Liberação de uso: oficina nova fica em análise até a plataforma liberar
+reset role;
+insert into auth.users values
+  ('00000000-0000-0000-0000-0000000000f1', 'dono@plataforma.com', now()),
+  ('00000000-0000-0000-0000-0000000000f2', 'naoconfirmado@plataforma.com', null);
+insert into public.plataforma_admins (email) values ('dono@plataforma.com'), ('naoconfirmado@plataforma.com');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.situacao_acesso() where acesso = 'em_analise'), 1, 'oficina nova nasce em análise');
+select pg_temp.igual((select count(*) from public.oficinas), 0, 'oficina em análise não enxerga os próprios dados');
+select pg_temp.igual((select count(*) from (select public.oficina_atual() o) x where o is null), 1, 'oficina_atual vazia em análise');
+select pg_temp.esperar_erro($$insert into public.clientes (oficina_id, nome) select oficina_id, 'X' from public.situacao_acesso()$$, 'row-level security');
+select pg_temp.esperar_erro($$select * from public.solicitacoes_acesso()$$, 'Sem permissão');
+select pg_temp.esperar_erro(format($$select * from public.decidir_acesso(%L, true)$$, :'ofa_criar_oficina'), 'Sem permissão');
+select pg_temp.como('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.esperar_erro($$select * from public.solicitacoes_acesso()$$, 'Sem permissão');
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.igual((select count(*) from public.solicitacoes_acesso() where acesso = 'em_analise' and responsavel_email = 'ana@oficina-a.com'), 1, 'dono da plataforma vê o pedido com o responsável');
+select pg_temp.igual((select count(*) from public.decidir_acesso(:'ofa_criar_oficina', false, 'Dados incompletos') where responsavel_email = 'ana@oficina-a.com'), 1, 'recusar devolve o responsável para avisar');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.situacao_acesso() where acesso = 'recusada' and motivo = 'Dados incompletos'), 1, 'responsável vê a recusa e o motivo');
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.igual((select count(*) from public.decidir_acesso(:'ofa_criar_oficina', true)), 1, 'dono da plataforma libera a oficina A');
+select pg_temp.igual((select count(*) from public.decidir_acesso(o.oficina_id, true)), 1, 'dono da plataforma libera a oficina B')
+  from public.solicitacoes_acesso() o where o.oficina_nome = 'Oficina B';
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.oficinas), 1, 'oficina liberada volta a enxergar os dados');
+select pg_temp.esperar_erro(format($$update public.oficinas set acesso = 'em_analise' where id = %L$$, :'ofa_criar_oficina'), 'feita pela plataforma');
+
 -- Admin A convida mecânico
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 insert into public.convites (oficina_id, email, nome, papel)

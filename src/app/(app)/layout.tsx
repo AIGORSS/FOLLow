@@ -21,7 +21,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <RegistrarServiceWorker />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-[#0f172a] p-4 md:flex">
         <p className="mb-1 px-3 text-2xl font-extrabold tracking-tight text-white">
-          FOL<span className="text-marca-500">Low</span>
+          Auto<span className="text-marca-500">Syn</span>
         </p>
         <div className="mb-6 flex items-center justify-between gap-2 pl-3">
           <p className="truncate text-xs text-[#94a3b8]">{oficina}</p>
@@ -48,7 +48,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="min-w-0">
           <p className="text-lg font-extrabold leading-none tracking-tight">
-            FOL<span className="text-marca-600">Low</span>
+            Auto<span className="text-marca-600">Syn</span>
           </p>
           <p className="truncate text-xs text-slate-500">{oficina}</p>
         </div>

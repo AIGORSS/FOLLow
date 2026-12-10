@@ -226,7 +226,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           </Link>
         )}
       </div>
-      <p className="mt-8 text-center text-xs text-slate-400">{["entregue", "cancelado"].includes(a.status) ? "FOLLow" : "Esta página atualiza sozinha · FOLLow"}</p>
+      <p className="mt-8 text-center text-xs text-slate-400">{["entregue", "cancelado"].includes(a.status) ? "AutoSyn" : "Esta página atualiza sozinha · AutoSyn"}</p>
       <FalarComOficina
         telefone={identidade?.telefone ?? d.oficina.telefone}
         mensagem={`Olá! Sobre o meu veículo ${formatarPlaca(d.veiculo.placa)} (atendimento nº ${a.numero}): `}

@@ -5,7 +5,7 @@ import { escolherArtigo, lerImagemCommons, type FotoWiki } from "@/lib/veiculo-m
 import type { ModeloSemFoto } from "@/lib/veiculo-foto";
 import { salvarFotoModelo } from "@/app/(app)/veiculos/actions";
 
-const CABECALHO = { "Api-User-Agent": "FOLLow/1.0 (https://fol-low.vercel.app; gestao de oficinas)" };
+const CABECALHO = { "Api-User-Agent": "AutoSyn/1.0 (https://fol-low.vercel.app; gestao de oficinas)" };
 
 async function json(url: string): Promise<unknown> {
   const r = await fetch(url, { headers: CABECALHO, signal: AbortSignal.timeout(10_000) });

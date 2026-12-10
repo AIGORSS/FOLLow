@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** Permite instalar o FOLLow na tela inicial do celular (abre em tela cheia, como um app). */
+/** Permite instalar o AutoSyn na tela inicial do celular (abre em tela cheia, como um app). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FOLLow — Gestão de oficina",
-    short_name: "FOLLow",
+    name: "AutoSyn — Gestão de oficina",
+    short_name: "AutoSyn",
     description: "Check-list, orçamentos, ordens de serviço e acompanhamento da oficina.",
     start_url: "/",
     scope: "/",

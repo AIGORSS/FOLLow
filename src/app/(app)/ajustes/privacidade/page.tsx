@@ -63,7 +63,7 @@ export default async function PaginaPrivacidade() {
           <h2 className="mt-2 font-semibold text-slate-900">Se houver vazamento de dados</h2>
           <p>
             Avise a ANPD e os clientes afetados em até 3 dias úteis (Resolução ANPD 15/2024), dizendo o que vazou, o risco e o que
-            foi feito. Troque as senhas da equipe e fale com o suporte do FOLLow.
+            foi feito. Troque as senhas da equipe e fale com o suporte do AutoSyn.
           </p>
         </Cartao>
       </div>

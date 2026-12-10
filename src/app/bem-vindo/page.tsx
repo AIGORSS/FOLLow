@@ -10,7 +10,11 @@ export const metadata: Metadata = { title: "Bem-vindo" };
 
 export default async function PaginaBemVindo() {
   const { supabase, perfil, metadados, email } = await obterSessao();
-  if (perfil?.ativo) redirect("/");
+  if (perfil?.ativo && perfil.oficinas) redirect("/");
+
+  // Tem perfil ativo mas a oficina não aparece: ainda em análise ou recusada.
+  const { data: situacoes } = perfil?.ativo ? await supabase.rpc("situacao_acesso") : { data: null };
+  const situacao = (situacoes as { oficina_nome: string; acesso: string; motivo: string | null; solicitado_em: string }[] | null)?.[0];
 
   const { data: convites } = perfil
     ? { data: null }
@@ -21,13 +25,43 @@ export default async function PaginaBemVindo() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <p className="mb-8 text-center text-3xl font-extrabold tracking-tight">
-          FOL<span className="text-marca-600">Low</span>
+          Auto<span className="text-marca-600">Syn</span>
         </p>
         <Cartao>
           {perfil && !perfil.ativo ? (
             <>
               <h1 className="mb-3 text-xl font-bold">Acesso desativado</h1>
               <Alerta>Seu acesso à oficina foi desativado. Fale com o administrador.</Alerta>
+            </>
+          ) : situacao && perfil?.papel !== "admin" ? (
+            <>
+              <h1 className="mb-3 text-xl font-bold">Oficina aguardando liberação</h1>
+              <Alerta tipo="info">
+                A oficina <strong>{situacao.oficina_nome}</strong> ainda não foi liberada para uso. Fale com o responsável pela oficina.
+              </Alerta>
+            </>
+          ) : situacao?.acesso === "recusada" ? (
+            <>
+              <h1 className="mb-3 text-xl font-bold">Pedido de acesso não aprovado</h1>
+              <Alerta>
+                O pedido da oficina <strong>{situacao.oficina_nome}</strong> não foi aprovado
+                {situacao.motivo ? <>: {situacao.motivo}</> : "."}
+              </Alerta>
+            </>
+          ) : situacao ? (
+            <>
+              <h1 className="text-xl font-bold">Pedido em análise</h1>
+              <p className="mb-4 mt-1 text-sm text-slate-600">
+                Recebemos o pedido de acesso da oficina <strong>{situacao.oficina_nome}</strong>
+                {" "}em {new Date(situacao.solicitado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.
+              </p>
+              <Alerta tipo="info">
+                Vamos conferir os dados e liberar o uso. Você recebe um e-mail em <strong>{email}</strong> assim que a oficina for liberada.
+                Depois é só entrar de novo.
+              </Alerta>
+              <a href="/bem-vindo" className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+                Já foi liberada? Verificar de novo
+              </a>
             </>
           ) : convite ? (
             <>
@@ -39,9 +73,10 @@ export default async function PaginaBemVindo() {
             </>
           ) : (
             <>
-              <h1 className="text-xl font-bold">Cadastre sua oficina</h1>
+              <h1 className="text-xl font-bold">Peça o acesso da sua oficina</h1>
               <p className="mb-4 mt-1 text-sm text-slate-600">
-                Você será o administrador e poderá convidar sua equipe depois.
+                Preencha como responsável pela oficina. Conferimos os dados e liberamos o uso; você recebe um e-mail
+                quando estiver liberado. Depois você convida a sua equipe.
               </p>
               <FormCriarOficina nome={metadados.nome ?? ""} oficina={metadados.oficina_nome ?? ""} />
               <p className="mt-4 text-xs text-slate-500">
