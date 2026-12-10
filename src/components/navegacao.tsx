@@ -107,8 +107,8 @@ const itemBarra =
   "flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center text-[10px] font-medium leading-tight tracking-tight text-slate-500 min-[360px]:text-[11px] min-[360px]:tracking-normal aria-[current=page]:text-marca-600";
 
 export function NavInferior({
-  papel, nome, papelNome, oficina, sair,
-}: { papel: Papel; nome: string; papelNome: string; oficina: string; sair: () => Promise<void> }) {
+  papel, nome, papelNome, oficina, sair, plataforma = false,
+}: { papel: Papel; nome: string; papelNome: string; oficina: string; sair: () => Promise<void>; plataforma?: boolean }) {
   const caminho = usePathname();
   const { inferior, mais, novo } = menus(papel);
   const [aberto, setAberto] = useState(false);
@@ -157,6 +157,11 @@ export function NavInferior({
                 </Link>
               ))}
             </div>
+            {plataforma && (
+              <Link href="/plataforma" className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
+                Gerenciar plataforma
+              </Link>
+            )}
             <div className="mt-4 border-t border-slate-100 pt-3">
               <PreferenciasAparencia />
             </div>

@@ -8,10 +8,13 @@ import { PreferenciasAparencia } from "@/components/aparencia";
 import { Sino } from "@/components/sino";
 import { BotaoPaleta, PaletaComandos } from "@/components/paleta";
 import { Principal } from "@/components/principal";
+import Link from "next/link";
 import { sair } from "../(auth)/actions";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
-  const { perfil } = await exigirPerfil();
+  const { perfil, supabase } = await exigirPerfil();
+  // Atalho para liberar oficinas novas: só aparece para quem administra a plataforma.
+  const { data: adminPlataforma } = await supabase.rpc("eh_admin_plataforma");
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
   const oficina = perfil.oficinas?.nome ?? "Oficina";
@@ -32,6 +35,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <kbd className="whitespace-nowrap rounded border border-[#475569] px-1.5 text-xs">Ctrl K</kbd>
         </BotaoPaleta>
         <NavLateral papel={perfil.papel} />
+        {adminPlataforma === true && (
+          <Link href="/plataforma" className="mt-2 flex min-h-10 items-center rounded-lg border border-dashed border-[#475569] px-3 text-sm font-semibold text-[#fdba74] hover:bg-[#1e293b]">
+            Gerenciar plataforma
+          </Link>
+        )}
         <div className="mt-auto border-t border-[#1e293b] px-3 pt-4">
           <p className="truncate text-sm font-medium text-white">{perfil.nome}</p>
           <p className="text-xs text-[#94a3b8]">{NOMES_PAPEIS[perfil.papel]}</p>
@@ -66,7 +74,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </header>
 
       <Principal>{children}</Principal>
-      <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} />
+      <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} plataforma={adminPlataforma === true} />
       <PaletaComandos papel={perfil.papel} />
       <Toasts />
     </div>
