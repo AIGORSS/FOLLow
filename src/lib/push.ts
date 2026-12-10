@@ -12,7 +12,7 @@ import { montarPayloadPush, type ItemFilaPush } from "@/lib/push-comum";
 export const chavePublicaPush = () => process.env.VAPID_PUBLIC_KEY?.trim() || null;
 
 export const pushConfigurado = () =>
-  Boolean(chavePublicaPush() && process.env.VAPID_PRIVATE_KEY?.trim() && process.env.SUPABASE_SECRET_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
+  Boolean(chavePublicaPush() && process.env.VAPID_PRIVATE_KEY?.trim() && process.env.SUPABASE_SECRET_KEY?.trim() && process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 /** Quem envia: o endereço do site (o serviço de push usa para contato em caso de abuso). */
 function assunto() {
