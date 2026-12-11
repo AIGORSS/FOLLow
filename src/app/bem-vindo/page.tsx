@@ -8,6 +8,7 @@ import { FormAceitarConvite, FormCriarOficina } from "./forms";
 import { AvisosAparelho } from "@/components/avisos-aparelho";
 import { chavePublicaPush } from "@/lib/push";
 import { linkWhatsApp } from "@/lib/validacao";
+import { Logo } from "@/components/marca";
 
 export const metadata: Metadata = { title: "Bem-vindo" };
 
@@ -29,8 +30,8 @@ export default async function PaginaBemVindo() {
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <p className="mb-8 text-center text-3xl font-extrabold tracking-tight">
-          Auto<span className="text-marca-600">Syn</span>
+        <p className="mb-8 text-center text-3xl">
+          <Logo />
         </p>
         <Cartao>
           {perfil && !perfil.ativo ? (

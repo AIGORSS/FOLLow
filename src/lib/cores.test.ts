@@ -15,10 +15,10 @@ describe("cores", () => {
   it("cor clara: texto escuro e botões no padrão", () => {
     const r = identidadeCor("#fde047");
     expect(r.textoNaFaixa).toBe("#0f172a");
-    expect(r.botao).toBe("#ea580c");
+    expect(r.botao).toBe("#2563eb");
   });
   it("sem cor ou inválida usa o padrão", () => {
-    expect(identidadeCor(null).faixa).toBe("#ea580c");
-    expect(identidadeCor("vermelho").faixa).toBe("#ea580c");
+    expect(identidadeCor(null).faixa).toBe("#2563eb");
+    expect(identidadeCor("vermelho").faixa).toBe("#2563eb");
   });
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { moeda } from "@/lib/orcamento";
 import { MODULOS } from "@/lib/licenca";
+import { Logo } from "@/components/marca";
 
 export const metadata: Metadata = {
   title: { absolute: "Planos e preços · AutoSyn" },
@@ -30,12 +31,12 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
 
   return (
     <div className="min-h-dvh bg-slate-50">
-      <header className="bg-[#0f172a]">
+      <header className="bg-[#111827]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-          <Link href="/" className="text-2xl font-extrabold tracking-tight text-white">Auto<span className="text-[#f97316]">Syn</span></Link>
+          <Link href="/" className="text-2xl"><Logo claro /></Link>
           <nav className="flex items-center gap-2 text-sm font-semibold">
             <Link href="/entrar" className="rounded-lg px-3 py-2 text-[#e2e8f0] hover:bg-white/10">Entrar</Link>
-            <Link href={cadastro} className="rounded-lg bg-[#ea580c] px-3 py-2 text-white hover:bg-[#c2410c]">Criar conta</Link>
+            <Link href={cadastro} className="rounded-lg bg-[#2563eb] px-3 py-2 text-white hover:bg-[#1d4ed8]">Criar conta</Link>
           </nav>
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 text-center">
@@ -53,8 +54,8 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
         ) : (
           <ul className={`grid gap-4 ${planos.length >= 3 ? "md:grid-cols-3" : planos.length === 2 ? "md:grid-cols-2" : "mx-auto max-w-md"}`}>
             {planos.map((p) => (
-              <li key={p.id} className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${p.destaque ? "border-[#ea580c] ring-2 ring-[#ea580c]" : "border-slate-200"}`}>
-                {p.destaque && <span className="absolute -top-3 left-6 rounded-full bg-[#ea580c] px-3 py-0.5 text-xs font-semibold text-white">Mais escolhido</span>}
+              <li key={p.id} className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${p.destaque ? "border-[#2563eb] ring-2 ring-[#2563eb]" : "border-slate-200"}`}>
+                {p.destaque && <span className="absolute -top-3 left-6 rounded-full bg-[#2563eb] px-3 py-0.5 text-xs font-semibold text-white">Mais escolhido</span>}
                 <h2 className="text-xl font-bold">{p.nome}</h2>
                 {p.descricao && <p className="mt-1 text-sm text-slate-600">{p.descricao}</p>}
                 <p className="mt-4 text-4xl font-extrabold tracking-tight">{moeda(p.preco_mensal)}<span className="text-base font-normal text-slate-500">/mês</span></p>
@@ -72,7 +73,7 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
                     </li>
                   ))}
                 </ul>
-                <Link href={cadastro} className={`mt-6 flex min-h-12 items-center justify-center rounded-xl px-6 font-semibold ${p.destaque ? "bg-[#ea580c] text-white hover:bg-[#c2410c]" : "border border-slate-300 hover:bg-slate-50"}`}>
+                <Link href={cadastro} className={`mt-6 flex min-h-12 items-center justify-center rounded-xl px-6 font-semibold ${p.destaque ? "bg-[#2563eb] text-white hover:bg-[#1d4ed8]" : "border border-slate-300 hover:bg-slate-50"}`}>
                   {teste > 0 ? "Começar teste grátis" : "Criar conta"}
                 </Link>
               </li>
@@ -83,7 +84,7 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
           {semestral > 0 ? `Pagamento semestral com ${String(semestral).replace(".", ",")}% de desconto. ` : ""}
           Sem fidelidade: cancele quando quiser.
         </p>
-        <p className="mt-2 text-center text-sm"><Link href="/" className="font-semibold text-[#c2410c] hover:underline">Conhecer o AutoSyn →</Link></p>
+        <p className="mt-2 text-center text-sm"><Link href="/" className="font-semibold text-[#1d4ed8] hover:underline">Conhecer o AutoSyn →</Link></p>
       </main>
     </div>
   );

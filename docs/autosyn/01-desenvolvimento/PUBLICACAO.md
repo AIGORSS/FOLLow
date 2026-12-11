@@ -4,7 +4,7 @@ Guia do que configurar fora do código para receber oficinas de teste. Faça na 
 
 ## 1. Endereço para divulgar
 
-Use **https://fol-low.vercel.app**. Ele é público: quem não está logado vê a página de apresentação,
+Use **https://autosyn.vercel.app**. Ele é público: quem não está logado vê a página de apresentação,
 com os botões **Entrar** e **Criar conta**.
 
 Os links compridos de prévia (`fol-low-git-…vercel.app` e `fol-…-aigorss-projects.vercel.app`) pedem
@@ -17,8 +17,8 @@ Vercel → projeto fol-low → Settings → Domains, e depois atualize os itens 
 
 Supabase → Authentication → URL Configuration:
 
-- **Site URL:** `https://fol-low.vercel.app`
-- **Redirect URLs:** adicione `https://fol-low.vercel.app/**`
+- **Site URL:** `https://autosyn.vercel.app`
+- **Redirect URLs:** adicione `https://autosyn.vercel.app/**`
 
 Sem isso, o link de confirmação de e-mail pode apontar para `localhost`.
 
@@ -46,7 +46,7 @@ Vercel → projeto fol-low → Settings → Environment Variables (ambiente **Pr
 | `RESEND_API_KEY` | enviar os e-mails do app (avisos, resumo diário, pedidos de acesso) | chave do Resend |
 | `EMAIL_REMETENTE` | remetente desses e-mails | `AutoSyn <avisos@seu-dominio.com.br>` |
 | `PLATAFORMA_EMAIL` | quem recebe os **pedidos de acesso** de oficinas novas (pode ter mais de um, separados por vírgula) | seu e-mail |
-| `NEXT_PUBLIC_SITE_URL` | endereço usado nos links dos e-mails | `https://fol-low.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | endereço usado nos links dos e-mails | `https://autosyn.vercel.app` |
 | `CRON_SECRET` | protege as rotinas diárias | texto aleatório longo |
 | `SUPABASE_SECRET_KEY` | rotinas diárias (limpeza de arquivos, fotos vencidas, resumo) e entrega das notificações no celular | Supabase → Settings → API Keys → secret |
 | `VAPID_PUBLIC_KEY` | notificações no celular/computador (chave pública) | gere no botão **Gerar chaves** da tela /plataforma |

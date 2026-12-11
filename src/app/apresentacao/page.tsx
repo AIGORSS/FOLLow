@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Icone, type NomeIcone } from "@/components/icone";
+import { Logo } from "@/components/marca";
 
 export const metadata: Metadata = {
   title: { absolute: "AutoSyn · gestão de oficina mecânica" },
@@ -74,12 +75,8 @@ const TELAS_CELULAR: { img: string; alt: string; titulo: string; texto: string }
   { img: "agendar", titulo: "Agenda online", texto: "O cliente pede o horário.", alt: "Página pública para o cliente escolher o serviço, o dia e o horário" },
 ];
 
-function Logo({ claro = false }: { claro?: boolean }) {
-  return (
-    <span className={`text-2xl font-extrabold tracking-tight ${claro ? "text-white" : ""}`}>
-      Auto<span className={claro ? "text-[#fb923c]" : "text-marca-600"}>Syn</span>
-    </span>
-  );
+function Marca({ claro = false }: { claro?: boolean }) {
+  return <Logo claro={claro} className="text-2xl" />;
 }
 
 /** Celular ilustrativo com a linha do tempo que o cliente recebe. */
@@ -91,11 +88,11 @@ function CelularExemplo() {
     { t: "Pronto para retirar", h: "", feito: false },
   ];
   return (
-    <div aria-hidden className="mx-auto w-full max-w-[280px] rounded-[2.2rem] border-[6px] border-[#1e293b] bg-[#f8fafc] p-4 shadow-2xl shadow-black/40">
+    <div aria-hidden className="mx-auto w-full max-w-[280px] rounded-[2.2rem] border-[6px] border-[#1f2937] bg-[#f8fafc] p-4 shadow-2xl shadow-black/40">
       <div className="mx-auto mb-4 h-1.5 w-16 rounded-full bg-[#cbd5e1]" />
       <p className="text-xs font-semibold uppercase tracking-wide text-[#64748b]">Oficina do Zé</p>
       <p className="mt-1 text-lg font-bold text-[#0f172a]">Onix · ABC1D23</p>
-      <div className="mt-3 rounded-xl bg-[#fff7ed] p-3 text-sm text-[#9a3412]">
+      <div className="mt-3 rounded-xl bg-[#eff6ff] p-3 text-sm text-[#1e3a8a]">
         Previsão de entrega: <strong>hoje, 17h</strong>
       </div>
       <ol className="mt-4 space-y-3">
@@ -103,7 +100,7 @@ function CelularExemplo() {
           <li key={e.t} className="flex items-center gap-3">
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                e.atual ? "bg-[#ea580c] text-white ring-4 ring-[#fed7aa]" : e.feito ? "bg-[#16a34a] text-white" : "bg-[#e2e8f0] text-[#94a3b8]"
+                e.atual ? "bg-[#2563eb] text-white ring-4 ring-[#bfdbfe]" : e.feito ? "bg-[#16a34a] text-white" : "bg-[#e2e8f0] text-[#94a3b8]"
               }`}
             >
               {e.feito && !e.atual ? "✓" : ""}
@@ -121,19 +118,19 @@ function CelularExemplo() {
 export default function PaginaApresentacao() {
   return (
     <div className="min-h-dvh bg-white text-slate-900">
-      <header className="bg-[#0f172a]">
+      <header className="bg-[#111827]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-          <Logo claro />
+          <Marca claro />
           <nav className="flex items-center gap-2 text-sm font-semibold">
             <Link href="/planos" className="hidden rounded-lg px-3 py-2 min-[400px]:block text-[#e2e8f0] hover:bg-white/10">Planos</Link>
             <Link href="/entrar" className="rounded-lg px-3 py-2 text-[#e2e8f0] hover:bg-white/10">Entrar</Link>
-            <Link href="/cadastro" className="rounded-lg bg-[#ea580c] px-3 py-2 text-white hover:bg-[#c2410c]">Criar conta</Link>
+            <Link href="/cadastro" className="rounded-lg bg-[#2563eb] px-3 py-2 text-white hover:bg-[#1d4ed8]">Criar conta</Link>
           </nav>
         </div>
 
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-8 md:grid-cols-[1.2fr_1fr] md:pb-24 md:pt-14">
           <div>
-            <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#fdba74]">
+            <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#93c5fd]">
               Gestão de oficina mecânica
             </p>
             <h1 className="text-balance text-4xl font-extrabold leading-tight text-white md:text-5xl">
@@ -144,7 +141,7 @@ export default function PaginaApresentacao() {
               acompanha tudo por um link, sem ligar para perguntar.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#ea580c] px-6 text-base font-semibold text-white hover:bg-[#c2410c]">
+              <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#2563eb] px-6 text-base font-semibold text-white hover:bg-[#1d4ed8]">
                 Pedir acesso para minha oficina
               </Link>
               <Link href="/entrar" className="flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 text-base font-semibold text-white hover:bg-white/10">
@@ -206,7 +203,7 @@ export default function PaginaApresentacao() {
             <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
               {TELAS_CELULAR.map((t) => (
                 <li key={t.img} className="text-center">
-                  <div className="mx-auto max-w-[230px] overflow-hidden rounded-[1.8rem] border-[5px] border-[#1e293b] bg-white shadow-xl shadow-slate-900/15">
+                  <div className="mx-auto max-w-[230px] overflow-hidden rounded-[1.8rem] border-[5px] border-[#1f2937] bg-white shadow-xl shadow-slate-900/15">
                     <Image src={`/apresentacao/${t.img}.webp`} alt={t.alt} width={780} height={1688} sizes="230px" className="block h-auto w-full" />
                   </div>
                   <p className="mt-4 font-bold">{t.titulo}</p>
@@ -251,12 +248,12 @@ export default function PaginaApresentacao() {
           </div>
         </section>
 
-        <section className="bg-[#0f172a]">
+        <section className="bg-[#111827]">
           <div className="mx-auto max-w-4xl px-4 py-14 text-center">
             <h2 className="text-3xl font-extrabold text-white">Quer testar na sua oficina?</h2>
             <p className="mx-auto mt-3 max-w-xl text-[#cbd5e1]">Crie a conta e peça o acesso. Avisamos por e-mail assim que estiver liberado.</p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#ea580c] px-6 font-semibold text-white hover:bg-[#c2410c]">
+              <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#2563eb] px-6 font-semibold text-white hover:bg-[#1d4ed8]">
                 Criar conta
               </Link>
               <Link href="/entrar" className="flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 font-semibold text-white hover:bg-white/10">
@@ -268,7 +265,7 @@ export default function PaginaApresentacao() {
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row">
-        <Logo />
+        <Marca />
         <p>Gestão de oficina mecânica · {new Date().getFullYear()}</p>
       </footer>
     </div>

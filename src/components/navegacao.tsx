@@ -100,7 +100,7 @@ export function NavLateral({ papel, ocultos = [] }: { papel: Papel; ocultos?: st
           key={i.href}
           href={i.href}
           aria-current={ativo(caminho, i) ? "page" : undefined}
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#cbd5e1] hover:bg-[#1e293b] hover:text-white aria-[current=page]:bg-[#1e293b] aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#f97316]"
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#d1d5db] hover:bg-[#1f2937] hover:text-white aria-[current=page]:bg-[#1f2937] aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#3b82f6]"
         >
           <Icone d={i.icone} />
           {i.rotulo}

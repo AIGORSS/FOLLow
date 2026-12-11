@@ -50,7 +50,7 @@ describe("itensAtencao", () => {
   const extra = { previsaoIso: null, mecanicoId: "m1", telefone: "11999998888" };
   const base = {
     linkWhats: (tel: string | null, texto: string) => (tel ? `https://wa.me/55${tel}?text=${encodeURIComponent(texto)}` : null),
-    origem: "https://fol-low.vercel.app",
+    origem: "https://autosyn.vercel.app",
     oficina: "Oficina Exemplo",
     agora,
   };
@@ -72,7 +72,7 @@ describe("itensAtencao", () => {
     expect(itens.map((i) => i.motivo)).toEqual(["atrasado", "orcamento", "pronto", "pecas", "sem_responsavel"]);
     expect(itens[0].texto).toBe("Previsão era 03/12 18:00 · atrasado há 21 h");
     expect(itens[1].texto).toBe("Orçamento enviado há 2 dias, sem resposta");
-    expect(decodeURIComponent(itens[1].whatsapp!)).toContain("https://fol-low.vercel.app/o/tok");
+    expect(decodeURIComponent(itens[1].whatsapp!)).toContain("https://autosyn.vercel.app/o/tok");
     expect(decodeURIComponent(itens[2].whatsapp!)).toContain("Olá, Maria! Seu VW Gol · ABC1D23 está pronto");
     expect(itens[3].pecas).toEqual([{ id: "p1", descricao: "Filtro de óleo" }]);
   });

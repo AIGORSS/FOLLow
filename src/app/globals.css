@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-marca-50: #fff7ed;
-  --color-marca-100: #ffedd5;
-  --color-marca-500: #f97316;
-  --color-marca-600: #ea580c;
-  --color-marca-700: #c2410c;
+  --color-marca-50: #eff6ff;
+  --color-marca-100: #dbeafe;
+  --color-marca-500: #3b82f6;
+  --color-marca-600: #2563eb;
+  --color-marca-700: #1d4ed8;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -115,15 +115,15 @@ body {
 
     .bg-marca-50 { background-color: rgb(154 52 18 / 0.25); }
     .bg-marca-100 { background-color: rgb(154 52 18 / 0.45); }
-    .text-marca-700, .text-marca-600 { color: #fdba74; }
+    .text-marca-700, .text-marca-600 { color: #93c5fd; }
     .hover\:bg-amber-100:hover { background-color: rgb(120 53 15 / 0.5); }
     .hover\:bg-red-100:hover { background-color: rgb(127 29 29 / 0.45); }
     .hover\:bg-green-50:hover { background-color: rgb(20 83 45 / 0.3); }
     .hover\:bg-green-100:hover { background-color: rgb(20 83 45 / 0.5); }
     .hover\:bg-red-50:hover { background-color: rgb(127 29 29 / 0.28); }
     .hover\:bg-marca-50:hover, .aria-\[current\=page\]\:bg-marca-50[aria-current="page"] { background-color: rgb(154 52 18 / 0.25); }
-    .hover\:text-marca-700:hover, .aria-\[current\=page\]\:text-marca-700[aria-current="page"], .aria-\[current\=page\]\:text-marca-600[aria-current="page"] { color: #fdba74; }
-    .aria-selected\:text-marca-700[aria-selected="true"], .aria-checked\:text-marca-700[aria-checked="true"] { color: #fdba74; }
+    .hover\:text-marca-700:hover, .aria-\[current\=page\]\:text-marca-700[aria-current="page"], .aria-\[current\=page\]\:text-marca-600[aria-current="page"] { color: #93c5fd; }
+    .aria-selected\:text-marca-700[aria-selected="true"], .aria-checked\:text-marca-700[aria-checked="true"] { color: #93c5fd; }
     .aria-checked\:bg-marca-50[aria-checked="true"] { background-color: rgb(154 52 18 / 0.25); }
     .bg-white\/15 { background-color: rgb(255 255 255 / 0.15); }
   }
