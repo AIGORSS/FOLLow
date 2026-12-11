@@ -82,31 +82,24 @@ export function MudarStatus({
   }
 
   if (compacto) {
-    // Menu "⋯" que abre dentro do próprio cartão (não é cortado pela rolagem das colunas).
+    // Menu "⋯" do cartão do pátio: a lista flutua por cima do quadro (posição fixa), com largura própria,
+    // para não ficar espremida na linha do cartão nem cortada pela rolagem das colunas.
     return (
-      <details className="group/mover">
-        <summary
-          aria-label="Mover para"
-          className="flex min-h-9 cursor-pointer list-none items-center justify-center gap-1 rounded-md text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 [&::-webkit-details-marker]:hidden"
-        >
-          {pendente ? "Movendo…" : <>Mover <span aria-hidden className="text-base leading-none">⋯</span></>}
-        </summary>
-        <ul className="mt-1 flex flex-col gap-0.5 border-t border-slate-100 pt-1">
-          {destinos.map((s) => (
-            <li key={s}>
-              <button
-                type="button"
-                disabled={pendente}
-                onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); confirmar(s); }}
-                className="flex min-h-9 w-full items-center rounded-md px-2 text-left text-sm hover:bg-slate-100 disabled:opacity-60"
-              >
-                {NOMES_STATUS[s]}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {erro && <p className="mt-1 text-xs text-red-700">{erro}</p>}
-      </details>
+      <MenuMoverCartao pendente={pendente} erro={erro}>
+        {(fechar) => destinos.map((s) => (
+          <li key={s}>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={pendente}
+              onClick={() => { fechar(); confirmar(s); }}
+              className={`flex min-h-10 w-full items-center whitespace-nowrap rounded-md px-3 text-left text-sm hover:bg-slate-100 disabled:opacity-60 ${s === "cancelado" ? "text-red-700 hover:bg-red-50" : ""}`}
+            >
+              {NOMES_STATUS[s]}
+            </button>
+          </li>
+        ))}
+      </MenuMoverCartao>
     );
   }
 
@@ -138,5 +131,80 @@ export function MudarStatus({
       </div>
       {erro && <p className="text-sm text-red-700">{erro}</p>}
     </div>
+  );
+}
+
+const LARGURA_MENU = 224;
+
+function MenuMoverCartao({
+  pendente, erro, children,
+}: { pendente: boolean; erro: string | null; children: (fechar: () => void) => React.ReactNode }) {
+  const botao = useRef<HTMLButtonElement>(null);
+  const lista = useRef<HTMLUListElement>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; maxH: number } | null>(null);
+  const fechar = () => setPos(null);
+
+  function abrir() {
+    const r = botao.current?.getBoundingClientRect();
+    if (!r) return;
+    const margem = 8;
+    const left = Math.max(margem, Math.min(r.right - LARGURA_MENU, window.innerWidth - LARGURA_MENU - margem));
+    const abaixo = window.innerHeight - r.bottom - margem;
+    const acima = r.top - margem;
+    // Abre para baixo; se não couber e houver mais espaço em cima, abre para cima.
+    setPos(abaixo >= 260 || abaixo >= acima
+      ? { top: r.bottom + 4, left, maxH: abaixo - 4 }
+      : { bottom: window.innerHeight - r.top + 4, left, maxH: acima - 4 });
+  }
+
+  useEffect(() => {
+    if (!pos) return;
+    const fora = (e: Event) => {
+      const alvo = e.target as Node;
+      if (!lista.current?.contains(alvo) && !botao.current?.contains(alvo)) fechar();
+    };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") { fechar(); botao.current?.focus(); } };
+    // Rolar o quadro ou mudar o tamanho da janela fecha o menu (ele não acompanha o cartão).
+    const rolar = (e: Event) => { if (!lista.current?.contains(e.target as Node)) fechar(); };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+    window.addEventListener("scroll", rolar, true);
+    window.addEventListener("resize", fechar);
+    lista.current?.querySelector("button")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", tecla);
+      window.removeEventListener("scroll", rolar, true);
+      window.removeEventListener("resize", fechar);
+    };
+  }, [pos]);
+
+  return (
+    <>
+      <button
+        ref={botao}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={!!pos}
+        aria-label="Mover para"
+        onClick={() => (pos ? fechar() : abrir())}
+        className="flex min-h-9 w-full items-center justify-center gap-1 rounded-md text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+      >
+        {pendente ? "Movendo…" : <>Mover <span aria-hidden className="text-base leading-none">⋯</span></>}
+      </button>
+      {pos && (
+        <ul
+          ref={lista}
+          role="menu"
+          aria-label="Mover para"
+          style={{ position: "fixed", top: pos.top, bottom: pos.bottom, left: pos.left, width: LARGURA_MENU, maxHeight: pos.maxH }}
+          className="z-50 flex flex-col gap-0.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg"
+        >
+          <li className="px-3 pb-1 pt-0.5 text-xs font-medium text-slate-500">Mover para</li>
+          {children(fechar)}
+        </ul>
+      )}
+      {erro && <p className="mt-1 text-xs text-red-700">{erro}</p>}
+    </>
   );
 }
