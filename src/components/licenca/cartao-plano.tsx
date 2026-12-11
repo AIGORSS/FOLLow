@@ -1,9 +1,14 @@
-import { ESTADOS, MODULOS, dataBR, prazoTexto, usoPct, usoTexto, type MinhaLicenca } from "@/lib/licenca";
+import { ESTADOS, FORMAS_PAGAMENTO, MODULOS, dataBR, nomeCiclo, prazoTexto, usoPct, usoTexto, type Fatura, type MinhaLicenca } from "@/lib/licenca";
+import { moeda } from "@/lib/orcamento";
+import { CopiarLink } from "./copiar-link";
 import { linkWhatsApp } from "@/lib/validacao";
 import { Etiqueta } from "@/components/ui";
 
 /** Resumo da assinatura para o dono da oficina (em Ajustes). */
-export function CartaoPlano({ licenca }: { licenca: MinhaLicenca }) {
+export function CartaoPlano({ licenca, faturas = [], origem = "" }: { licenca: MinhaLicenca; faturas?: Fatura[]; origem?: string }) {
+  const forma = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f.valor, f.rotulo])) as Record<string, string>;
+  const linkIndicacao = licenca.codigo_indicacao && origem ? `${origem}/cadastro?ind=${licenca.codigo_indicacao}` : null;
+  const bonus = licenca.indicacao_meses ?? 0;
   const estado = ESTADOS[licenca.estado];
   const zap = linkWhatsApp(licenca.contato_whatsapp);
   const usos = [
@@ -22,6 +27,7 @@ export function CartaoPlano({ licenca }: { licenca: MinhaLicenca }) {
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {licenca.ate ? <>Válido até {dataBR(licenca.ate)} ({prazoTexto(licenca.dias)})</> : "Sem data de vencimento"}
+        {!licenca.em_teste && licenca.preco_mensal ? <> · {moeda(licenca.preco_mensal)}/mês{licenca.ciclo_meses && licenca.ciclo_meses > 1 ? `, cobrança ${nomeCiclo(licenca.ciclo_meses).toLowerCase()}` : ""}</> : null}
       </p>
       <dl className="mt-4 grid gap-3 sm:grid-cols-3">
         {usos.map((u) => (
@@ -39,6 +45,29 @@ export function CartaoPlano({ licenca }: { licenca: MinhaLicenca }) {
       <p className="mt-4 text-xs text-slate-500">
         Módulos: {MODULOS.map((m) => `${licenca.modulos.includes(m.valor) ? "✓" : "✗"} ${m.rotulo}`).join(" · ")}
       </p>
+      {faturas.length > 0 && (
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold">Pagamentos e recibos ({faturas.length})</summary>
+          <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            {faturas.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>{dataBR(f.pago_em)} · <strong>{moeda(f.valor)}</strong> · {forma[f.forma] ?? f.forma} · {f.meses} {f.meses === 1 ? "mês" : "meses"}</span>
+                <a href={`/recibo-assinatura/${f.id}`} target="_blank" className="font-semibold text-marca-700 hover:underline">Recibo</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {linkIndicacao && bonus > 0 && (
+        <div className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-950">
+          <p className="font-semibold">Indique o AutoSyn e ganhe {bonus === 1 ? "1 mês grátis" : `${bonus} meses grátis`}</p>
+          <p className="mt-1">Quando uma oficina se cadastrar pelo seu link e fizer o primeiro pagamento, sua licença ganha {bonus === 1 ? "1 mês" : `${bonus} meses`}.</p>
+          <CopiarLink link={linkIndicacao} />
+          {(licenca.indicacoes ?? 0) > 0 && (
+            <p className="mt-2 text-xs">{licenca.indicacoes} {licenca.indicacoes === 1 ? "oficina se cadastrou" : "oficinas se cadastraram"} pelo seu link · {licenca.indicacoes_pagas ?? 0} já {licenca.indicacoes_pagas === 1 ? "virou bônus" : "viraram bônus"}</p>
+          )}
+        </div>
+      )}
       {zap && (
         <a href={`${zap}?text=${encodeURIComponent("Olá! Quero falar sobre o meu plano do AutoSyn.")}`} target="_blank" rel="noopener noreferrer"
           className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">

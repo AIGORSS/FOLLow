@@ -8,6 +8,7 @@ import { origemAtual } from "@/lib/origem";
 import type { EstadoForm } from "@/lib/tipos";
 import { lerDecimal } from "@/lib/orcamento";
 import { TODOS_MODULOS, dataBR } from "@/lib/licenca";
+import { ID, DATA, texto, inteiro, erroAmigavel, atualizarTelas } from "./util";
 
 /** Libera ou recusa uma oficina e avisa o responsável por e-mail. */
 export async function decidirAcesso(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
@@ -31,21 +32,6 @@ export async function decidirAcesso(_: EstadoForm, formData: FormData): Promise<
   const feito = liberar ? "Oficina liberada." : "Pedido recusado.";
   if (falha) return { sucesso: `${feito} O e-mail para o responsável não saiu (${falha}).` };
   return { sucesso: `${feito} O responsável foi avisado por e-mail.` };
-}
-
-const ID = /^[0-9a-f-]{36}$/i;
-const DATA = /^\d{4}-\d{2}-\d{2}$/;
-const texto = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
-const inteiro = (f: FormData, k: string) => {
-  const v = String(f.get(k) ?? "").replace(/\D/g, "");
-  return v ? Number(v) : null;
-};
-const erroAmigavel = (m: string) => (m === "Sem permissão" ? "Você não administra a plataforma." : m);
-
-function atualizarTelas(oficina?: string) {
-  revalidatePath("/plataforma", "layout");
-  if (oficina) revalidatePath(`/plataforma/oficinas/${oficina}`);
-  agendarPush();
 }
 
 /** Plano, validade e período de teste de uma oficina. */

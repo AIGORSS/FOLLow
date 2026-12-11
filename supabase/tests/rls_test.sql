@@ -1406,6 +1406,157 @@ select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
 select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', null, false);
 reset role;
 
+
+-- ===================== Gestão da plataforma =====================
+reset role;
+select id as ofb from public.oficinas where nome = 'Oficina B' \gset
+select pg_temp.igual((select count(*) from public.oficinas where codigo_indicacao ~ '^[A-Z0-9]{6}$'), (select count(*) from public.oficinas), 'toda oficina tem código de indicação');
+select codigo_indicacao as cod_a from public.oficinas where id = :'ofa' \gset
+update public.planos set preco_mensal = 100 where id = :'pl_completo';
+set role authenticated;
+
+-- Permissões: oficina não usa o painel
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.esperar_erro($$select public.plataforma_financeiro()$$, 'Sem permissão');
+select pg_temp.esperar_erro($$select public.plataforma_cobrancas()$$, 'Sem permissão');
+select pg_temp.esperar_erro(format($$select public.plataforma_iniciar_suporte(%L)$$, :'ofb'), 'Sem permissão');
+select pg_temp.esperar_erro(format($$select public.plataforma_exportar_oficina(%L)$$, :'ofb'), 'Sem permissão');
+select pg_temp.esperar_erro($$select public.plataforma_adicionar_admin('x@y.com')$$, 'Sem permissão');
+select pg_temp.esperar_erro(format($$update public.oficinas set preco_especial = 1 where id = %L$$, :'ofa'), 'definidas pela plataforma');
+select pg_temp.esperar_erro($$select * from public.cupons$$, 'permission denied');
+
+-- Preço especial, desconto e ciclo
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_preco(:'ofa', 80, 25, public.hoje_brasil() + 30, 'Parceiro', 12::smallint);
+select pg_temp.igual((select count(*) from public.plataforma_oficinas() where oficina_id = :'ofa' and preco_mensal = 60 and ciclo_meses = 12 and valor_ciclo = 648), 1, 'preço especial com desconto e ciclo anual (10%)');
+select public.plataforma_salvar_preco(:'ofa', null, 0, null, null, 1::smallint);
+select pg_temp.igual((select count(*) from public.plataforma_oficinas() where oficina_id = :'ofa' and preco_mensal = 100), 1, 'sem preço especial volta ao preço do plano');
+
+-- Cupom
+select public.plataforma_salvar_cupom(null, 'bem vindo', 'Boas-vindas', 50, 2::smallint, null, 1, true);
+select public.plataforma_aplicar_cupom(:'ofa', 'BEMVINDO');
+select pg_temp.igual((select count(*) from public.plataforma_oficinas() where oficina_id = :'ofa' and preco_mensal = 50), 1, 'cupom dá 50% de desconto');
+select pg_temp.esperar_erro(format($$select public.plataforma_aplicar_cupom(%L, 'BEMVINDO')$$, :'ofb'), 'esgotado');
+select pg_temp.igual((select count(*) from public.plataforma_cupons() where codigo = 'BEMVINDO' and usos = 1), 1, 'cupom conta os usos');
+
+-- Cobrança
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', public.hoje_brasil() + 2, false);
+select pg_temp.igual((select count(*) from public.plataforma_cobrancas() where oficina_id = :'ofa' and cobrado_em is null), 1, 'vencendo entra na lista de cobrança');
+select public.plataforma_marcar_cobrado(:'ofa');
+select pg_temp.igual((select count(*) from public.plataforma_cobrancas() where oficina_id = :'ofa' and cobrado_em is not null), 1, 'cobrança fica marcada');
+select pg_temp.igual(((public.plataforma_resumo()->>'cobrar')::int = 0)::int, 1, 'cobrada há pouco não conta como "a cobrar"');
+
+-- Financeiro e recibo
+select public.plataforma_registrar_pagamento(:'ofa', 50, 1::smallint, null, 'pix');
+select id as pag_a from public.plataforma_pagamentos(null, null) where oficina_id = :'ofa' order by registrado_em desc limit 1 \gset
+select pg_temp.igual(((public.plataforma_financeiro()->>'mrr')::numeric >= 50)::int, 1, 'financeiro soma a receita mensal');
+select pg_temp.igual(jsonb_array_length(public.plataforma_financeiro()->'meses'), 12, 'financeiro traz 12 meses');
+select pg_temp.igual((select count(*) from public.plataforma_cobrancas() where oficina_id = :'ofa'), 0, 'pagamento tira a oficina da lista de cobrança');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from (select public.recibo_assinatura(:'pag_a') r) x where (r->>'valor')::numeric = 50), 1, 'dono da oficina vê o recibo da assinatura');
+select pg_temp.igual((select count(*) from public.minhas_faturas()), 2, 'dono da oficina vê as faturas');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from (select public.recibo_assinatura(:'pag_a') r) x where r is null), 1, 'mecânico não vê o recibo');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from (select public.recibo_assinatura(:'pag_a') r) x where r is null), 1, 'outra oficina não vê o recibo');
+
+-- Uso: acesso registrado e saúde
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.registrar_acesso();
+select public.registrar_acesso();
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.igual((select count(*) from public.plataforma_oficinas() where oficina_id = :'ofa' and (saude->>'nota')::int >= 40 and (saude->>'usuarios_ativos_7d')::int = 1), 1, 'saúde usa o acesso de hoje');
+select pg_temp.igual(jsonb_array_length(public.plataforma_oficina(:'ofa')->'semanas'), 12, 'detalhe traz 12 semanas de uso');
+select pg_temp.igual(((select (e->>'total')::int from jsonb_array_elements(public.plataforma_funil(365)->'etapas') e where e->>'chave' = 'pagante') >= 1)::int, 1, 'funil conta pagantes');
+
+-- Modo suporte: vê como a oficina, não grava
+select public.plataforma_iniciar_suporte(:'ofa', 'Dúvida no orçamento');
+select pg_temp.igual((select count(*) from (select public.oficina_atual() o) x where o = :'ofa'), 1, 'suporte: oficina_atual é a oficina');
+select pg_temp.igual((select count(*) from public.clientes where nome = 'Cliente depois de pagar'), 1, 'suporte: lê os dados da oficina');
+select pg_temp.esperar_erro($$update public.clientes set nome = 'Z' where nome = 'Cliente depois de pagar'$$, 'Modo suporte');
+select pg_temp.esperar_erro(format($$insert into public.clientes (oficina_id, nome) values (%L, 'X')$$, :'ofa'), 'Modo suporte');
+select pg_temp.igual((select count(*) from (select public.pode_enviar_arquivo(:'ofa') p) x where not p), 1, 'suporte: não envia fotos');
+select public.plataforma_marcar_cobrado(:'ofa');
+select pg_temp.igual((select count(*) from (select public.minha_licenca() l) x where (l->>'suporte')::boolean), 1, 'suporte: vê a licença da oficina');
+select public.encerrar_suporte();
+select pg_temp.igual((select count(*) from (select public.suporte_atual() s) x where s is null), 1, 'sair do suporte');
+reset role;
+select pg_temp.igual((select count(*) from public.licenca_eventos where oficina_id = :'ofa' and tipo = 'suporte'), 1, 'entrada no suporte fica no histórico');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+
+-- Avisos para as oficinas
+select public.plataforma_salvar_aviso(null, 'Novidade', 'Agenda online chegou', 'novidade', null, false, '/ajustes/agenda', null, null, true, true) as aviso1 \gset
+select public.plataforma_salvar_aviso(null, 'Só Mínimo', 'texto', 'importante', :'pl_min', false, null, null, null, true, false);
+select pg_temp.esperar_erro($$select public.plataforma_salvar_aviso(null, 'X', 'Y', 'novidade', null, false, 'javascript:alert(1)', null, null, true, false)$$, 'check constraint');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.igual((select count(*) from public.avisos_para_mim()), 1, 'oficina vê só os avisos do seu plano');
+select public.marcar_aviso_lido(:'aviso1');
+select pg_temp.igual((select count(*) from public.avisos_para_mim()), 0, 'aviso lido some');
+reset role;
+select pg_temp.igual((select count(*) from public.push_fila where titulo = 'Novidade' and usuario_id = '00000000-0000-0000-0000-00000000000a'), 1, 'aviso pode ir para o celular');
+set role authenticated;
+
+-- Administradores e auditoria
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_adicionar_admin('Socio@Plataforma.com ');
+select pg_temp.igual((select count(*) from public.plataforma_admins_lista() where email = 'socio@plataforma.com' and not conta_criada), 1, 'novo administrador entra pela tela');
+select pg_temp.esperar_erro($$select public.plataforma_remover_admin('dono@plataforma.com')$$, 'a si mesmo');
+select public.plataforma_remover_admin('socio@plataforma.com');
+select pg_temp.igual((select count(*) from public.plataforma_auditoria_lista() where acao = 'administrador'), 2, 'auditoria registra administradores');
+select pg_temp.igual((select count(*) from public.plataforma_auditoria_lista() where acao = 'cupom'), 1, 'auditoria registra cupons');
+select pg_temp.igual(((select count(*) from public.plataforma_auditoria_lista() where acao = 'pagamento' and autor_email = 'dono@plataforma.com') >= 1)::int, 1, 'auditoria inclui o histórico das oficinas');
+
+-- Planos públicos
+reset role;
+set role anon;
+select pg_temp.igual(((select count(*) from public.planos_publicos()) >= 3)::int, 1, 'página de planos é pública');
+reset role;
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_plano_vitrine(:'pl_min', false, false, 9::smallint);
+select pg_temp.igual((select count(*) from public.planos_publicos() where nome = 'Mínimo'), 0, 'plano escondido não aparece na página');
+
+-- Indicação: conta nova com o código de A; primeiro pagamento dá 1 mês a A
+reset role;
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000c3', 'indicada@oficina-c.com', now(), jsonb_build_object('indicacao', lower(:'cod_a')));
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000c3');
+select public.criar_oficina('Oficina C', 'Carla') as ofc \gset
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select * from public.decidir_acesso(:'ofc', true);
+select pg_temp.igual((select count(*) from (select public.plataforma_oficina(:'ofa') d) x where jsonb_array_length(d->'indicou') = 1), 1, 'quem indicou vê a indicada');
+reset role;
+select licenca_ate as ate_a from public.oficinas where id = :'ofa' \gset
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_registrar_pagamento(:'ofc', 100, 1::smallint, null, 'pix');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_ate = (:'ate_a'::date + interval '1 month')::date), 1, 'indicação dá 1 mês grátis a quem indicou');
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofc' and indicacao_creditada_em is not null), 1, 'indicação creditada uma vez');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_registrar_pagamento(:'ofc', 100, 1::smallint, null, 'pix');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and licenca_ate = (:'ate_a'::date + interval '1 month')::date), 1, 'segundo pagamento não credita de novo');
+
+-- Exportar e encerrar (mesmo vencida)
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.igual((select count(*) from (select public.plataforma_exportar_oficina(:'ofc') d) x where d ? 'perfis' and d ? 'clientes' and d->'oficina'->>'nome' = 'Oficina C'), 1, 'exporta todos os dados da oficina');
+select public.plataforma_salvar_licenca(:'ofc', :'pl_completo', public.hoje_brasil() - 30, false);
+select pg_temp.esperar_erro(format($$select * from public.plataforma_encerrar_oficina(%L, 'Outra')$$, :'ofc'), 'Digite o nome');
+select pg_temp.igual((select count(*) from public.plataforma_encerrar_oficina(:'ofc', 'oficina c')), 1, 'encerrar devolve as contas da equipe');
+reset role;
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofc'), 0, 'oficina encerrada é apagada');
+select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and indicada_por is null), 1, 'quem indicou continua');
+select pg_temp.igual((select count(*) from public.plataforma_auditoria where acao = 'encerramento'), 1, 'encerramento fica na auditoria');
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1');
+select public.plataforma_salvar_licenca(:'ofa', :'pl_completo', null, false);
+reset role;
+
 -- Encerrar a oficina remove tudo em cascata, inclusive check-lists assinados
 delete from public.oficinas where id = :'ofa';
 select pg_temp.igual((select count(*) from public.checklists where oficina_id = :'ofa'), 0, 'exclusão da oficina remove check-lists assinados');

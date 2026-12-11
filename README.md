@@ -256,6 +256,12 @@ supabase/
   em todas as tabelas da oficina, limites e módulos por gatilho, `oficina_atual()` vazia quando bloqueada);
   o app esconde do menu os módulos fora do plano e mostra a faixa de vencimento. Detalhes em
   `docs/autosyn/01-desenvolvimento/PUBLICACAO.md` (seção 5.1).
+- **Gestão da plataforma**: preço especial, desconto e cupons, ciclos trimestral/semestral/anual, lista de
+  cobrança com Pix, relatório financeiro (MRR, inadimplência, previsão, CSV), recibo da assinatura, saúde e
+  funil de uso (`acessos_diarios`), **modo suporte** só consulta (`suporte_sessoes` + gatilho `a_suporte_leitura`
+  em todas as tabelas; `oficina_atual()` aponta para a oficina em suporte), avisos para as oficinas, auditoria
+  (`plataforma_auditoria`), administradores pela tela, exportar/encerrar oficina (LGPD), página pública
+  `/planos` e indicação com mês grátis.
 
 ## Indicadores
 

@@ -64,23 +64,41 @@ Depois de salvar, faça um novo deploy (Deployments → ⋯ → Redeploy) para a
   ou **Recusar** (com motivo). O responsável recebe um e-mail com a decisão.
 - Ao liberar, a oficina entra no **plano padrão** com o **teste grátis** (14 dias, ajustável).
 - Quem pode abrir /plataforma fica na tabela `plataforma_admins` do banco (por e-mail confirmado).
-  Para incluir outra pessoa, rode no Supabase → SQL Editor:
-  `insert into public.plataforma_admins (email) values ('pessoa@exemplo.com');`
+  Para incluir ou remover pessoas use a aba **Equipe** do painel.
 
 ## 5.1 Painel da plataforma: planos, licenças e cobrança
 
 O painel **/plataforma** é só seu (dono da plataforma) e fica separado do app da oficina. Abas:
 
-- **Visão geral**: oficinas em dia, em teste, vencendo, vencidas e bloqueadas; receita mensal prevista
-  e quanto entrou no mês. A lista "Precisam de atenção" tem o botão **Cobrar no WhatsApp**.
-- **Oficinas**: filtro e busca. No detalhe de cada oficina: plano, validade (+7/+15/+30 dias ou sem
-  vencimento), **registrar pagamento** (a validade avança N meses a partir do vencimento), bloquear/desbloquear
-  com motivo, anotações internas, uso (usuários, atendimentos do mês, espaço) e histórico.
+- **Visão geral**: oficinas em dia, em teste, **a cobrar**, vencidas e bloqueadas; receita mensal (MRR, já
+  com preços especiais e descontos) e quanto entrou no mês. Listas "Precisam de atenção" (com **Cobrar no
+  WhatsApp**) e "Esfriando" (oficinas com saúde baixa).
+- **Oficinas**: filtro, busca e nota de **saúde** (0–100: último acesso, atendimentos na semana, equipe usando,
+  constância). No detalhe: plano e validade, **registrar pagamento**, **preço especial / desconto temporário /
+  ciclo de cobrança** (mensal, trimestral, semestral, anual), **aplicar cupom**, gráfico de atendimentos por
+  semana, indicação (quem indicou e quem ela indicou), equipe com último acesso, recibos dos pagamentos,
+  bloqueio, anotações e histórico. No fim da página: **Entrar como suporte** (vê o app como o dono da oficina
+  por até 2 horas, **só consulta**, com faixa vermelha e registro no histórico), **Exportar dados (JSON)** e
+  **Encerrar a oficina** (apaga dados, fotos e logins da equipe; exige digitar o nome da oficina).
+- **Cobranças**: quem vence nos próximos dias ou já venceu, com a mensagem pronta (valor do ciclo e chave Pix).
+  Ao cobrar, a oficina sai da lista por 3 dias; o pagamento limpa a marca.
+- **Financeiro**: MRR, ticket médio, a receber em 30 dias, inadimplência, novos pagantes e perdidas no mês,
+  gráfico de 12 meses, formas de pagamento, lista de recebimentos com recibo e **exportar planilha (CSV)**.
+- **Uso**: funil do teste grátis (liberadas → entraram → 1º atendimento → 1º orçamento → 1ª entrega →
+  pagantes) em 30/90/180/365 dias, onde cada oficina em teste parou, e a saúde de todas.
 - **Pedidos de acesso**: liberar ou recusar oficinas novas.
-- **Planos**: nome, preço, limites (usuários ativos, atendimentos por mês, espaço de fotos) e módulos
-  (Financeiro, Estoque, Agenda online, Pós-venda, Indicadores). Um plano é o **padrão** das oficinas novas.
-- **Regras e avisos**: dias de teste, aviso antes de vencer, dias de carência, o que acontece depois da
-  carência (**só consulta** ou **bloqueio**) e o WhatsApp da AutoSyn que aparece para as oficinas.
+- **Planos e cupons**: nome, preço, limites e módulos; um plano é o **padrão** das oficinas novas. Cada plano
+  pode aparecer (ou não) na página pública **/planos**, com destaque e ordem. Cupons: % de desconto por N meses,
+  validade e limite de usos.
+- **Avisos**: recados que aparecem no topo do app das oficinas (todas ou de um plano, ou só para os donos), com
+  período, link e opção de notificação no celular. Mostra quantas pessoas já fecharam.
+- **Regras**: dias de teste, aviso antes de vencer, carência, o que acontece depois (**só consulta** ou
+  **bloqueio**), WhatsApp da AutoSyn, descontos por ciclo, **chave Pix**, nome/CPF-CNPJ do recibo e o bônus de
+  **indicação** (meses grátis para quem indica quando a indicada faz o 1º pagamento).
+- **Equipe**: administradores da plataforma (adicionar/remover) e **auditoria** de tudo o que foi feito no painel.
+
+Para as oficinas: o dono vê em **Ajustes → Seu plano** os pagamentos com **recibo** e o **link de indicação**
+(`/cadastro?ind=CÓDIGO`). O uso do app (um registro por pessoa por dia) alimenta a saúde e o funil.
 
 Como a licença anda (recalculada de hora em hora pelo pg_cron e a cada alteração):
 `teste/ativa` → `vencendo` (faixa amarela para o dono da oficina + aviso no celular) → `carência`

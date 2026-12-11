@@ -11,6 +11,7 @@ export default async function LayoutPlataforma({ children }: { children: ReactNo
   if (!admin) notFound();
   const { data: resumo } = await supabase.rpc("plataforma_resumo");
   const pedidos = Number((resumo as { pedidos?: number } | null)?.pedidos ?? 0);
+  const cobrar = Number((resumo as { cobrar?: number } | null)?.cobrar ?? 0);
 
   return (
     <div className="min-h-dvh bg-slate-50">
@@ -23,7 +24,7 @@ export default async function LayoutPlataforma({ children }: { children: ReactNo
             <Link href="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900">Ir para o app da oficina →</Link>
           )}
         </div>
-        <AbasPlataforma pedidos={pedidos} />
+        <AbasPlataforma pedidos={pedidos} cobrar={cobrar} />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
     </div>

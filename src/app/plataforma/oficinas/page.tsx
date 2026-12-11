@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
-import { ESTADOS, dataBR, prazoTexto, usoTexto } from "@/lib/licenca";
+import { ESTADOS, dataBR, faixaSaude, nomeCiclo, prazoTexto, usoTexto } from "@/lib/licenca";
 import { Alerta, Etiqueta, Vazio } from "@/components/ui";
 import type { OficinaLista } from "../tipos";
 
@@ -31,7 +31,7 @@ function passa(o: OficinaLista, f: Filtro) {
 
 const sem = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export default async function PaginaOficinas({ searchParams }: { searchParams: Promise<{ filtro?: string; q?: string }> }) {
+export default async function PaginaOficinas({ searchParams }: { searchParams: Promise<{ filtro?: string; q?: string; encerrada?: string }> }) {
   const p = await searchParams;
   const filtro = (FILTROS.find((f) => f.valor === p.filtro)?.valor ?? "todas") as Filtro;
   const busca = sem((p.q ?? "").slice(0, 60).trim());
@@ -47,6 +47,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
         <p className="mt-1 text-sm text-slate-600">{todas.length} {todas.length === 1 ? "oficina liberada" : "oficinas liberadas"}. Toque numa oficina para mudar plano, validade, registrar pagamento ou bloquear.</p>
       </div>
       {error && <Alerta>{error.message}</Alerta>}
+      {p.encerrada && <Alerta tipo="sucesso">Oficina encerrada: dados, arquivos e logins da equipe foram apagados.</Alerta>}
 
       <form className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2">
@@ -88,6 +89,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
                   </div>
                   <p className="mt-2 text-sm text-slate-600">
                     {o.licenca_ate ? `${dataBR(o.licenca_ate)} · ${prazoTexto(o.dias)}` : "Sem vencimento"} · {usoTexto(o.usuarios, o.max_usuarios)} usuários
+                    {o.saude ? <> · saúde <Etiqueta cor={faixaSaude(o.saude.nota).cor}>{o.saude.nota}</Etiqueta></> : null}
                   </p>
                 </Link>
               </li>
@@ -104,7 +106,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
                   <th className="px-4 py-3 font-semibold">Situação</th>
                   <th className="px-4 py-3 font-semibold">Usuários</th>
                   <th className="px-4 py-3 font-semibold">Atend. no mês</th>
-                  <th className="px-4 py-3 font-semibold">Último uso</th>
+                  <th className="px-4 py-3 font-semibold">Saúde</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -114,12 +116,15 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
                       <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="font-semibold text-slate-900 hover:underline">{o.nome}</Link>
                       <p className="text-xs text-slate-500">{o.cidade ?? "—"}{o.responsavel_nome ? ` · ${o.responsavel_nome}` : ""}</p>
                     </td>
-                    <td className="px-4 py-3">{o.plano ?? "—"}<p className="text-xs text-slate-500">{o.em_teste ? "teste grátis" : moeda(o.preco_mensal)}</p></td>
+                    <td className="px-4 py-3">{o.plano ?? "—"}<p className="text-xs text-slate-500">{o.em_teste ? "teste grátis" : `${moeda(o.preco_mensal)}/mês${o.ciclo_meses > 1 ? ` · ${nomeCiclo(o.ciclo_meses).toLowerCase()}` : ""}`}</p></td>
                     <td className="px-4 py-3">{o.licenca_ate ? dataBR(o.licenca_ate) : "Sem vencimento"}<p className="text-xs text-slate-500">{o.licenca_ate ? prazoTexto(o.dias) : ""}</p></td>
                     <td className="px-4 py-3"><Etiqueta cor={ESTADOS[o.licenca_estado].cor}>{ESTADOS[o.licenca_estado].rotulo}</Etiqueta></td>
                     <td className="px-4 py-3">{usoTexto(o.usuarios, o.max_usuarios)}</td>
                     <td className="px-4 py-3">{usoTexto(o.atendimentos_mes, o.max_atendimentos_mes)}</td>
-                    <td className="px-4 py-3 text-slate-600">{o.ultimo_uso ? new Date(o.ultimo_uso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}</td>
+                    <td className="px-4 py-3">
+                      {o.saude ? <Etiqueta cor={faixaSaude(o.saude.nota).cor}>{o.saude.nota}</Etiqueta> : "—"}
+                      <p className="text-xs text-slate-500">{o.ultimo_uso ? new Date(o.ultimo_uso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "sem uso"}</p>
+                    </td>
                   </tr>
                 ))}
               </tbody>

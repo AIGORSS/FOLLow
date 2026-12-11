@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
-import { ESTADOS, mensagemCobranca, prazoTexto } from "@/lib/licenca";
+import { ESTADOS, faixaSaude, mensagemCobranca, prazoTexto, ultimoAcessoTexto } from "@/lib/licenca";
 import { linkWhatsApp } from "@/lib/validacao";
 import { chavePublicaPush, pushConfigurado } from "@/lib/push";
 import { AvisosAparelho } from "@/components/avisos-aparelho";
 import { Alerta, Cartao, Etiqueta } from "@/components/ui";
 import { ChavesPush } from "./chaves-push";
-import type { OficinaLista, Resumo } from "./tipos";
+import type { Config, OficinaLista, Resumo } from "./tipos";
 
 export const metadata: Metadata = { title: "Plataforma · visão geral" };
 
@@ -27,15 +27,22 @@ function Numero({ rotulo, valor, detalhe, href }: { rotulo: string; valor: strin
 
 export default async function VisaoGeral() {
   const { supabase } = await obterSessao();
-  const [{ data: r, error }, { data: lista }] = await Promise.all([
+  const [{ data: r, error }, { data: lista }, { data: cfg }] = await Promise.all([
     supabase.rpc("plataforma_resumo"),
     supabase.rpc("plataforma_oficinas"),
+    supabase.rpc("plataforma_ler_config"),
   ]);
+  const pix = (cfg as Config | null)?.chave_pix;
   const resumo = (r ?? {}) as Resumo;
   const oficinas = (lista ?? []) as OficinaLista[];
   const atencao = oficinas
     .filter((o) => o.acesso === "liberada" && ATENCAO.includes(o.licenca_estado))
     .sort((a, b) => ATENCAO.indexOf(a.licenca_estado) - ATENCAO.indexOf(b.licenca_estado) || (a.dias ?? 0) - (b.dias ?? 0));
+  // Pagantes (ou em teste) que pararam de usar: risco de cancelar.
+  const esfriando = oficinas
+    .filter((o) => o.acesso === "liberada" && !o.bloqueada && o.saude && o.saude.nota < 40 && !ATENCAO.includes(o.licenca_estado))
+    .sort((a, b) => (a.saude?.nota ?? 0) - (b.saude?.nota ?? 0))
+    .slice(0, 8);
   const problemas = resumo.carencia + resumo.somente_leitura + resumo.bloqueadas;
 
   return (
@@ -54,11 +61,11 @@ export default async function VisaoGeral() {
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Oficinas usando" valor={resumo.liberadas ?? 0} detalhe={`${resumo.em_dia ?? 0} em dia · ${resumo.em_teste ?? 0} em teste`} href="/plataforma/oficinas" />
-        <Numero rotulo="Vencendo" valor={resumo.vencendo ?? 0} detalhe={`nos próximos ${resumo.avisar_dias ?? 7} dias`} href="/plataforma/oficinas?filtro=vencendo" />
+        <Numero rotulo="A cobrar" valor={resumo.cobrar ?? 0} detalhe={`${resumo.vencendo ?? 0} vencendo nos próximos ${resumo.avisar_dias ?? 7} dias`} href="/plataforma/cobrancas" />
         <Numero rotulo="Vencidas ou bloqueadas" valor={problemas || 0}
           detalhe={`${resumo.carencia ?? 0} em carência · ${resumo.somente_leitura ?? 0} só consulta · ${resumo.bloqueadas ?? 0} bloqueadas`}
           href="/plataforma/oficinas?filtro=vencidas" />
-        <Numero rotulo="Receita mensal prevista" valor={moeda(resumo.receita_mensal)} detalhe="soma dos planos das oficinas pagantes" />
+        <Numero rotulo="Receita mensal (MRR)" valor={moeda(resumo.receita_mensal)} detalhe="com preços especiais e descontos" href="/plataforma/financeiro" />
         <Numero rotulo="Recebido neste mês" valor={moeda(resumo.recebido_mes)} detalhe={`mês passado: ${moeda(resumo.recebido_mes_anterior)}`} />
       </section>
 
@@ -70,7 +77,10 @@ export default async function VisaoGeral() {
           <ul className="mt-3 flex flex-col gap-2">
             {atencao.map((o) => {
               const zap = linkWhatsApp(o.telefone);
-              const msg = mensagemCobranca({ nome: o.nome, responsavel: o.responsavel_nome, estado: o.licenca_estado, ate: o.licenca_ate, em_teste: o.em_teste });
+              const msg = mensagemCobranca({
+                nome: o.nome, responsavel: o.responsavel_nome, estado: o.licenca_estado, ate: o.licenca_ate, em_teste: o.em_teste,
+                valor: o.valor_ciclo, meses: o.ciclo_meses, pix,
+              });
               return (
                 <li key={o.oficina_id}>
                   <Cartao className="!p-4">
@@ -101,6 +111,30 @@ export default async function VisaoGeral() {
           </ul>
         )}
       </section>
+
+      {esfriando.length > 0 && (
+        <section>
+          <h2 className="text-lg font-bold">Esfriando</h2>
+          <p className="text-sm text-slate-600">Oficinas usando pouco o app. Um contato agora evita o cancelamento.</p>
+          <ul className="mt-3 grid gap-2 md:grid-cols-2">
+            {esfriando.map((o) => {
+              const fx = faixaSaude(o.saude?.nota);
+              return (
+                <li key={o.oficina_id}>
+                  <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-marca-300">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{o.nome}</p>
+                      <p className="text-sm text-slate-600">{ultimoAcessoTexto(o.saude?.dias_sem_acesso)} · {o.saude?.atendimentos_7d ?? 0} atend. na semana</p>
+                    </div>
+                    <Etiqueta cor={fx.cor}>{o.saude?.nota} · {fx.rotulo}</Etiqueta>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link href="/plataforma/uso" className="mt-2 inline-block text-sm font-semibold text-marca-700 hover:underline">Ver o uso de todas →</Link>
+        </section>
+      )}
 
       <section className="max-w-xl">
         <h2 className="mb-2 text-lg font-bold">Notificações neste aparelho</h2>
