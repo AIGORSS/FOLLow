@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { COOKIE_SUPORTE, type SuporteAtual } from "@/lib/suporte";
 import type { Papel, Perfil } from "@/lib/tipos";
 
 /** Usuário logado + perfil (pode não ter perfil ainda). Memoizado por requisição. */
@@ -11,20 +13,37 @@ export const obterSessao = cache(async () => {
   if (!data?.claims) redirect("/entrar");
 
   const userId = data.claims.sub;
+  const email = (data.claims.email as string | undefined) ?? "";
+  const metadados = (data.claims.user_metadata ?? {}) as Record<string, string>;
+
+  // Modo suporte: o administrador da plataforma vê o app como a oficina (só consulta).
+  // O cookie só evita a consulta extra; quem decide é a sessão de suporte no banco.
+  let suporte: SuporteAtual | null = null;
+  if ((await cookies()).has(COOKIE_SUPORTE)) {
+    const { data: s } = await supabase.rpc("suporte_atual");
+    suporte = (s as SuporteAtual | null) ?? null;
+  }
+  if (suporte) {
+    const perfil: Perfil & { oficinas: { nome: string } | null } = {
+      id: userId, oficina_id: suporte.oficina_id, nome: "Suporte AutoSyn", email, papel: "admin", ativo: true,
+      oficinas: { nome: suporte.oficina_nome },
+    } as Perfil & { oficinas: { nome: string } };
+    return { supabase, userId, email, metadados, perfil, suporte };
+  }
+
   const { data: perfil } = await supabase
     .from("perfis")
     .select("id, oficina_id, nome, email, papel, ativo, oficinas(nome)")
     .eq("id", userId)
     .maybeSingle();
 
-  const metadados = (data.claims.user_metadata ?? {}) as Record<string, string>;
-
   return {
     supabase,
     userId,
-    email: (data.claims.email as string | undefined) ?? "",
+    email,
     metadados,
     perfil: perfil as (Perfil & { oficinas: { nome: string } | null }) | null,
+    suporte,
   };
 });
 

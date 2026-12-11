@@ -75,7 +75,16 @@ export type MinhaLicenca = {
   atendimentos_mes: number;
   armazenamento_mb: number;
   contato_whatsapp: string | null;
+  preco_mensal?: number | null;
+  ciclo_meses?: number;
+  codigo_indicacao?: string | null;
+  indicacao_meses?: number;
+  indicacoes?: number;
+  indicacoes_pagas?: number;
+  suporte?: boolean;
 };
+
+export type Fatura = { id: string; pago_em: string; valor: number; meses: number; forma: string; validade_nova: string };
 
 /** Faixa de aviso no topo do app da oficina. Nula quando está tudo em dia. */
 export function avisoLicenca(l: Pick<MinhaLicenca, "estado" | "ate" | "dias" | "em_teste" | "carencia_ate"> | null) {
@@ -104,9 +113,62 @@ export function avisoLicenca(l: Pick<MinhaLicenca, "estado" | "ate" | "dias" | "
 }
 
 /** Mensagem pronta para cobrar a oficina pelo WhatsApp. */
-export function mensagemCobranca(o: { nome: string; responsavel?: string | null; estado: EstadoLicenca; ate: string | null; em_teste?: boolean }) {
+export const CICLOS = [
+  { meses: 1, rotulo: "Mensal" },
+  { meses: 3, rotulo: "Trimestral" },
+  { meses: 6, rotulo: "Semestral" },
+  { meses: 12, rotulo: "Anual" },
+] as const;
+
+export const nomeCiclo = (meses: number) => CICLOS.find((c) => c.meses === meses)?.rotulo ?? `${meses} meses`;
+
+/** Desconto do ciclo (trimestral/semestral/anual) em %. */
+export function descontoCiclo(meses: number, d: { trimestral: number; semestral: number; anual: number }) {
+  if (meses >= 12) return d.anual;
+  if (meses >= 6) return d.semestral;
+  if (meses >= 3) return d.trimestral;
+  return 0;
+}
+
+/** Valor de N meses com o desconto do ciclo, arredondado a centavos. */
+export const valorCiclo = (precoMensal: number, meses: number, d: { trimestral: number; semestral: number; anual: number }) =>
+  Math.round(precoMensal * meses * (1 - descontoCiclo(meses, d) / 100) * 100) / 100;
+
+export type Saude = {
+  nota: number; ultimo_acesso: string | null; dias_sem_acesso: number | null; atendimentos_7d: number;
+  usuarios_ativos_7d: number; equipe: number; dias_ativos_14d: number;
+};
+
+/** Faixa da nota de saúde: verde ≥ 70, laranja ≥ 40, vermelho abaixo. */
+export function faixaSaude(nota: number | null | undefined): { rotulo: string; cor: Cor } {
+  if (nota == null) return { rotulo: "—", cor: "cinza" };
+  if (nota >= 70) return { rotulo: "Saudável", cor: "verde" };
+  if (nota >= 40) return { rotulo: "Atenção", cor: "laranja" };
+  return { rotulo: "Em risco", cor: "vermelho" };
+}
+
+export function ultimoAcessoTexto(dias: number | null | undefined): string {
+  if (dias == null) return "nunca entrou";
+  if (dias <= 0) return "entrou hoje";
+  if (dias === 1) return "entrou ontem";
+  return `sem entrar há ${dias} dias`;
+}
+
+const moedaBR = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export function mensagemCobranca(o: {
+  nome: string; responsavel?: string | null; estado: EstadoLicenca; ate: string | null; em_teste?: boolean;
+  valor?: number | null; meses?: number | null; pix?: string | null;
+}) {
   const ola = o.responsavel ? `Olá, ${o.responsavel.split(" ")[0]}!` : "Olá!";
   const quando = dataBR(o.ate);
+  // Com valor (e Pix), a mensagem já vai pronta para pagar.
+  if (o.valor && !(o.em_teste && (o.estado === "vencendo" || o.estado === "teste"))) {
+    const periodo = !o.meses || o.meses === 1 ? "1 mês" : `${o.meses} meses`;
+    const venc = o.estado === "vencendo" || o.estado === "teste" || o.estado === "ativa" ? `vence em ${quando}` : `venceu em ${quando}`;
+    const pix = o.pix ? ` Pix: ${o.pix}.` : "";
+    return `${ola} Aqui é da AutoSyn. A licença da ${o.nome} ${venc}. Para renovar (${periodo}) o valor é ${moedaBR(o.valor)}.${pix} Depois é só me mandar o comprovante. Obrigado!`;
+  }
   if (o.em_teste && (o.estado === "vencendo" || o.estado === "teste")) {
     return `${ola} Aqui é da AutoSyn. O período de teste da ${o.nome} vai até ${quando}. Quer continuar? Posso te passar os planos.`;
   }

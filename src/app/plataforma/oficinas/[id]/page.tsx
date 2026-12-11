@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
-import { ESTADOS, FORMAS_PAGAMENTO, MODULOS, dataBR, mensagemCobranca, prazoTexto, usoPct, usoTexto, type EstadoLicenca } from "@/lib/licenca";
+import { ESTADOS, FORMAS_PAGAMENTO, MODULOS, dataBR, faixaSaude, mensagemCobranca, nomeCiclo, prazoTexto, ultimoAcessoTexto, usoPct, usoTexto, type EstadoLicenca, type Saude } from "@/lib/licenca";
 import { formatarTelefone, linkWhatsApp } from "@/lib/validacao";
 import { NOMES_PAPEIS, type Papel } from "@/lib/tipos";
 import { Cartao, Etiqueta } from "@/components/ui";
-import type { Plano } from "../../tipos";
+import { descontosDe, type Config, type Plano } from "../../tipos";
+import { FormAplicarCupom, FormEncerrar, FormPreco, FormSuporte } from "../../gestao-forms";
 import { ExcluirPagamento, FormBloqueio, FormLicenca, FormNota, FormPagamento } from "./forms";
 
 export const metadata: Metadata = { title: "Plataforma · oficina" };
@@ -20,7 +21,12 @@ type Detalhe = {
   bloqueada: boolean; bloqueio_motivo: string | null;
   usuarios: number; max_usuarios: number | null; atendimentos_mes: number; max_atendimentos_mes: number | null;
   atendimentos_total: number; armazenamento_mb: number; max_armazenamento_mb: number | null; ultimo_uso: string | null;
-  equipe: { nome: string; email: string; papel: Papel; ativo: boolean }[];
+  preco_plano: number | null; preco_especial: number | null; desconto_pct: number | null; desconto_ate: string | null;
+  desconto_motivo: string | null; ciclo_meses: number; valor_ciclo: number | null; cobrado_em: string | null;
+  codigo_indicacao: string | null; indicada_por: { id: string; nome: string } | null; indicacao_creditada_em: string | null;
+  indicou: { id: string; nome: string; creditada: boolean }[];
+  saude: Saude | null; semanas: { inicio: string; atendimentos: number; dias_ativos: number }[] | null;
+  equipe: { nome: string; email: string; papel: Papel; ativo: boolean; ultimo_acesso: string | null }[];
   pagamentos: { id: string; valor: number; meses: number; pago_em: string; forma: string; observacao: string | null; validade_nova: string }[];
   eventos: { tipo: string; detalhe: string; em: string }[];
 };
@@ -45,16 +51,25 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await obterSessao();
-  const [{ data }, { data: planos }] = await Promise.all([
+  const [{ data }, { data: planos }, { data: cfg }] = await Promise.all([
     supabase.rpc("plataforma_oficina", { p_oficina: id }),
     supabase.rpc("plataforma_planos"),
+    supabase.rpc("plataforma_ler_config"),
   ]);
+  const config = cfg as Config | null;
   const o = data as Detalhe | null;
   if (!o) notFound();
   const estado = ESTADOS[o.licenca_estado];
   const zap = linkWhatsApp(o.telefone);
   const responsavel = o.equipe.find((p) => p.papel === "admin");
-  const msg = mensagemCobranca({ nome: o.nome, responsavel: responsavel?.nome, estado: o.licenca_estado, ate: o.licenca_ate, em_teste: o.em_teste });
+  const msg = mensagemCobranca({
+    nome: o.nome, responsavel: responsavel?.nome, estado: o.licenca_estado, ate: o.licenca_ate, em_teste: o.em_teste,
+    valor: o.valor_ciclo, meses: o.ciclo_meses, pix: config?.chave_pix,
+  });
+  const semanas = o.semanas ?? [];
+  const maxSemana = Math.max(1, ...semanas.map((w) => w.atendimentos));
+  const fx = faixaSaude(o.saude?.nota);
+  const ajustado = o.preco_especial != null || o.desconto_pct != null;
   const forma = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f.valor, f.rotulo])) as Record<string, string>;
 
   return (
@@ -83,7 +98,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
         <Cartao className="lg:col-span-2">
           <h2 className="font-bold">Licença</h2>
           <p className="mt-1 text-sm text-slate-600">
-            {o.plano ?? "Sem plano"} · {o.em_teste ? "teste grátis" : `${moeda(o.preco_mensal)}/mês`} ·{" "}
+            {o.plano ?? "Sem plano"} · {o.em_teste ? "teste grátis" : `${moeda(o.preco_mensal)}/mês${o.ciclo_meses > 1 ? ` (${nomeCiclo(o.ciclo_meses).toLowerCase()} ${moeda(o.valor_ciclo)})` : ""}`} ·{" "}
             {o.licenca_ate ? `válida até ${dataBR(o.licenca_ate)} (${prazoTexto(o.dias)})` : "sem vencimento"}
           </p>
           <div className="mt-4 grid gap-6 md:grid-cols-2">
@@ -94,6 +109,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
             <div>
               <h3 className="mb-2 text-sm font-semibold text-slate-700">Registrar pagamento</h3>
               <FormPagamento oficina={o.id} preco={o.preco_mensal} ate={o.licenca_ate} />
+              {o.cobrado_em && <p className="mt-2 text-xs text-slate-500">Cobrança enviada em {quando(o.cobrado_em)}.</p>}
             </div>
           </div>
         </Cartao>
@@ -124,12 +140,76 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao>
+          <h2 className="font-bold">Preço e cobrança</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {ajustado
+              ? <>Plano {moeda(o.preco_plano)} → <strong>{moeda(o.preco_mensal)}/mês</strong>{o.desconto_pct ? ` (−${o.desconto_pct}% até ${dataBR(o.desconto_ate)})` : ""}{o.desconto_motivo ? ` · ${o.desconto_motivo}` : ""}</>
+              : <>Preço do plano: {moeda(o.preco_plano)}/mês</>}
+          </p>
+          <div className="mt-3 flex flex-col gap-4">
+            <FormPreco oficina={o.id} precoPlano={o.preco_plano} precoEspecial={o.preco_especial} descontoPct={o.desconto_pct}
+              descontoAte={o.desconto_ate} motivo={o.desconto_motivo} ciclo={o.ciclo_meses} descontos={descontosDe(config)} />
+            <div className="border-t border-slate-100 pt-3"><FormAplicarCupom oficina={o.id} /></div>
+          </div>
+        </Cartao>
+
+        <Cartao>
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="font-bold">Saúde</h2>
+            {o.saude && <Etiqueta cor={fx.cor}>{o.saude.nota} · {fx.rotulo}</Etiqueta>}
+          </div>
+          {o.saude && (
+            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+              <li>{ultimoAcessoTexto(o.saude.dias_sem_acesso)}</li>
+              <li>{o.saude.atendimentos_7d} atendimentos nos últimos 7 dias</li>
+              <li>{o.saude.usuarios_ativos_7d} de {o.saude.equipe} pessoas da equipe usaram na semana</li>
+              <li>usou o app em {o.saude.dias_ativos_14d} dos últimos 14 dias</li>
+            </ul>
+          )}
+          <h3 className="mt-4 text-sm font-semibold text-slate-700">Atendimentos por semana</h3>
+          <div className="mt-2 flex h-28 items-end gap-1" role="img" aria-label="Atendimentos abertos por semana nas últimas 12 semanas">
+            {semanas.map((w) => (
+              <div key={w.inicio} className="flex h-full flex-1 flex-col justify-end" title={`Semana de ${dataBR(w.inicio)}: ${w.atendimentos} atendimentos, ${w.dias_ativos} dias com acesso`}>
+                <div className={`w-full rounded-t ${w.dias_ativos ? "bg-marca-500" : "bg-slate-300"}`} style={{ height: `${Math.max(w.atendimentos ? 4 : 2, (w.atendimentos / maxSemana) * 100)}%` }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[10px] text-slate-500">
+            <span>{semanas[0] ? dataBR(semanas[0].inicio).slice(0, 5) : ""}</span><span>esta semana</span>
+          </div>
+        </Cartao>
+
+        <Cartao>
+          <h2 className="font-bold">Indicação</h2>
+          {o.codigo_indicacao && <p className="mt-1 text-sm">Código: <span className="font-mono font-semibold">{o.codigo_indicacao}</span></p>}
+          {o.indicada_por && (
+            <p className="mt-2 text-sm text-slate-700">
+              Indicada por <Link href={`/plataforma/oficinas/${o.indicada_por.id}`} className="font-semibold hover:underline">{o.indicada_por.nome}</Link>
+              {o.indicacao_creditada_em ? ` · bônus creditado em ${dataBR(o.indicacao_creditada_em)}` : " · bônus sai no 1º pagamento"}
+            </p>
+          )}
+          {o.indicou.length > 0 ? (
+            <ul className="mt-3 flex flex-col gap-1 text-sm">
+              <li className="text-xs font-semibold uppercase tracking-wide text-slate-500">Indicou</li>
+              {o.indicou.map((x) => (
+                <li key={x.id} className="flex justify-between gap-2">
+                  <Link href={`/plataforma/oficinas/${x.id}`} className="hover:underline">{x.nome}</Link>
+                  <Etiqueta cor={x.creditada ? "verde" : "cinza"}>{x.creditada ? "pagou" : "em teste"}</Etiqueta>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm text-slate-500">Ainda não indicou ninguém.</p>}
+        </Cartao>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Cartao>
           <h2 className="font-bold">Equipe</h2>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {o.equipe.map((p) => (
               <li key={p.email} className={p.ativo ? "" : "text-slate-400"}>
                 <p className="font-medium">{p.nome} <span className="font-normal text-slate-500">· {NOMES_PAPEIS[p.papel]}{p.ativo ? "" : " · desativado"}</span></p>
-                <p className="break-all text-xs text-slate-500">{p.email}</p>
+                <p className="break-all text-xs text-slate-500">{p.email} · {p.ultimo_acesso ? `entrou ${quando(p.ultimo_acesso)}` : "nunca entrou"}</p>
               </li>
             ))}
           </ul>
@@ -153,7 +233,10 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
                     {forma[g.forma] ?? g.forma} · {g.meses} {g.meses === 1 ? "mês" : "meses"} · até {dataBR(g.validade_nova)}
                     {g.observacao ? ` · ${g.observacao}` : ""}
                   </p>
-                  <ExcluirPagamento oficina={o.id} pagamento={g.id} />
+                  <div className="flex items-center gap-3">
+                    <a href={`/recibo-assinatura/${g.id}`} target="_blank" className="text-xs font-semibold text-marca-700 hover:underline">Recibo</a>
+                    <ExcluirPagamento oficina={o.id} pagamento={g.id} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -170,6 +253,32 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
               </li>
             ))}
           </ul>
+        </Cartao>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {o.acesso === "liberada" && (
+          <Cartao>
+            <h2 className="mb-3 font-bold">Suporte</h2>
+            <FormSuporte oficina={o.id} />
+          </Cartao>
+        )}
+        <Cartao>
+          <h2 className="font-bold">Dados da oficina</h2>
+          <p className="mt-1 text-sm text-slate-600">Baixe tudo o que a oficina tem no AutoSyn (clientes, veículos, atendimentos, orçamentos, financeiro…) num arquivo. Fica registrado no histórico.</p>
+          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
+            Exportar dados (JSON)
+          </a>
+        </Cartao>
+        <Cartao className="border-red-200">
+          <details>
+            <summary className="cursor-pointer font-bold text-red-700">Encerrar a oficina</summary>
+            <p className="mt-2 text-sm text-slate-600">
+              Apaga a oficina e todos os dados, fotos e logins da equipe. Use quando a oficina pedir a exclusão (LGPD) ou cancelar de vez.
+              Exporte os dados antes se ela quiser uma cópia. Não dá para desfazer.
+            </p>
+            <div className="mt-3"><FormEncerrar oficina={o.id} nome={o.nome} /></div>
+          </details>
         </Cartao>
       </div>
     </div>

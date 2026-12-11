@@ -51,13 +51,16 @@ export async function cadastrar(_: EstadoForm, formData: FormData): Promise<Esta
   }
 
   const origem = (await headers()).get("origin") ?? "";
+  // Código de quem indicou (link /cadastro?ind=…): vira o vínculo quando a oficina for criada.
+  const ind = String(formData.get("indicacao") ?? "").trim().toUpperCase();
+  const indicacao = /^[A-Z0-9]{6,12}$/.test(ind) ? ind : undefined;
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: r.data.email,
     password: r.data.senha,
     options: {
       emailRedirectTo: `${origem}/auth/confirm`,
-      data: { nome: r.data.nome, oficina_nome: r.data.oficina },
+      data: { nome: r.data.nome, oficina_nome: r.data.oficina, ...(indicacao ? { indicacao } : {}) },
     },
   });
   if (error) return { erro: traduzirErroAuth(error.message), valores: semSenha };

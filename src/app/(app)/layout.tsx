@@ -13,11 +13,19 @@ import Link from "next/link";
 import { sair } from "../(auth)/actions";
 import { minhaLicenca, rotasOcultas } from "@/lib/licenca-servidor";
 import { FaixaLicenca } from "@/components/licenca/faixa-licenca";
+import { AvisosPlataforma, type AvisoPlataforma } from "@/components/avisos-plataforma";
+import { FaixaSuporte } from "@/components/faixa-suporte";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
-  const { perfil, supabase } = await exigirPerfil();
+  const { perfil, supabase, suporte } = await exigirPerfil();
   // Atalho para liberar oficinas novas: só aparece para quem administra a plataforma.
-  const [{ data: adminPlataforma }, licenca] = await Promise.all([supabase.rpc("eh_admin_plataforma"), minhaLicenca()]);
+  const [{ data: adminPlataforma }, licenca, { data: avisos }] = await Promise.all([
+    supabase.rpc("eh_admin_plataforma"),
+    minhaLicenca(),
+    suporte ? Promise.resolve({ data: [] }) : supabase.rpc("avisos_para_mim"),
+    // Uso do app (saúde da oficina no painel da plataforma). No modo suporte não conta.
+    suporte ? null : supabase.rpc("registrar_acesso"),
+  ]);
   const ocultos = rotasOcultas(licenca);
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
@@ -27,6 +35,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh md:pl-60">
+      {suporte && <FaixaSuporte suporte={suporte} />}
       <RegistrarServiceWorker />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-[#0f172a] p-4 md:flex">
         <p className="mb-1 px-3 text-2xl font-extrabold tracking-tight text-white">
@@ -80,6 +89,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </header>
 
       <FaixaLicenca licenca={licenca} admin={perfil.papel === "admin"} />
+      <AvisosPlataforma avisos={(avisos ?? []) as AvisoPlataforma[]} />
       <Principal>{children}</Principal>
       <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} plataforma={adminPlataforma === true} ocultos={ocultos} />
       <PaletaComandos papel={perfil.papel} />

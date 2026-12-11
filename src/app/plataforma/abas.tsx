@@ -5,12 +5,17 @@ import { usePathname } from "next/navigation";
 const ABAS = [
   { href: "/plataforma", rotulo: "Visão geral" },
   { href: "/plataforma/oficinas", rotulo: "Oficinas" },
+  { href: "/plataforma/cobrancas", rotulo: "Cobranças" },
+  { href: "/plataforma/financeiro", rotulo: "Financeiro" },
+  { href: "/plataforma/uso", rotulo: "Uso" },
   { href: "/plataforma/pedidos", rotulo: "Pedidos de acesso" },
-  { href: "/plataforma/planos", rotulo: "Planos" },
-  { href: "/plataforma/regras", rotulo: "Regras e avisos" },
+  { href: "/plataforma/planos", rotulo: "Planos e cupons" },
+  { href: "/plataforma/avisos", rotulo: "Avisos" },
+  { href: "/plataforma/regras", rotulo: "Regras" },
+  { href: "/plataforma/equipe", rotulo: "Equipe" },
 ];
 
-export function AbasPlataforma({ pedidos }: { pedidos: number }) {
+export function AbasPlataforma({ pedidos, cobrar }: { pedidos: number; cobrar: number }) {
   const atual = usePathname();
   return (
     <nav aria-label="Painel da plataforma" className="mx-auto max-w-6xl overflow-x-auto px-4">
@@ -29,6 +34,9 @@ export function AbasPlataforma({ pedidos }: { pedidos: number }) {
                 {a.rotulo}
                 {a.href === "/plataforma/pedidos" && pedidos > 0 && (
                   <span className="rounded-full bg-marca-600 px-2 py-0.5 text-xs text-white">{pedidos}</span>
+                )}
+                {a.href === "/plataforma/cobrancas" && cobrar > 0 && (
+                  <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">{cobrar}</span>
                 )}
               </Link>
             </li>

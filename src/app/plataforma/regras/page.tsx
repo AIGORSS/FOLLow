@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { obterSessao } from "@/lib/sessao";
 import { Alerta, Cartao } from "@/components/ui";
 import { FormRegras, type Regras } from "./form-regras";
+import { FormCobrancaConfig } from "../gestao-forms";
+import type { Config } from "../tipos";
 
 export const metadata: Metadata = { title: "Plataforma · regras" };
 
@@ -12,11 +14,18 @@ export default async function PaginaRegras() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Regras e avisos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Regras</h1>
         <p className="mt-1 text-sm text-slate-600">Valem para todas as oficinas. Ao salvar, as situações das licenças são recalculadas na hora.</p>
       </div>
       {error && <Alerta>{error.message}</Alerta>}
       {regras && <Cartao><FormRegras regras={regras} /></Cartao>}
+      {regras && (
+        <Cartao>
+          <h2 className="font-bold">Cobrança, recibo e indicação</h2>
+          <p className="mb-4 mt-1 text-sm text-slate-600">Descontos para quem paga vários meses de uma vez, sua chave Pix, os dados do recibo e o bônus de indicação.</p>
+          <FormCobrancaConfig config={regras as unknown as Config} />
+        </Cartao>
+      )}
       <Cartao>
         <h2 className="font-bold">Como funciona</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">

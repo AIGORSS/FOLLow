@@ -4,7 +4,7 @@ import { cadastrar } from "../actions";
 import { Alerta, Campo } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
 
-export function FormCadastro() {
+export function FormCadastro({ indicacao }: { indicacao?: string }) {
   const [estado, acao] = useActionState(cadastrar, {});
   if (estado.sucesso) return <Alerta tipo="sucesso">{estado.sucesso}</Alerta>;
   const v = estado.valores ?? {};
@@ -12,6 +12,7 @@ export function FormCadastro() {
   return (
     <form action={acao} className="flex flex-col gap-4">
       {estado.erro && <Alerta>{estado.erro}</Alerta>}
+      {indicacao && <input type="hidden" name="indicacao" value={indicacao} />}
       <Campo rotulo="Seu nome" name="nome" autoComplete="name" required defaultValue={v.nome} erro={e.nome} />
       <Campo
         rotulo="Nome da oficina"

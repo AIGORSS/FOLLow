@@ -125,6 +125,7 @@ export default function PaginaApresentacao() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
           <Logo claro />
           <nav className="flex items-center gap-2 text-sm font-semibold">
+            <Link href="/planos" className="hidden rounded-lg px-3 py-2 min-[400px]:block text-[#e2e8f0] hover:bg-white/10">Planos</Link>
             <Link href="/entrar" className="rounded-lg px-3 py-2 text-[#e2e8f0] hover:bg-white/10">Entrar</Link>
             <Link href="/cadastro" className="rounded-lg bg-[#ea580c] px-3 py-2 text-white hover:bg-[#c2410c]">Criar conta</Link>
           </nav>

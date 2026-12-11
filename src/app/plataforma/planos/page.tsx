@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
-import { MODULOS } from "@/lib/licenca";
+import { MODULOS, dataBR } from "@/lib/licenca";
 import { Alerta, Cartao, Etiqueta } from "@/components/ui";
-import type { Plano } from "../tipos";
+import type { Cupom, Plano } from "../tipos";
+import { EditarCupom, FormCupom, FormVitrine } from "../gestao-forms";
 import { EditarPlano, NovoPlano } from "./form-plano";
 
 export const metadata: Metadata = { title: "Plataforma · planos" };
@@ -12,14 +13,21 @@ const limite = (v: number | null, unidade: string) => (v == null ? `${unidade} s
 
 export default async function PaginaPlanos() {
   const { supabase } = await obterSessao();
-  const { data, error } = await supabase.rpc("plataforma_planos");
+  const [{ data, error }, { data: c }] = await Promise.all([
+    supabase.rpc("plataforma_planos"),
+    supabase.rpc("plataforma_cupons"),
+  ]);
   const planos = (data ?? []) as Plano[];
+  const cupons = (c ?? []) as Cupom[];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Planos</h1>
-          <p className="mt-1 text-sm text-slate-600">Preço, limites e módulos. Mudanças valem na hora para todas as oficinas do plano.</p>
+          <p className="mt-1 text-sm text-slate-600">
+            Preço, limites e módulos. Mudanças valem na hora para todas as oficinas do plano. Os planos marcados em “Mostrar” aparecem
+            na <a href="/planos" target="_blank" className="font-semibold text-marca-700 hover:underline">página pública de preços</a>.
+          </p>
         </div>
         <NovoPlano />
       </div>
@@ -38,6 +46,7 @@ export default async function PaginaPlanos() {
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   {p.padrao && <Etiqueta cor="laranja">Padrão</Etiqueta>}
+                  {p.destaque && <Etiqueta cor="verde">Destaque</Etiqueta>}
                   {!p.ativo && <Etiqueta>Inativo</Etiqueta>}
                 </div>
               </div>
@@ -54,10 +63,41 @@ export default async function PaginaPlanos() {
               </ul>
               <p className="mt-3 text-xs text-slate-500">{p.oficinas} {p.oficinas === 1 ? "oficina usa" : "oficinas usam"} este plano</p>
               <EditarPlano plano={p} />
+              {p.ativo && <FormVitrine plano={p} />}
             </Cartao>
           </li>
         ))}
       </ul>
+
+      <section className="mt-4 grid gap-4 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <h2 className="text-lg font-bold">Cupons de desconto</h2>
+          <p className="mt-1 text-sm text-slate-600">Aplique na página da oficina. O desconto vale pelos meses do cupom e depois volta ao preço normal.</p>
+          <Cartao className="mt-3"><h3 className="mb-3 font-bold">Novo cupom</h3><FormCupom /></Cartao>
+        </div>
+        <ul className="flex flex-col gap-2 lg:col-span-3">
+          {cupons.length === 0 && <li className="text-sm text-slate-500">Nenhum cupom criado.</li>}
+          {cupons.map((x) => (
+            <li key={x.id}>
+              <Cartao className={`!p-4 ${x.ativo ? "" : "opacity-70"}`}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-lg font-bold">{x.codigo}</p>
+                    <p className="text-sm text-slate-600">
+                      −{String(x.desconto_pct).replace(".", ",")}% por {x.meses} {x.meses === 1 ? "mês" : "meses"} · usado {x.usos}
+                      {x.max_usos != null ? ` de ${x.max_usos}` : ""} {x.usos === 1 ? "vez" : "vezes"}
+                      {x.valido_ate ? ` · até ${dataBR(x.valido_ate)}` : ""}
+                    </p>
+                    {x.descricao && <p className="text-xs text-slate-500">{x.descricao}</p>}
+                  </div>
+                  {!x.ativo && <Etiqueta>Inativo</Etiqueta>}
+                </div>
+                <div className="mt-2"><EditarCupom cupom={x} /></div>
+              </Cartao>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
