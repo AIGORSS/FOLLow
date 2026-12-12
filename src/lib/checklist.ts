@@ -199,6 +199,35 @@ export const SITUACOES: { valor: Exclude<SituacaoItem, null>; rotulo: string; te
   { valor: "avaria", rotulo: "Problema", texto: "text-red-700" },
   { valor: "ausente", rotulo: "Ausente", texto: "text-slate-600" },
 ];
+/** Id de âncora de uma categoria de itens ("Acessórios e documentos" → "cat-acessorios-e-documentos"). */
+export const idCategoria = (categoria: string) =>
+  "cat-" + categoria.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export type Pendencia = { secao: string; texto: string };
+
+/** O que ainda falta no check-list, na ordem da tela: km, fotos obrigatórias e itens de cada categoria. */
+export function pendenciasChecklist(p: {
+  km: number | null; fotosFaltando: number; itens: { categoria: string; situacao: SituacaoItem }[];
+}): Pendencia[] {
+  const lista: Pendencia[] = [];
+  if (p.km == null) lista.push({ secao: "entrada", texto: "km" });
+  if (p.fotosFaltando > 0) lista.push({ secao: "fotos-veiculo", texto: `${p.fotosFaltando} ${p.fotosFaltando === 1 ? "foto" : "fotos"}` });
+  for (const [categoria, itens] of agruparPorCategoria(p.itens)) {
+    const n = itens.filter((i) => !i.situacao).length;
+    if (n > 0) lista.push({ secao: idCategoria(categoria), texto: `${n} em ${categoria}` });
+  }
+  return lista;
+}
+
+/** Confere o km digitado com o último conhecido do veículo. Devolve um aviso ou null. */
+export function avisoKm(km: number | null, anterior: number | null | undefined): string | null {
+  if (km == null || anterior == null || anterior <= 0) return null;
+  const fmt = (n: number) => n.toLocaleString("pt-BR");
+  if (km < anterior) return `Menor que o último registro deste veículo (${fmt(anterior)} km). Confira o painel.`;
+  if (km - anterior > 20000) return `${fmt(km - anterior)} km a mais que o último registro (${fmt(anterior)} km). Confira se não sobrou um dígito.`;
+  return null;
+}
+
 export const rotuloSituacao = (s: SituacaoItem) => SITUACOES.find((x) => x.valor === s)?.rotulo ?? "—";
 
 /** Fotos guiadas do veículo. As obrigatórias precisam existir para finalizar o check-list de entrada. */

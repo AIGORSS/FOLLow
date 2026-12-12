@@ -178,3 +178,28 @@ describe("região da avaria", () => {
     expect(regiaoAvaria(16, 33)).toBe("Retrovisor esquerdo");
   });
 });
+
+describe("pendências e km", () => {
+  it("lista o que falta na ordem da tela", async () => {
+    const { pendenciasChecklist } = await import("./checklist");
+    expect(pendenciasChecklist({
+      km: null, fotosFaltando: 2,
+      itens: [
+        { categoria: "Externo", situacao: "ok" }, { categoria: "Externo", situacao: null },
+        { categoria: "Acessórios e documentos", situacao: null }, { categoria: "Pneus", situacao: "atencao" },
+      ],
+    })).toEqual([
+      { secao: "entrada", texto: "km" },
+      { secao: "fotos-veiculo", texto: "2 fotos" },
+      { secao: "cat-externo", texto: "1 em Externo" },
+      { secao: "cat-acessorios-e-documentos", texto: "1 em Acessórios e documentos" },
+    ]);
+  });
+  it("avisa km menor ou com salto grande", async () => {
+    const { avisoKm } = await import("./checklist");
+    expect(avisoKm(48000, 48210)).toMatch(/Menor/);
+    expect(avisoKm(78210, 48210)).toMatch(/30\.000 km a mais/);
+    expect(avisoKm(49000, 48210)).toBeNull();
+    expect(avisoKm(1000, null)).toBeNull();
+  });
+});

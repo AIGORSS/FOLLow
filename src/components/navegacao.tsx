@@ -132,6 +132,9 @@ export function NavInferior({
     return () => window.removeEventListener("keydown", esc);
   }, [aberto]);
 
+  // Modo foco: no preenchimento do check-list a barra sai para não tirar a pessoa da tela por engano.
+  if (/^\/atendimentos\/[^/]+\/checklist/.test(caminho)) return null;
+
   const colunas = inferior.length + 1 + (novo ? 1 : 0);
   const antes = novo ? inferior.slice(0, 2) : inferior;
   const depois = novo ? inferior.slice(2) : [];

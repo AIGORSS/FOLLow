@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
+  POSICOES_FOTO, SITUACOES, agruparPorCategoria, avisoKm, idCategoria, novoId, pendenciasChecklist, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
   situacaoPorMedida, textoMarcaDagua, type DadosChecklist,
 } from "@/lib/checklist";
 import { comprimirImagem } from "@/lib/imagem";
@@ -53,14 +53,44 @@ const ATIVO: Record<Exclude<SituacaoItem, null>, string> = {
 
 const campo = "min-h-10 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-marca-500";
 
-function Secao({ id, titulo, children, extra }: { id?: string; titulo: string; children: React.ReactNode; extra?: React.ReactNode }) {
+/** Cor parada (antes de escolher), ícone e borda da linha de cada situação. */
+const PARADO: Record<Exclude<SituacaoItem, null>, string> = {
+  ok: "border-green-200 text-green-700",
+  atencao: "border-amber-200 text-amber-700",
+  avaria: "border-red-200 text-red-700",
+  ausente: "border-slate-300 text-slate-600",
+};
+const ICONE_SITUACAO: Record<Exclude<SituacaoItem, null>, string> = { ok: "✓", atencao: "!", avaria: "✕", ausente: "–" };
+const BORDA_LINHA: Record<Exclude<SituacaoItem, null>, string> = {
+  ok: "border-l-green-500", atencao: "border-l-amber-500", avaria: "border-l-red-500", ausente: "border-l-slate-400",
+};
+
+type Recolher = { aberta: boolean; alternar: () => void; resumo?: React.ReactNode };
+
+function Secao({ id, titulo, children, extra, recolher }: {
+  id?: string; titulo: string; children: React.ReactNode; extra?: React.ReactNode; recolher?: Recolher;
+}) {
+  const aberta = recolher ? recolher.aberta : true;
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="font-semibold">{titulo}</h2>
-        {extra}
+    <section id={id} className="scroll-mt-44 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 md:scroll-mt-32">
+      <div className={cx("flex items-center justify-between gap-2", aberta && "mb-3")}>
+        {recolher ? (
+          <button
+            type="button" onClick={recolher.alternar} aria-expanded={aberta} aria-controls={id ? `${id}-corpo` : undefined}
+            className="-my-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+          >
+            <span aria-hidden className={cx("text-slate-400 transition-transform", aberta && "rotate-90")}>›</span>
+            <span className="min-w-0">
+              <span className="block font-semibold">{titulo}</span>
+              {!aberta && recolher.resumo && <span className="block text-xs text-slate-500">{recolher.resumo}</span>}
+            </span>
+          </button>
+        ) : (
+          <h2 className="font-semibold">{titulo}</h2>
+        )}
+        {(aberta || !recolher) && extra}
       </div>
-      {children}
+      <div id={id ? `${id}-corpo` : undefined} hidden={!aberta}>{children}</div>
     </section>
   );
 }
@@ -111,6 +141,12 @@ export function EditorChecklist({
   const [link, setLink] = useState<{ url: string; telefone: string | null } | null>(linkInicial ? { url: linkInicial, telefone: null } : null);
   const [gerandoLink, setGerandoLink] = useState(false);
   const router = useRouter();
+  // Categorias de itens: só a primeira com pendência começa aberta; as outras mostram o resumo.
+  const [abertas, setAbertas] = useState<Record<string, boolean>>(() => {
+    const grupos = agruparPorCategoria(checklist.itens);
+    const primeira = grupos.find(([, l]) => l.some((i) => !i.situacao))?.[0];
+    return { video: false, ...Object.fromEntries(grupos.map(([c]) => [idCategoria(c), c === primeira])) };
+  });
   const assinatura = useRef<AssinaturaHandle>(null);
   const primeiraRender = useRef(true);
 
@@ -213,6 +249,36 @@ export function EditorChecklist({
   const alterar = (parcial: Partial<DadosChecklist>) => setDados((d) => ({ ...d, ...parcial }));
   const alterarItem = (indice: number, parcial: Partial<DadosChecklist["itens"][number]>) =>
     setDados((d) => ({ ...d, itens: d.itens.map((i, k) => (k === indice ? { ...i, ...parcial } : i)) }));
+
+  /** Abre a seção (se recolhida) e rola até ela. */
+  function irPara(secao: string) {
+    setAbertas((a) => (secao in a ? { ...a, [secao]: true } : a));
+    setTimeout(() => document.getElementById(secao)?.scrollIntoView({ behavior: "smooth", block: "start" }), 40);
+  }
+
+  /** Categoria completa: recolhe e abre a próxima com pendência (ou leva às avarias). */
+  function concluirCategoria(categoria: string, itens: DadosChecklist["itens"]) {
+    const grupos = agruparPorCategoria(itens);
+    const k = grupos.findIndex(([c]) => c === categoria);
+    const proxima = [...grupos.slice(k + 1), ...grupos.slice(0, k)].find(([, l]) => l.some((i) => !i.situacao))?.[0];
+    setAbertas((a) => ({ ...a, [idCategoria(categoria)]: false, ...(proxima ? { [idCategoria(proxima)]: true } : {}) }));
+    setTimeout(() => document.getElementById(proxima ? idCategoria(proxima) : "avarias")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+
+  /** Marca a situação de um item; se fechou a categoria com OK/Ausente, segue para a próxima. */
+  function marcar(indice: number, situacao: SituacaoItem) {
+    const categoria = dados.itens[indice].categoria;
+    const faltam = (l: DadosChecklist["itens"]) => l.filter((i) => i.categoria === categoria && !i.situacao).length;
+    const novos = dados.itens.map((i, k) => (k === indice ? { ...i, situacao } : i));
+    alterarItem(indice, { situacao });
+    if (faltam(dados.itens) > 0 && faltam(novos) === 0 && (situacao === "ok" || situacao === "ausente")) concluirCategoria(categoria, novos);
+  }
+
+  function restantesOk(categoria: string) {
+    const novos = dados.itens.map((i) => (i.categoria === categoria && !i.situacao ? { ...i, situacao: "ok" as const } : i));
+    setDados((d) => ({ ...d, itens: d.itens.map((i) => (i.categoria === categoria && !i.situacao ? { ...i, situacao: "ok" } : i)) }));
+    concluirCategoria(categoria, novos);
+  }
   const alterarAvaria = (indice: number, parcial: Partial<Avaria>) =>
     setDados((d) => ({ ...d, avarias: d.avarias.map((a, k) => (k === indice ? { ...a, ...parcial } : a)) }));
   const alterarPertence = (id: string, parcial: Partial<DadosChecklist["pertences"][number]>) =>
@@ -356,6 +422,11 @@ export function EditorChecklist({
       document.getElementById("entrada")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
+    const alertaKm = avisoKm(dados.km, kmAnterior);
+    if (alertaKm && !confirm(`Quilometragem: ${alertaKm}\n\nFinalizar mesmo assim?`)) {
+      document.getElementById("entrada")?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     if (faltandoPosicoes.length) {
       setErro(`Faltam fotos obrigatórias: ${faltandoPosicoes.map((p) => p.rotulo).join(", ")}.`);
       document.getElementById("fotos-veiculo")?.scrollIntoView({ behavior: "smooth" });
@@ -381,22 +452,60 @@ export function EditorChecklist({
 
   const resumo = resumoItens(dados.itens);
   const textoStatus = {
-    salvo: "Salvo", pendente: "Alterações não salvas", salvando: "Salvando…", erro: "Erro ao salvar",
-    offline: "Salvo no aparelho",
+    salvo: "Salvo", pendente: "Salvando…", salvando: "Salvando…", erro: "Erro ao salvar",
+    offline: "No aparelho",
   }[status];
   const video = fotosDe("video:volta").at(-1);
   const avulsas = fotos.filter((f) => !f.referencia);
   const obrigatorias = POSICOES_FOTO.filter((p) => p.obrigatoria);
+  const grupos = agruparPorCategoria(dados.itens);
+  const pendencias = pendenciasChecklist({ km: dados.km, fotosFaltando: faltandoPosicoes.length, itens: dados.itens });
+  const totalFotos = fotos.filter((f) => !f.referencia?.startsWith("video:")).length;
+  const passos = resumo.total + 1 + (saida ? 0 : obrigatorias.length);
+  const feitos = resumo.total - resumo.pendente + (dados.km != null ? 1 : 0) + (saida ? 0 : obrigatorias.length - faltandoPosicoes.length);
+  const progresso = Math.round((feitos / Math.max(1, passos)) * 100);
+  const alertaKm = avisoKm(dados.km, kmAnterior);
+  const atalhos: { id: string; rotulo: string; feito: boolean; contagem?: string }[] = [
+    { id: "entrada", rotulo: saida ? "Saída" : "Entrada", feito: dados.km != null },
+    ...(saida ? [] : [{ id: "fotos-veiculo", rotulo: "Fotos", feito: faltandoPosicoes.length === 0, contagem: `${obrigatorias.length - faltandoPosicoes.length}/${obrigatorias.length}` }]),
+    ...grupos.map(([c, l]) => {
+      const f = l.filter((i) => i.situacao).length;
+      return { id: idCategoria(c), rotulo: c, feito: f === l.length, contagem: `${f}/${l.length}` };
+    }),
+    { id: "avarias", rotulo: "Avarias", feito: false, contagem: dados.avarias.length ? String(dados.avarias.length) : undefined },
+    { id: "pertences", rotulo: "Pertences", feito: false, contagem: dados.pertences.length ? String(dados.pertences.length) : undefined },
+    { id: "assinatura", rotulo: "Assinatura", feito: false },
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="sticky top-[57px] z-10 -mx-4 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/95 px-4 py-2 text-sm backdrop-blur md:top-0 md:mx-0 md:rounded-lg md:border">
-        <span className="text-slate-600">
-          {resumo.total - resumo.pendente}/{resumo.total} itens · {dados.avarias.length} avarias · {fotos.filter((f) => !f.referencia?.startsWith("video:")).length} fotos
-        </span>
-        <span aria-live="polite" className={cx("font-medium", status === "erro" ? "text-red-700" : status === "salvo" ? "text-green-700" : "text-slate-500")}>
-          {enviandoFotos > 0 ? `Enviando ${enviandoFotos} arquivo(s)…` : textoStatus}
-        </span>
+    <div className="flex flex-col gap-4 pb-24 md:pb-0">
+      <div className="sticky top-[57px] z-10 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 pb-2 pt-2 backdrop-blur md:top-0 md:mx-0 md:rounded-lg md:border">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="font-semibold tabular-nums">
+            {resumo.total - resumo.pendente}/{resumo.total} itens
+            <span className="font-normal text-slate-500"> · {dados.avarias.length} {dados.avarias.length === 1 ? "avaria" : "avarias"} · {totalFotos} {totalFotos === 1 ? "foto" : "fotos"}</span>
+          </span>
+          <span aria-live="polite" className={cx("shrink-0 font-medium", status === "erro" ? "text-red-700" : status === "salvo" ? "text-green-700" : "text-slate-500")}>
+            {enviandoFotos > 0 ? `Enviando ${enviandoFotos}…` : textoStatus}
+          </span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Progresso do check-list" aria-valuenow={progresso} aria-valuemin={0} aria-valuemax={100}>
+          <div className={cx("h-full rounded-full transition-[width] duration-300", progresso === 100 ? "bg-green-600" : "bg-marca-600")} style={{ width: `${progresso}%` }} />
+        </div>
+        <nav aria-label="Seções do check-list" className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:px-0">
+          {atalhos.map((t) => (
+            <button
+              key={t.id} type="button" onClick={() => irPara(t.id)}
+              className={cx(
+                "inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium",
+                t.feito ? "border-green-200 bg-green-50 text-green-800" : "border-slate-300 bg-white text-slate-700",
+              )}
+            >
+              {t.feito ? <span aria-hidden>✓</span> : t.contagem && <span className="tabular-nums text-slate-500">{t.contagem}</span>}
+              {t.rotulo}
+            </button>
+          ))}
+        </nav>
       </div>
       {(!online || pendentes > 0) && (
         <div role="status" className="-mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -431,8 +540,10 @@ export function EditorChecklist({
                 const d = e.target.value.replace(/\D/g, "");
                 alterar({ km: d ? Math.min(Number(d), 9_999_999) : null });
               }}
-              className="min-h-11 rounded-lg border border-slate-300 px-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-marca-500"
+              aria-describedby={alertaKm ? "km-aviso" : undefined}
+              className={cx("min-h-11 rounded-lg border px-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-marca-500 sm:max-w-xs", alertaKm ? "border-amber-500" : "border-slate-300")}
             />
+            {alertaKm && <p id="km-aviso" role="status" className="text-sm font-medium text-amber-700">⚠ {alertaKm}</p>}
             <BotaoLerDaFoto
               rotulo="Ler km pela foto do painel"
               caracteres="0123456789KMkm.: "
@@ -468,7 +579,7 @@ export function EditorChecklist({
         id="fotos-veiculo"
         titulo="Fotos do veículo"
         extra={!saida && (
-          <span className={cx("text-xs font-semibold", faltandoPosicoes.length ? "text-marca-700" : "text-green-700")}>
+          <span className={cx("text-xs font-semibold", faltandoPosicoes.length ? "text-amber-700" : "text-green-700")}>
             {obrigatorias.length - faltandoPosicoes.length}/{obrigatorias.length} obrigatórias
           </span>
         )}
@@ -513,7 +624,10 @@ export function EditorChecklist({
         </div>
       </Secao>
 
-      <Secao id="video" titulo="Vídeo da volta no carro" extra={<span className="text-xs text-slate-500">opcional · até 1 min</span>}>
+      <Secao
+        id="video" titulo="Vídeo da volta no carro" extra={<span className="text-xs text-slate-500">opcional · até 1 min</span>}
+        recolher={{ aberta: abertas.video || !!video, alternar: () => setAbertas((a) => ({ ...a, video: !(a.video || !!video) })), resumo: video ? "✓ Vídeo registrado" : "Opcional: filme a volta no carro" }}
+      >
         {video ? (
           <div className="flex flex-col gap-2">
             <video src={video.url} controls playsInline preload="metadata" aria-label="Vídeo da volta no carro"
@@ -537,25 +651,34 @@ export function EditorChecklist({
         )}
       </Secao>
 
-      {agruparPorCategoria(dados.itens).map(([categoria, itens]) => {
-        const feitos = itens.filter((i) => i.situacao).length;
+      {grupos.map(([categoria, itens]) => {
+        const feitosCat = itens.filter((i) => i.situacao).length;
+        const idCat = idCategoria(categoria);
+        const problemas = itens.filter((i) => i.situacao === "atencao" || i.situacao === "avaria").length;
         return (
           <Secao
             key={categoria}
+            id={idCat}
             titulo={categoria}
+            recolher={{
+              aberta: !!abertas[idCat],
+              alternar: () => setAbertas((a) => ({ ...a, [idCat]: !a[idCat] })),
+              resumo: feitosCat === itens.length
+                ? `✓ ${itens.length} verificados${problemas ? ` · ${problemas} com atenção ou problema` : ""}`
+                : `${feitosCat} de ${itens.length} verificados`,
+            }}
             extra={
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500">{feitos}/{itens.length}</span>
-                <button
-                  type="button"
-                  onClick={() => setDados((d) => ({
-                    ...d,
-                    itens: d.itens.map((i) => (i.categoria === categoria && !i.situacao ? { ...i, situacao: "ok" } : i)),
-                  }))}
-                  className="rounded-md border border-green-600 px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-50"
-                >
-                  Restantes OK
-                </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="text-xs tabular-nums text-slate-500">{feitosCat}/{itens.length}</span>
+                {feitosCat < itens.length && (
+                  <button
+                    type="button"
+                    onClick={() => restantesOk(categoria)}
+                    className="botao-3d botao-3d-claro inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-green-200 bg-white px-2.5 text-xs font-semibold text-green-700 hover:bg-green-50"
+                  >
+                    <span aria-hidden>✓</span> Resto OK
+                  </button>
+                )}
               </div>
             }
           >
@@ -564,7 +687,7 @@ export function EditorChecklist({
                 const ref = `item:${i.indice}`;
                 const comProblema = i.situacao === "avaria" || i.situacao === "atencao";
                 return (
-                  <li key={i.indice} className="py-2.5">
+                  <li key={i.indice} className={cx("-mx-4 border-l-4 py-2.5 pl-3 pr-4 sm:-mx-5 sm:pl-4 sm:pr-5", i.situacao ? BORDA_LINHA[i.situacao] : "border-l-transparent")}>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm font-medium">
                         {i.item}
@@ -584,12 +707,13 @@ export function EditorChecklist({
                             key={b.valor}
                             type="button"
                             aria-pressed={i.situacao === b.valor}
-                            onClick={() => alterarItem(i.indice, { situacao: i.situacao === b.valor ? null : b.valor })}
+                            onClick={() => marcar(i.indice, i.situacao === b.valor ? null : b.valor)}
                             className={cx(
-                              "min-h-10 rounded-lg border px-1 text-xs font-semibold sm:text-sm",
-                              i.situacao === b.valor ? ATIVO[b.valor] : "border-slate-300 bg-white text-slate-600",
+                              "botao-3d inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold sm:text-sm",
+                              i.situacao === b.valor ? `botao-3d-primario ${ATIVO[b.valor]}` : `botao-3d-claro bg-white ${PARADO[b.valor]}`,
                             )}
                           >
+                            <span aria-hidden className="text-sm leading-none">{ICONE_SITUACAO[b.valor]}</span>
                             {b.rotulo}
                           </button>
                         ))}
@@ -663,7 +787,7 @@ export function EditorChecklist({
         );
       })}
 
-      <Secao titulo="Avarias na lataria">
+      <Secao id="avarias" titulo="Avarias na lataria">
         <p className="mb-3 text-sm text-slate-600">
           {saida
             ? "Marque só o que for novo. Os círculos cinza tracejados são as avarias registradas na entrada."
@@ -739,7 +863,7 @@ export function EditorChecklist({
         </div>
       </Secao>
 
-      <Secao titulo={saida ? "Conferência de pertences" : "Pertences do cliente"}>
+      <Secao id="pertences" titulo={saida ? "Conferência de pertences" : "Pertences do cliente"}>
         {saida ? (
           dados.pertences.length === 0 ? (
             <p className="text-sm text-slate-500">Nenhum pertence registrado na entrada.</p>
@@ -899,15 +1023,41 @@ export function EditorChecklist({
         </div>
         <CampoAssinatura ref={assinatura} />
         {resumo.pendente > 0 && (
-          <p className="mt-3 text-sm text-marca-700">Atenção: {resumo.pendente} item(ns) não verificados.</p>
+          <p className="mt-3 text-sm text-amber-700">Atenção: {resumo.pendente} item(ns) não verificados.</p>
         )}
         {faltandoPosicoes.length > 0 && (
-          <p className="mt-1 text-sm text-marca-700">Faltam fotos: {faltandoPosicoes.map((p) => p.rotulo).join(", ")}.</p>
+          <p className="mt-1 text-sm text-amber-700">Faltam fotos: {faltandoPosicoes.map((p) => p.rotulo).join(", ")}.</p>
         )}
         <Botao type="button" onClick={finalizar} disabled={finalizando} className="mt-4 w-full">
           {finalizando ? "Finalizando…" : "Finalizar check-list"}
         </Botao>
       </Secao>
+
+      {/* Rodapé fixo: o que falta (tocável) e o próximo passo. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_24px_-14px_rgb(15_23_42/0.35)] backdrop-blur md:sticky md:rounded-xl md:border md:pb-2">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            {pendencias.length ? (
+              <>
+                <p className="text-xs font-semibold text-amber-700">Falta{pendencias.length > 1 ? "m" : ""}</p>
+                <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+                  {pendencias.map((p) => (
+                    <button key={p.secao} type="button" onClick={() => irPara(p.secao)}
+                      className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-800">
+                      {p.texto}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm font-semibold text-green-700">✓ Tudo verificado</p>
+            )}
+          </div>
+          <Botao type="button" className="shrink-0" onClick={() => irPara(pendencias[0]?.secao ?? "assinatura")}>
+            {pendencias.length ? "Próximo" : "Assinar"}
+          </Botao>
+        </div>
+      </div>
     </div>
   );
 }

@@ -93,6 +93,13 @@ O check-list é completo. O que pesa hoje é **o tamanho e o ritmo da tela**, n�
    mais comuns e itens que mais viram orçamento.
 10. **Lembrete de saída**: carro marcado como pronto sem check-list de saída iniciado gera aviso no painel.
 
+## Situação
+
+**Leva 1 implementada (12/12/2026):** modo foco (sem a barra inferior do app), rodapé fixo com pendências tocáveis e
+botão "Próximo", barra de progresso com atalhos para cada seção, categorias que recolhem sozinhas ao serem concluídas
+(com OK ou Ausente) e abrem a próxima, botões de situação com ícone e cor e borda colorida na linha, avisos em âmbar e
+aviso de km (menor que o último registro ou salto acima de 20.000 km, com confirmação ao finalizar).
+
 ## Ordem sugerida de implementação
 
 1. Modo foco + rodapé com progresso e pendências tocáveis (design 1 e 4).
