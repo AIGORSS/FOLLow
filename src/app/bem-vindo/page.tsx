@@ -55,7 +55,7 @@ export default async function PaginaBemVindo() {
               ) : perfil?.papel !== "admin" ? (
                 <p className="mt-3 text-sm text-slate-600">Fale com o responsável pela oficina.</p>
               ) : null}
-              <a href="/bem-vindo" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+              <a href="/bem-vindo" className="botao-3d botao-3d-claro mt-3 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
                 Verificar de novo
               </a>
             </>
@@ -88,7 +88,7 @@ export default async function PaginaBemVindo() {
               {chavePublicaPush() && (
                 <div className="mt-4"><AvisosAparelho chavePublica={chavePublicaPush()} /></div>
               )}
-              <a href="/bem-vindo" className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+              <a href="/bem-vindo" className="botao-3d botao-3d-claro mt-4 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
                 Já foi liberada? Verificar de novo
               </a>
             </>

@@ -235,7 +235,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
                       </button>
                     ))}
                     {i.whatsapp && (
-                      <a href={i.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100">
+                      <a href={i.whatsapp} target="_blank" rel="noopener noreferrer" className="botao-3d botao-3d-claro inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100">
                         <Icone nome="conversa" /> Chamar no WhatsApp
                       </a>
                     )}

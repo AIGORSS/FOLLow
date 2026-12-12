@@ -42,7 +42,7 @@ export default async function PaginaModelos() {
       <div className="flex flex-wrap gap-2">
         {MODELOS_PRONTOS.filter((p) => !modelos.some((m) => m.nome.toLowerCase() === p.nome.toLowerCase())).map((p) => (
           <Link key={p.id} href={`/ajustes/modelos/novo?pronto=${p.id}`}
-            className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
+            className="botao-3d botao-3d-claro inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
             + {p.nome}
           </Link>
         ))}

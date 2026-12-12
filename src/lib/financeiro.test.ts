@@ -79,3 +79,16 @@ describe("financeiro", () => {
     expect(financeiroRegularizado("credito_autorizado")).toBe(true);
   });
 });
+
+describe("caixaDiaADia", () => {
+  it("preenche dias vazios e repete o acumulado", async () => {
+    const { caixaDiaADia, fluxoDeCaixa } = await import("./financeiro");
+    const f = fluxoDeCaixa([{ dia: "2026-12-02", valor: 100 }], [{ dia: "2026-12-04", valor: 30 }]);
+    expect(caixaDiaADia(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"], f.dias)).toEqual([
+      { dia: "2026-12-01", entradas: 0, saidas: 0, acumulado: 0 },
+      { dia: "2026-12-02", entradas: 100, saidas: 0, acumulado: 100 },
+      { dia: "2026-12-03", entradas: 0, saidas: 0, acumulado: 100 },
+      { dia: "2026-12-04", entradas: 0, saidas: 30, acumulado: 70 },
+    ]);
+  });
+});

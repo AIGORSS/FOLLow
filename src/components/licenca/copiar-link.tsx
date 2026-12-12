@@ -10,7 +10,7 @@ export function CopiarLink({ link }: { link: string }) {
       <input readOnly value={link} aria-label="Seu link de indicação" onFocus={(e) => e.currentTarget.select()}
         className="min-h-10 w-full min-w-0 flex-1 rounded-lg border border-green-200 bg-white px-3 text-sm text-slate-800" />
       <div className="flex gap-2">
-        <button type="button" className="min-h-10 rounded-lg border border-green-300 bg-white px-3 font-semibold hover:bg-green-100"
+        <button type="button" className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-green-300 bg-white px-3 font-semibold hover:bg-green-100"
           onClick={async () => { try { await navigator.clipboard.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* sem permissão */ } }}>
           {copiado ? "Copiado!" : "Copiar"}
         </button>

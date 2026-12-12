@@ -644,7 +644,7 @@ export function EditorChecklist({
                             type="button"
                             onClick={() => orcar(i.indice)}
                             disabled={orcando !== null}
-                            className="min-h-10 rounded-lg border border-marca-600 px-3 text-xs font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-50"
+                            className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-marca-600 px-3 text-xs font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-50"
                           >
                             {orcando === i.indice ? "Incluindo…" : "+ Adicionar ao orçamento"}
                           </button>
@@ -673,7 +673,7 @@ export function EditorChecklist({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
             <span>Na última visita este veículo tinha {avariasAnteriores.length} avaria(s) registrada(s).</span>
             <button type="button" onClick={copiarAnteriores}
-              className="min-h-10 rounded-lg border border-amber-600 bg-white px-3 text-xs font-semibold text-amber-800">
+              className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-amber-600 bg-white px-3 text-xs font-semibold text-amber-800">
               Copiar como pré-existentes
             </button>
           </div>
@@ -872,7 +872,7 @@ export function EditorChecklist({
                   );
                 })()}
                 <button type="button" onClick={() => navigator.clipboard?.writeText(link.url)}
-                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">
+                  className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">
                   Copiar link
                 </button>
                 <button type="button" onClick={enviarParaAssinar} disabled={gerandoLink}

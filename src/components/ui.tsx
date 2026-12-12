@@ -13,16 +13,24 @@ type Variante = keyof typeof variantes;
 const baseBotao =
   "botao-3d inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold min-h-11 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600";
 
+/** Se a tela pede outra cor de fundo (ex.: verde em "Concluir"), ela vence a cor padrão da variante. */
+function classesBotao(variante: Variante, className?: string) {
+  const v = className && /(^|\s)bg-(?!marca-600)[a-z]+-\d/.test(className)
+    ? variantes[variante].replace(/(^|\s)(hover:|disabled:)?bg-[^\s]+/g, "")
+    : variantes[variante];
+  return cx(baseBotao, v, className);
+}
+
 export function Botao({
   variante = "primario", className, ...props
 }: ComponentProps<"button"> & { variante?: Variante }) {
-  return <button className={cx(baseBotao, variantes[variante], className)} {...props} />;
+  return <button className={classesBotao(variante, className)} {...props} />;
 }
 
 export function BotaoLink({
   variante = "primario", className, ...props
 }: ComponentProps<typeof Link> & { variante?: Variante }) {
-  return <Link className={cx(baseBotao, variantes[variante], className)} {...props} />;
+  return <Link className={classesBotao(variante, className)} {...props} />;
 }
 
 const baseInput =

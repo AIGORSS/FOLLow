@@ -127,7 +127,7 @@ export function FormNovoAtendimento({
                   role="radio"
                   aria-checked={clienteNovo === o.novo}
                   onClick={() => setClienteNovo(o.novo)}
-                  className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 aria-checked:border-marca-600 aria-checked:bg-marca-50 aria-checked:text-marca-700"
+                  className="botao-3d botao-3d-claro min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 aria-checked:border-marca-600 aria-checked:bg-marca-50 aria-checked:text-marca-700"
                 >
                   {o.rotulo}
                 </button>

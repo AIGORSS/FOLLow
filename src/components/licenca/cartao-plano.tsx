@@ -70,7 +70,7 @@ export function CartaoPlano({ licenca, faturas = [], origem = "" }: { licenca: M
       )}
       {zap && (
         <a href={`${zap}?text=${encodeURIComponent("Olá! Quero falar sobre o meu plano do AutoSyn.")}`} target="_blank" rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+          className="botao-3d botao-3d-claro mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
           Renovar ou mudar de plano
         </a>
       )}

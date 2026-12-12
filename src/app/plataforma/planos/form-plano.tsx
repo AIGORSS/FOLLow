@@ -62,7 +62,7 @@ export function EditarPlano({ plano }: { plano: Plano }) {
       <button type="button" onClick={() => setAberto(false)} className="mt-2 min-h-10 text-sm font-semibold text-slate-600">Cancelar</button>
     </div>
   ) : (
-    <button type="button" onClick={() => setAberto(true)} className="mt-3 min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
+    <button type="button" onClick={() => setAberto(true)} className="botao-3d botao-3d-claro mt-3 min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
       Editar
     </button>
   );

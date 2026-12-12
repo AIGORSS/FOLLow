@@ -148,7 +148,7 @@ export function NavInferior({
                 <p className="truncate text-xs text-slate-500">{papelNome} · {oficina}</p>
               </div>
               <form action={sair}>
-                <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
+                <button className="botao-3d botao-3d-claro rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
               </form>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -157,7 +157,7 @@ export function NavInferior({
                   key={i.href}
                   href={i.href}
                   aria-current={ativo(caminho, i) ? "page" : undefined}
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 px-2 py-3 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:border-marca-600 aria-[current=page]:text-marca-700"
+                  className="botao-3d botao-3d-claro flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 px-2 py-3 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:border-marca-600 aria-[current=page]:text-marca-700"
                 >
                   <Icone d={i.icone} className="h-6 w-6" />
                   {i.rotulo}
@@ -165,7 +165,7 @@ export function NavInferior({
               ))}
             </div>
             {plataforma && (
-              <Link href="/plataforma" className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
+              <Link href="/plataforma" className="botao-3d botao-3d-claro mt-2 flex min-h-11 items-center justify-center rounded-xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
                 Gerenciar plataforma
               </Link>
             )}

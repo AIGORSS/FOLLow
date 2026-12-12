@@ -56,7 +56,7 @@ export function AutorizarRetirada({ token, autorizado }: { token: string; autori
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pendente} className={botao}>{pendente ? "Enviando…" : "Autorizar"}</button>
-        <button type="button" disabled={pendente} className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium" onClick={() => setAberto(false)}>Voltar</button>
+        <button type="button" disabled={pendente} className="botao-3d botao-3d-claro min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium" onClick={() => setAberto(false)}>Voltar</button>
       </div>
       {erro && <Alerta>{erro}</Alerta>}
     </form>

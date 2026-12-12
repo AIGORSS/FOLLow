@@ -70,7 +70,7 @@ export function LinhaConta({ d, situacao }: { d: Despesa; situacao: SituacaoDesp
           </>
         ) : (
           <>
-            <button type="button" className="min-h-11 rounded-lg border border-green-700 px-4 text-sm font-semibold text-green-800 hover:bg-green-50"
+            <button type="button" className="botao-3d botao-3d-claro min-h-11 rounded-lg border border-green-700 px-4 text-sm font-semibold text-green-800 hover:bg-green-50"
               onClick={() => setPagando(true)}>
               Pagar
             </button>

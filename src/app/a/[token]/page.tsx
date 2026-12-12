@@ -221,7 +221,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
 
       <div className="flex flex-wrap gap-2 text-sm">
         {d.checklist_entrada && (
-          <Link href={`/c/${token}`} className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-medium hover:bg-slate-50">
+          <Link href={`/c/${token}`} className="botao-3d botao-3d-claro rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-medium hover:bg-slate-50">
             Check-list de entrada
           </Link>
         )}

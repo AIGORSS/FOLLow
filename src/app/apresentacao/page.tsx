@@ -144,7 +144,7 @@ export default function PaginaApresentacao() {
               <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#2563eb] px-6 text-base font-semibold text-white hover:bg-[#1d4ed8]">
                 Pedir acesso para minha oficina
               </Link>
-              <Link href="/entrar" className="flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 text-base font-semibold text-white hover:bg-white/10">
+              <Link href="/entrar" className="botao-3d botao-3d-escuro flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 text-base font-semibold text-white hover:bg-white/10">
                 Já tenho conta
               </Link>
             </div>
@@ -256,7 +256,7 @@ export default function PaginaApresentacao() {
               <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#2563eb] px-6 font-semibold text-white hover:bg-[#1d4ed8]">
                 Criar conta
               </Link>
-              <Link href="/entrar" className="flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 font-semibold text-white hover:bg-white/10">
+              <Link href="/entrar" className="botao-3d botao-3d-escuro flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 font-semibold text-white hover:bg-white/10">
                 Entrar
               </Link>
             </div>
