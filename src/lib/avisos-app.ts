@@ -46,13 +46,18 @@ export function avisoComentario(e: {
 }): AvisoApp {
   const texto = (e.texto ?? "").trim();
   const tipo: TipoAvisoApp = texto.startsWith("Pedido de peça") ? "peca" : /assinou o check-list/.test(texto) ? "assinatura" : "comentario";
-  const titulo = tipo === "peca" ? "Pedido de peça" : tipo === "assinatura" ? "Check-list assinado" : `Comentário${e.autor ? ` de ${e.autor.split(" ")[0]}` : ""}`;
+  const comComentario = tipo === "assinatura" && texto.includes("Comentário do cliente:");
+  const titulo = tipo === "peca" ? "Pedido de peça"
+    : tipo === "assinatura" ? (comComentario ? "Check-list assinado com comentário" : "Check-list assinado")
+    : `Comentário${e.autor ? ` de ${e.autor.split(" ")[0]}` : ""}`;
+  // Com comentário, o aviso mostra o que o cliente escreveu (o resto da frase é sempre igual).
+  const resumo = comComentario ? `${texto.split(" assinou ")[0]}: ${texto.split("Comentário do cliente:")[1].trim()}` : texto;
   return {
     id: `ev:${e.id}`,
     tipo,
     quando: e.created_at,
     titulo,
-    texto: `${rotulo(e.atendimentos)} · ${texto.length > 120 ? `${texto.slice(0, 117)}…` : texto}`,
+    texto: `${rotulo(e.atendimentos)} · ${resumo.length > 120 ? `${resumo.slice(0, 117)}…` : resumo}`,
     href: `/atendimentos/${e.atendimento_id}${tipo === "peca" ? "?aba=servico" : "?aba=historico"}`,
   };
 }

@@ -33,6 +33,13 @@ export type Cliente = {
   anonimizado_em?: string | null;
 };
 
+export type TipoVeiculo = "carro" | "moto" | "utilitario";
+export const TIPOS_VEICULO: { valor: TipoVeiculo; rotulo: string }[] = [
+  { valor: "carro", rotulo: "Carro" },
+  { valor: "moto", rotulo: "Moto" },
+  { valor: "utilitario", rotulo: "Utilitário" },
+];
+
 export type Veiculo = {
   id: string;
   oficina_id: string;
@@ -45,6 +52,7 @@ export type Veiculo = {
   versao?: string | null;
   motorizacao?: string | null;
   combustivel?: string | null;
+  tipo?: TipoVeiculo | null;
   chassi: string | null;
   km_atual: number | null;
   observacoes: string | null;
@@ -189,6 +197,11 @@ export type Checklist = {
   /** Primeira alteração feita pela equipe (início do preenchimento). */
   iniciado_em?: string | null;
   iniciado_por?: string | null;
+  /** Assinatura de quem fez o check-list pela oficina (data URL PNG). */
+  assinatura_oficina_dados?: string | null;
+  assinatura_oficina_nome?: string | null;
+  /** Comentário do cliente ao assinar pelo link. */
+  comentario_cliente?: string | null;
   updated_at?: string;
 };
 
@@ -197,6 +210,7 @@ export type ModeloChecklist = {
   nome: string;
   itens: { categoria: string; item: string; medida?: Medida; opcoes?: OpcoesItem }[];
   padrao: boolean;
+  tipo_veiculo?: TipoVeiculo | null;
 };
 
 /** URLs temporárias usadas na visualização (fotos e assinatura). */

@@ -23,7 +23,7 @@ export default async function PaginaModelo({
       <>
         <Cabecalho titulo={`Novo modelo: ${pronto.nome}`} descricao="Modelo pronto; ajuste os itens como preferir e salve" />
         <Cartao>
-          <FormModelo id={null} inicial={{ nome: pronto.nome, itens: itensModeloParaTexto(textoParaItensModelo(pronto.texto)), padrao: "" }} />
+          <FormModelo id={null} inicial={{ nome: pronto.nome, itens: itensModeloParaTexto(textoParaItensModelo(pronto.texto)), padrao: "", tipo_veiculo: pronto.tipo_veiculo ?? "" }} />
         </Cartao>
       </>
     );
@@ -41,7 +41,7 @@ export default async function PaginaModelo({
     );
   }
 
-  const { data } = await supabase.from("checklist_modelos").select("id, nome, itens, padrao").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("checklist_modelos").select("id, nome, itens, padrao, tipo_veiculo").eq("id", id).maybeSingle();
   if (!data) notFound();
   const m = data as ModeloChecklist;
   const recomendadas = incluirMedicoesRecomendadas(m.itens);
@@ -71,7 +71,7 @@ export default async function PaginaModelo({
         <FormModelo
           key={aplicar ? "medicoes" : "original"}
           id={m.id}
-          inicial={{ nome: m.nome, itens: itensModeloParaTexto(aplicar ? recomendadas.itens : m.itens), padrao: m.padrao ? "on" : "" }}
+          inicial={{ nome: m.nome, itens: itensModeloParaTexto(aplicar ? recomendadas.itens : m.itens), padrao: m.padrao ? "on" : "", tipo_veiculo: m.tipo_veiculo ?? "" }}
         />
       </Cartao>
       {!m.padrao && <div className="mt-6"><ExcluirModelo id={m.id} /></div>}

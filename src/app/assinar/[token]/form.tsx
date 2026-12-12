@@ -17,6 +17,7 @@ const paraDataUrl = (blob: Blob) =>
 export function FormAssinaturaRemota({ token, versao, nomeInicial, saida }: { token: string; versao: string; nomeInicial: string; saida: boolean }) {
   const [nome, setNome] = useState(nomeInicial);
   const [concordo, setConcordo] = useState(false);
+  const [comentario, setComentario] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, iniciar] = useTransition();
   const assinatura = useRef<AssinaturaHandle>(null);
@@ -30,7 +31,7 @@ export function FormAssinaturaRemota({ token, versao, nomeInicial, saida }: { to
     iniciar(async () => {
       const blob = await assinatura.current!.paraBlob();
       if (!blob) return setErro("Não foi possível ler a assinatura.");
-      const r = await assinarPeloLink(token, versao, nome, await paraDataUrl(blob));
+      const r = await assinarPeloLink(token, versao, nome, await paraDataUrl(blob), comentario);
       if (r.erro) return setErro(r.erro);
       router.refresh();
     });
@@ -48,6 +49,13 @@ export function FormAssinaturaRemota({ token, versao, nomeInicial, saida }: { to
       <label htmlFor="nome" className="mb-1 block text-sm font-medium text-slate-700">Seu nome</label>
       <input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} autoComplete="name"
         className="mb-3 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" />
+      <label htmlFor="comentario" className="mb-1 block text-sm font-medium text-slate-700">
+        Algo a acrescentar? <span className="font-normal text-slate-500">(opcional)</span>
+      </label>
+      <textarea id="comentario" value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={1000} rows={2}
+        placeholder="Ex.: o risco na porta já existia; deixei o estepe no porta-malas."
+        className="mb-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base" />
+      <p className="mb-3 text-xs text-slate-500">A oficina recebe o seu comentário junto com a assinatura.</p>
       <CampoAssinatura ref={assinatura} />
       <label className="mt-3 flex items-start gap-2 text-sm">
         <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)} className="mt-0.5 h-5 w-5 accent-marca-600" />

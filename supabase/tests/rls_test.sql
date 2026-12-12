@@ -875,13 +875,30 @@ select updated_at as tver from public.checklists where id = :'ckr' \gset
 set role anon;
 select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', (:'tver')::timestamptz - interval '1 second'), 'alterou o check-list');
 select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'javascript:alert(1)', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'Assinatura inválida');
-select public.assinar_checklist_remoto(:'ttok', :'tver', 'Paulo Remoto', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste');
+select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste', repeat('x', 1001))$$, :'ttok', :'tver'), '1000 caracteres');
+select public.assinar_checklist_remoto(:'ttok', :'tver', 'Paulo Remoto', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste', '  Arranhão no retrovisor já existia  ');
 select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'já foi assinado');
 reset role;
 select pg_temp.igual((select count(*) from public.checklists where id = :'ckr' and finalizado_em is not null and assinatura_remota and assinatura_ip = '1.2.3.4' and assinado_por = 'Paulo Remoto'), 1, 'assinatura remota finaliza e registra IP/aparelho');
 select pg_temp.igual((select count(*) from public.veiculos v join public.atendimentos a on a.veiculo_id = v.id where a.id = :'at3' and v.km_atual >= 98000), 1, 'assinatura remota atualiza o km do veículo');
 select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at3' and texto like 'Paulo Remoto assinou%'), 1, 'assinatura remota aparece na linha do tempo');
 select pg_temp.esperar_erro(format($$update public.checklists set assinatura_dados = null where id = %L$$, :'ckr'), 'assinado não pode');
+select pg_temp.igual((select count(*) from public.checklists where id = :'ckr' and comentario_cliente = 'Arranhão no retrovisor já existia'), 1, 'comentário do cliente fica no check-list');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at3' and texto like '%Comentário do cliente: “Arranhão no retrovisor já existia”'), 1, 'comentário do cliente vai para a linha do tempo');
+select pg_temp.esperar_erro(format($$update public.checklists set comentario_cliente = null where id = %L$$, :'ckr'), 'assinado não pode');
+select pg_temp.igual((select count(*) from (select public.checklist_publico(a.token_publico) j from public.atendimentos a where a.id = :'at3') s where j->'checklist'->>'comentario_cliente' like 'Arranhão%'), 1, 'página pública mostra o comentário do cliente');
+-- Assinatura do responsável da oficina: só antes de finalizar, e comentário só pelo link
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.checklists set assinatura_oficina_dados = 'data:image/png;base64,BBB', assinatura_oficina_nome = 'Ana' where id = :'ckr_s';
+select pg_temp.igual((select count(*) from public.checklists where id = :'ckr_s' and assinatura_oficina_nome = 'Ana'), 1, 'oficina assina o check-list');
+select pg_temp.esperar_erro(format($$update public.checklists set assinatura_oficina_dados = 'javascript:x' where id = %L$$, :'ckr_s'), 'check');
+select pg_temp.esperar_erro(format($$update public.checklists set comentario_cliente = 'falso' where id = %L$$, :'ckr_s'), 'só pode ser registrado pelo link');
+select pg_temp.esperar_erro(format($$update public.checklists set assinatura_oficina_nome = 'Outro' where id = %L$$, :'ckr'), 'assinado não pode');
+reset role;
+-- Tipo do veículo e do modelo
+select pg_temp.esperar_erro(format($$update public.veiculos set tipo = 'aviao' where oficina_id = %L$$, :'ofa'), 'check');
+select pg_temp.esperar_erro(format($$update public.checklist_modelos set tipo_veiculo = 'barco' where oficina_id = %L$$, :'ofa'), 'check');
 delete from public.checklists where id = :'ckr_s';
 
 -- Interface E: meta do mês e explicação do serviço

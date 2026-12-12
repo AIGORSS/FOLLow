@@ -114,6 +114,16 @@ obrigatórias; assinatura em tela cheia com Cancelar, Limpar e Pronto (tenta dei
 Ficaram de fora: zoom por pinça no desenho (o zoom do navegador continua funcionando) e silhueta sobreposta na câmera
 (a câmera do celular é aberta pelo sistema e não aceita sobreposição).
 
+**Leva 4 implementada (12/12/2026):** no computador (tela larga), o check-list fica em duas colunas: os itens à esquerda e,
+à direita, um resumo fixo com o progresso, contagem de OK/Atenção/Problema/Faltam, seções, pendências, "Tudo OK no que
+falta" e o botão para o próximo passo. Depois de assinado, a tela principal do atendimento mostra um cartão-resumo com o que
+pede atenção, as avarias com a região, até 6 fotos (avarias primeiro), o comentário do cliente e "Ver check-list completo".
+O veículo ganhou o tipo (carro, moto, utilitário) e o modelo de check-list pode ser só para um tipo: no novo atendimento, o
+modelo é escolhido pelo tipo e pelo relato (uma moto recebe o modelo de moto em vez do padrão), com um modelo pronto "Moto".
+Modelos existentes continuam valendo para qualquer tipo. O responsável da oficina pode assinar junto com o cliente
+(opcional; aparece no documento, na página do cliente e na página de assinatura pelo celular). Ao assinar pelo celular, o
+cliente pode deixar um comentário: ele fica no check-list, na linha do tempo e no sino ("Check-list assinado com comentário").
+
 ## Ordem sugerida de implementação
 
 1. Modo foco + rodapé com progresso e pendências tocáveis (design 1 e 4).

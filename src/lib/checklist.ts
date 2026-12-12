@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Avaria, ItemChecklist, Medida, ModeloChecklist, OpcoesItem, Pertence, SituacaoItem, VistaCarro } from "@/lib/tipos";
+import type { Avaria, ItemChecklist, Medida, ModeloChecklist, OpcoesItem, Pertence, SituacaoItem, TipoVeiculo, VistaCarro } from "@/lib/tipos";
 
 /** Agrupa itens por categoria, preservando a ordem de aparição. */
 export function agruparPorCategoria<T extends { categoria: string }>(itens: T[]): [string, (T & { indice: number })[]][] {
@@ -561,7 +561,7 @@ export function sugerirModelo<T extends { id: string; nome: string }>(relato: st
 }
 
 /** Modelos prontos que o administrador pode adicionar com um toque (formato de texto do modelo). */
-export const MODELOS_PRONTOS: { id: string; nome: string; texto: string }[] = [
+export const MODELOS_PRONTOS: { id: string; nome: string; texto: string; tipo_veiculo?: TipoVeiculo }[] = [
   {
     id: "freios",
     nome: "Freios",
@@ -652,4 +652,58 @@ export const MODELOS_PRONTOS: { id: string; nome: string; texto: string }[] = [
       "Pintura: Brilho/oxidação",
     ].join("\n"),
   },
+  {
+    id: "moto",
+    nome: "Moto",
+    tipo_veiculo: "moto",
+    texto: [
+      "Externo: Carenagem e tanque",
+      "Retrovisores",
+      "Banco",
+      "Escapamento",
+      "Pneus: Dianteiro [mm min 1,6 atenção 2,5]",
+      "Traseiro [mm min 1,6 atenção 2,5]",
+      "Calibragem [psi]",
+      "Freios: Pastilha dianteira",
+      "Freio traseiro",
+      "Fluido de freio (nível)",
+      "Transmissão: Corrente/coroa/pinhão",
+      "Folga da corrente",
+      "Embreagem (cabo/manete)",
+      "Motor: Nível do óleo",
+      "Vazamentos",
+      "Elétrica: Farol",
+      "Lanterna e luz de freio",
+      "Setas",
+      "Buzina",
+      "Bateria [V min 12 atenção 12,4]",
+      "Painel: Luzes de alerta",
+      "Acessórios: Capacete {presença}",
+      "Baú/bagageiro {presença}",
+      "Documentos: Documento do veículo {presença}",
+    ].join("\n"),
+  },
 ];
+
+/**
+ * Modelo para um novo atendimento, pelo tipo do veículo e pelo relato do cliente.
+ * Só entram modelos do mesmo tipo (ou de qualquer tipo); entre eles, vence o que o relato
+ * aponta; sem pista no relato, o padrão (se servir) ou o primeiro feito para esse tipo.
+ */
+export function escolherModelo<T extends { id: string; nome: string; padrao: boolean; tipo_veiculo?: TipoVeiculo | null }>(
+  relato: string, tipo: TipoVeiculo | null | undefined, modelos: T[],
+): { modelo: T | null; motivo: "relato" | "tipo" | "padrao" | null } {
+  const t = tipo ?? "carro";
+  const servem = modelos.filter((m) => !m.tipo_veiculo || m.tipo_veiculo === t);
+  const candidatos = servem.length ? servem : modelos;
+  const doTipo = candidatos.filter((m) => m.tipo_veiculo === t);
+  // Relato primeiro entre os modelos feitos para o tipo, depois entre os genéricos.
+  const peloRelato = sugerirModelo(relato, doTipo) ?? sugerirModelo(relato, candidatos);
+  if (peloRelato) return { modelo: peloRelato, motivo: "relato" };
+  const padrao = candidatos.find((m) => m.padrao);
+  // Moto/utilitário com modelo próprio: usa o do tipo em vez do padrão genérico.
+  if (doTipo.length && (!padrao || padrao.tipo_veiculo !== t) && t !== "carro") return { modelo: doTipo[0], motivo: "tipo" };
+  if (padrao) return { modelo: padrao, motivo: "padrao" };
+  if (doTipo.length) return { modelo: doTipo[0], motivo: "tipo" };
+  return { modelo: candidatos[0] ?? null, motivo: null };
+}

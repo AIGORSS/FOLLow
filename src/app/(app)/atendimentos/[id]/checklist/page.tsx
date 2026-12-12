@@ -85,6 +85,7 @@ export default async function PaginaChecklist({
           avariasAnteriores={avariasAnteriores}
           kmAnterior={tipo === "saida" ? (entrada?.km ?? veiculo?.km_atual ?? null) : (veiculo?.km_atual ?? null)}
           linkInicial={checklist.token_assinatura ? `${await origemAtual()}/assinar/${checklist.token_assinatura}` : null}
+          responsavelNome={perfil.nome ?? ""}
         />
       ) : (
         <>

@@ -9,6 +9,7 @@ import { type Atendimento, type Checklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
 import { Alerta, BotaoLink, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
+import { ResumoChecklist } from "@/components/checklist/resumo";
 import { ComparacaoChecklists } from "@/components/checklist/comparacao";
 import { Compartilhar } from "./compartilhar";
 import { BotaoNovoOrcamento } from "./orcamento/[oid]/acoes";
@@ -270,7 +271,12 @@ export default async function DetalheAtendimento({
           ) : (
             <BotaoLink href={link} target="_blank" variante="secundario">Abrir página do cliente</BotaoLink>
           )}
-          <p className="mt-3 text-sm text-slate-500">O check-list completo, com fotos e assinatura, está na aba Histórico.</p>
+        </Cartao>
+      )}
+      {checklist && finalizado && (
+        <Cartao>
+          <h2 className="mb-2 font-semibold">Resumo do check-list de entrada</h2>
+          <ResumoChecklist dados={checklist} midia={midia} href={`/atendimentos/${id}?aba=historico#checklist-entrada`} />
         </Cartao>
       )}
     </>
@@ -503,7 +509,7 @@ export default async function DetalheAtendimento({
         </div>
       )}
       {checklist && finalizado && midia && (
-        <div className="mb-6">
+        <div id="checklist-entrada" className="mb-6 scroll-mt-24">
           <h2 className="mb-3 text-lg font-semibold">Check-list de entrada</h2>
           <VisualizacaoChecklist dados={{ ...checklist, responsavel: responsavelDe(checklist) }} midia={midia} />
         </div>

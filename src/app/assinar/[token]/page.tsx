@@ -24,6 +24,7 @@ type ParaAssinar = {
     tipo: "entrada" | "saida"; versao: string; assinado: boolean;
     km: number | null; combustivel: number | null; itens: ItemChecklist[]; avarias: Avaria[]; pertences: Pertence[];
     objetos: string | null; observacoes: string | null;
+    assinatura_oficina?: string | null; assinatura_oficina_nome?: string | null;
     urls: { fotos: { url: string; legenda: string | null; referencia?: string | null }[]; assinatura: string | null } | null;
   };
 };
@@ -74,6 +75,14 @@ export default async function AssinarChecklist({ params }: { params: Promise<{ t
             dados={{ ...ck, assinado_por: null, finalizado_em: null }}
             midia={{ fotos: ck.urls?.fotos ?? [], assinatura: null }}
           />
+          {ck.assinatura_oficina && (
+            <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+              <h2 className="mb-1 text-sm font-semibold text-slate-700">Conferido pela oficina</h2>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ck.assinatura_oficina} alt={`Assinatura de ${ck.assinatura_oficina_nome ?? "responsável da oficina"}`} className="h-20 w-auto rounded bg-[#fff] p-1" />
+              <p className="mt-1 border-t border-slate-300 pt-1 text-sm">{ck.assinatura_oficina_nome}</p>
+            </section>
+          )}
           <div className="mt-4">
             <FormAssinaturaRemota token={token} versao={ck.versao} nomeInicial={d.cliente.nome} saida={saida} />
           </div>

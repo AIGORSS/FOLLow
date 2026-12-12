@@ -117,7 +117,7 @@ type Referencia = { km: number | null; combustivel: number | null; itens: ItemCh
 
 export function EditorChecklist({
   checklist, fotosIniciais, fotosEntrada = [], clienteNome, placa, atendimentoId, entrada = null, avariasAnteriores = [],
-  linkInicial = null, kmAnterior = null,
+  linkInicial = null, kmAnterior = null, responsavelNome = "",
 }: {
   checklist: Checklist;
   fotosIniciais: Foto[];
@@ -134,6 +134,8 @@ export function EditorChecklist({
   linkInicial?: string | null;
   /** Último km conhecido do veículo (ajuda a escolher o valor lido do painel). */
   kmAnterior?: number | null;
+  /** Quem está fazendo o check-list (nome sugerido para a assinatura da oficina). */
+  responsavelNome?: string;
 }) {
   const saida = checklist.tipo === "saida";
   const [dados, setDados] = useState<DadosChecklist>({
@@ -167,6 +169,9 @@ export function EditorChecklist({
     return { video: false, ...Object.fromEntries(grupos.map(([c]) => [idCategoria(c), c === primeira])) };
   });
   const assinatura = useRef<AssinaturaHandle>(null);
+  const assinaturaOficina = useRef<AssinaturaHandle>(null);
+  const [nomeOficina, setNomeOficina] = useState(checklist.assinatura_oficina_nome ?? responsavelNome);
+  const jaAssinadoOficina = Boolean(checklist.assinatura_oficina_dados);
   const primeiraRender = useRef(true);
   // Início do preenchimento: marcado no aparelho na primeira alteração (vale também sem internet).
   const inicio = useRef<string | null>(checklist.iniciado_em ?? null);
@@ -436,13 +441,31 @@ export function EditorChecklist({
   const pendentes = fotos.filter((f) => f.pendente).length;
   const faltandoPosicoes = saida ? [] : posicoesFaltando(fotos.map((f) => f.referencia));
 
+  /** Assinatura do responsável da oficina, se desenhada (opcional). */
+  async function lerAssinaturaOficina(): Promise<{ nome: string; dados: string } | null | "erro"> {
+    const quadro = assinaturaOficina.current;
+    if (!quadro || quadro.vazia()) return null;
+    if (nomeOficina.trim().length < 2) { setErro("Informe o nome do responsável da oficina."); return "erro"; }
+    const blob = await quadro.paraBlob();
+    if (!blob) return null;
+    const dados = await new Promise<string>((ok, falha) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result));
+      r.onerror = () => falha(r.error);
+      r.readAsDataURL(blob);
+    });
+    return { nome: nomeOficina.trim(), dados };
+  }
+
   async function enviarParaAssinar() {
     setErro(null);
     if (!online) return setErro("Sem internet. Conecte-se para gerar o link de assinatura.");
     if (enviandoFotos > 0 || pendentes > 0) return setErro("Aguarde o envio das fotos terminar.");
     setGerandoLink(true);
     try {
-      const r = await gerarLinkAssinatura(checklist.id, comInicio(dados));
+      const oficina = await lerAssinaturaOficina();
+      if (oficina === "erro") return;
+      const r = await gerarLinkAssinatura(checklist.id, comInicio(dados), oficina);
       if (r.erro || !r.url) return setErro(r.erro ?? "Não foi possível gerar o link.");
       setLink({ url: r.url, telefone: r.telefone ?? null });
       setStatus("salvo");
@@ -491,7 +514,9 @@ export function EditorChecklist({
       const path = `${checklist.oficina_id}/${checklist.id}/assinatura-${Date.now()}.png`;
       const { error } = await createClient().storage.from("checklists").upload(path, blob, { contentType: "image/png" });
       if (error) return setErro(`Falha ao enviar a assinatura: ${error.message}`);
-      const r = await finalizarChecklist(checklist.id, comInicio(dados), { assinado_por: assinadoPor, assinatura_path: path });
+      const oficina = await lerAssinaturaOficina();
+      if (oficina === "erro") return;
+      const r = await finalizarChecklist(checklist.id, comInicio(dados), { assinado_por: assinadoPor, assinatura_path: path }, oficina);
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -525,7 +550,8 @@ export function EditorChecklist({
   ];
 
   return (
-    <div className="flex flex-col gap-4 pb-24 md:pb-0">
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6">
+    <div className="flex min-w-0 flex-col gap-4 pb-24 md:pb-0">
       <div className="sticky top-[57px] z-10 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 pb-2 pt-2 backdrop-blur md:top-0 md:mx-0 md:rounded-lg md:border">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="font-semibold tabular-nums">
@@ -539,7 +565,7 @@ export function EditorChecklist({
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Progresso do check-list" aria-valuenow={progresso} aria-valuemin={0} aria-valuemax={100}>
           <div className={cx("h-full rounded-full transition-[width] duration-300", progresso === 100 ? "bg-green-600" : "bg-marca-600")} style={{ width: `${progresso}%` }} />
         </div>
-        <nav aria-label="Seções do check-list" className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:px-0">
+        <nav aria-label="Seções do check-list" className="-mx-4 mt-2 flex gap-1.5 xl:hidden overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:px-0">
           {atalhos.map((t) => (
             <button
               key={t.id} type="button" onClick={() => irPara(t.id)}
@@ -1052,13 +1078,30 @@ export function EditorChecklist({
         </div>
       </Secao>
 
-      <Secao id="assinatura" titulo="Assinatura do cliente">
+      <Secao id="assinatura" titulo="Assinaturas">
         <p className="mb-3 text-sm text-slate-600">
           {saida
             ? "Mostre o check-list ao cliente. Ao assinar, ele confirma que recebeu o veículo no estado registrado."
             : "Mostre o check-list ao cliente. Ao assinar, ele concorda com o estado do veículo registrado."}
           {" "}Depois de assinado, o check-list não pode mais ser alterado.
         </p>
+        <details className="mb-4 rounded-lg border border-slate-200 bg-white p-3" open={jaAssinadoOficina || undefined}>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+            Responsável pela oficina <span className="font-normal text-slate-500">(opcional{jaAssinadoOficina ? " · já assinado" : ""})</span>
+          </summary>
+          <p className="mb-2 mt-2 text-xs text-slate-600">
+            Quem conferiu o veículo assina junto com o cliente. Se for mandar o link, assine antes de enviar.
+          </p>
+          {jaAssinadoOficina && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={checklist.assinatura_oficina_dados!} alt="Assinatura já registrada do responsável" className="mb-2 h-16 rounded border border-slate-200 bg-white object-contain" />
+          )}
+          <label htmlFor="nome_oficina" className="mb-1 block text-sm font-medium text-slate-700">Nome do responsável</label>
+          <input id="nome_oficina" value={nomeOficina} onChange={(e) => setNomeOficina(e.target.value)} maxLength={120}
+            className="mb-2 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm" />
+          <CampoAssinatura ref={assinaturaOficina} />
+          {jaAssinadoOficina && <p className="mt-1 text-xs text-slate-500">Assine de novo só se quiser trocar a assinatura acima.</p>}
+        </details>
         <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
           {link ? (
             <div className="flex flex-col gap-2">
@@ -1097,7 +1140,7 @@ export function EditorChecklist({
           )}
         </div>
         <div className="mb-3 flex flex-col gap-1.5">
-          <label htmlFor="assinado_por" className="text-sm font-medium text-slate-700">Nome de quem assina</label>
+          <label htmlFor="assinado_por" className="text-sm font-medium text-slate-700">Cliente: nome de quem assina</label>
           <input id="assinado_por" value={assinadoPor} onChange={(e) => setAssinadoPor(e.target.value)}
             className="min-h-11 rounded-lg border border-slate-300 px-3 text-base sm:text-sm" />
         </div>
@@ -1114,7 +1157,7 @@ export function EditorChecklist({
       </Secao>
 
       {/* Rodapé fixo: o que falta (tocável) e o próximo passo. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_24px_-14px_rgb(15_23_42/0.35)] backdrop-blur md:sticky md:rounded-xl md:border md:pb-2">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_24px_-14px_rgb(15_23_42/0.35)] backdrop-blur md:sticky md:rounded-xl md:border md:pb-2 xl:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             {pendencias.length ? (
@@ -1144,6 +1187,74 @@ export function EditorChecklist({
           </Botao>
         </div>
       </div>
+    </div>
+
+    {/* Computador: resumo fixo ao lado dos itens. */}
+    <aside aria-label="Resumo do check-list" className="hidden xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="text-sm font-semibold text-slate-800">Progresso</p>
+          <p className="text-2xl font-bold tabular-nums text-marca-700">{progresso}%</p>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+          <div className={cx("h-full rounded-full transition-[width] duration-300", progresso === 100 ? "bg-green-600" : "bg-marca-600")} style={{ width: `${progresso}%` }} />
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          {[
+            { r: "OK", n: resumo.ok, c: "text-green-700 bg-green-50" },
+            { r: "Atenção", n: resumo.atencao, c: "text-amber-700 bg-amber-50" },
+            { r: "Problema", n: resumo.avaria, c: "text-red-700 bg-red-50" },
+            { r: "Faltam", n: resumo.pendente, c: "text-slate-700 bg-slate-100" },
+          ].map((x) => (
+            <div key={x.r} className={cx("rounded-lg px-2.5 py-1.5", x.c)}>
+              <dt className="text-xs font-medium">{x.r}</dt>
+              <dd className="text-lg font-bold tabular-nums">{x.n}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-xs text-slate-600">
+          {saida ? "" : `Fotos obrigatórias ${obrigatorias.length - faltandoPosicoes.length}/${obrigatorias.length} · `}
+          {totalFotos} {totalFotos === 1 ? "foto" : "fotos"} · {dados.avarias.length} {dados.avarias.length === 1 ? "avaria" : "avarias"}
+        </p>
+      </div>
+
+      <nav aria-label="Seções do check-list" className="rounded-xl border border-slate-200 bg-white p-2">
+        {atalhos.map((t) => (
+          <button key={t.id} type="button" onClick={() => irPara(t.id)}
+            className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50">
+            <span className={cx("truncate", t.feito ? "text-green-800" : "text-slate-700")}>{t.feito && <span aria-hidden>✓ </span>}{t.rotulo}</span>
+            {t.contagem && <span className="shrink-0 text-xs tabular-nums text-slate-500">{t.contagem}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        {pendencias.length ? (
+          <>
+            <p className="mb-1.5 text-xs font-semibold text-amber-700">Falta{pendencias.length > 1 ? "m" : ""}</p>
+            <div className="flex flex-wrap gap-1">
+              {pendencias.map((p) => (
+                <button key={p.secao} type="button" onClick={() => irPara(p.secao)}
+                  className="inline-flex min-h-8 items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-800">
+                  {p.texto}
+                </button>
+              ))}
+            </div>
+            {paraTudoOk > 0 && (
+              <button type="button" onClick={tudoOk}
+                className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border border-green-300 bg-green-50 px-2.5 text-sm font-semibold text-green-800">
+                <span aria-hidden>✓</span> Tudo OK no que falta ({paraTudoOk})
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="text-sm font-semibold text-green-700">✓ Tudo verificado</p>
+        )}
+        <Botao type="button" className="mt-3 w-full" onClick={() => irPara(pendencias[0]?.secao ?? "assinatura")}>
+          {pendencias.length ? "Ir para o próximo" : "Ir para as assinaturas"}
+        </Botao>
+      </div>
+    </aside>
     </div>
   );
 }

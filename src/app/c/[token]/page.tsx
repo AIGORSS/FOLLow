@@ -23,6 +23,7 @@ type Publico = {
     km: number | null; combustivel: number | null; itens: ItemChecklist[]; avarias: Avaria[]; pertences?: Pertence[];
     objetos: string | null; observacoes: string | null; assinado_por: string; finalizado_em: string; assinatura_remota?: boolean;
     iniciado_em?: string | null; responsavel?: string | null;
+    assinatura_oficina?: string | null; assinatura_oficina_nome?: string | null; comentario_cliente?: string | null;
     urls: { fotos: { url: string; legenda: string | null; referencia?: string | null }[]; assinatura: string | null } | null;
   };
 };
@@ -68,7 +69,7 @@ export default async function ChecklistPublico({ params }: { params: Promise<{ t
       )}
 
       <VisualizacaoChecklist
-        dados={d.checklist}
+        dados={{ ...d.checklist, assinatura_oficina_dados: d.checklist.assinatura_oficina ?? null }}
         midia={{ fotos: d.checklist.urls?.fotos ?? [], assinatura: d.checklist.urls?.assinatura ?? null }}
       />
 

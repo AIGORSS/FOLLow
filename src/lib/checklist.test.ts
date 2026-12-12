@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MODELOS_PRONTOS, agruparFotos, agruparPorCategoria, compararChecklists, historicoVeiculo, lerMedida, situacaoPorMedida, sugerirModelo, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
+  MODELOS_PRONTOS, agruparFotos, agruparPorCategoria, compararChecklists, historicoVeiculo, lerMedida, situacaoPorMedida, sugerirModelo, escolherModelo, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
   legendaFoto, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao, textoMarcaDagua, textoParaItensModelo,
 } from "./checklist";
 
@@ -275,5 +275,32 @@ describe("respostas por item, tudo OK e vistas", () => {
     expect(regiaoAvaria(40, 55, "esquerda")).toBe("Porta dianteira esquerda");
     expect(regiaoAvaria(60, 55, "direita")).toBe("Porta dianteira direita");
     expect(regiaoAvaria(50, 18)).toBe("Capô");
+  });
+});
+
+describe("escolherModelo", () => {
+  const modelos = [
+    { id: "p", nome: "Revisão completa", padrao: true, tipo_veiculo: null },
+    { id: "f", nome: "Freios", padrao: false, tipo_veiculo: null },
+    { id: "m", nome: "Moto", padrao: false, tipo_veiculo: "moto" as const },
+    { id: "u", nome: "Utilitário de carga", padrao: false, tipo_veiculo: "utilitario" as const },
+  ];
+  it("carro sem pista no relato usa o padrão e nunca o modelo de moto", () => {
+    expect(escolherModelo("", "carro", modelos)).toEqual({ modelo: modelos[0], motivo: "padrao" });
+    expect(escolherModelo("", null, modelos).modelo?.id).toBe("p");
+  });
+  it("moto usa o modelo próprio no lugar do padrão genérico", () => {
+    expect(escolherModelo("", "moto", modelos)).toEqual({ modelo: modelos[2], motivo: "tipo" });
+  });
+  it("o relato escolhe entre os modelos que servem para o tipo", () => {
+    expect(escolherModelo("barulho ao frear", "carro", modelos)).toEqual({ modelo: modelos[1], motivo: "relato" });
+    expect(escolherModelo("barulho ao frear", "utilitario", modelos).modelo?.id).toBe("f");
+  });
+  it("modelo pronto de moto lê medições e presença", () => {
+    const moto = MODELOS_PRONTOS.find((m) => m.id === "moto")!;
+    expect(moto.tipo_veiculo).toBe("moto");
+    const itens = textoParaItensModelo(moto.texto);
+    expect(itens.find((i) => i.item === "Dianteiro")?.medida?.unidade).toBe("mm");
+    expect(itens.find((i) => i.item === "Capacete")?.opcoes).toBe("presenca");
   });
 });

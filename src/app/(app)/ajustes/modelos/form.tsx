@@ -2,7 +2,8 @@
 import { useActionState } from "react";
 import { excluirModelo, salvarModelo } from "../actions";
 import type { EstadoForm } from "@/lib/tipos";
-import { Alerta, AreaTexto, Campo } from "@/components/ui";
+import { Alerta, AreaTexto, Campo, Selecao } from "@/components/ui";
+import { TIPOS_VEICULO } from "@/lib/tipos";
 import { BotaoConfirmar, BotaoEnviar } from "@/components/botao-enviar";
 
 export function FormModelo({ id, inicial }: { id: string | null; inicial: Record<string, string> }) {
@@ -13,6 +14,11 @@ export function FormModelo({ id, inicial }: { id: string | null; inicial: Record
     <form action={acao} className="flex flex-col gap-4">
       {estado.erro && <Alerta>{estado.erro}</Alerta>}
       <Campo rotulo="Nome do modelo" name="nome" required placeholder="Ex.: Funilaria" defaultValue={v.nome} erro={e.nome} />
+      <Selecao rotulo="Tipo de veículo" name="tipo_veiculo" defaultValue={v.tipo_veiculo ?? ""}
+        dica="Em novos atendimentos, o modelo só é sugerido para esse tipo. Uma moto, por exemplo, recebe o modelo de moto em vez do padrão.">
+        <option value="">Qualquer tipo</option>
+        {TIPOS_VEICULO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+      </Selecao>
       <AreaTexto
         rotulo="Itens"
         name="itens"

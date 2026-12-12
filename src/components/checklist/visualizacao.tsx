@@ -19,6 +19,11 @@ type Dados = {
   /** Início do preenchimento e nome de quem fez (equipe da oficina). */
   iniciado_em?: string | null;
   responsavel?: string | null;
+  /** Assinatura de quem fez o check-list pela oficina. */
+  assinatura_oficina_dados?: string | null;
+  assinatura_oficina_nome?: string | null;
+  /** O que o cliente escreveu ao assinar pelo celular. */
+  comentario_cliente?: string | null;
 };
 
 /** Resumo legível do aparelho a partir do user-agent. */
@@ -226,14 +231,33 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
       )}
 
       {dados.finalizado_em && (
-        <Secao titulo="Assinatura do cliente">
-          {midia.assinatura && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={midia.assinatura} alt={`Assinatura de ${dados.assinado_por}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
+        <Secao titulo={dados.assinatura_oficina_dados ? "Assinaturas" : "Assinatura do cliente"}>
+          {dados.comentario_cliente && (
+            <blockquote className="mb-3 rounded-lg border-l-4 border-marca-500 bg-marca-50 px-3 py-2 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-marca-700">Comentário do cliente ao assinar</p>
+              <p className="whitespace-pre-line text-slate-800">“{dados.comentario_cliente}”</p>
+            </blockquote>
           )}
-          <p className="mt-1 border-t border-slate-300 pt-1 text-sm">
-            {dados.assinado_por} · {dataHora(dados.finalizado_em)}
-          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              {midia.assinatura && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={midia.assinatura} alt={`Assinatura de ${dados.assinado_por}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
+              )}
+              <p className="mt-1 border-t border-slate-300 pt-1 text-sm">
+                {dados.assinado_por} · {dataHora(dados.finalizado_em)}
+              </p>
+              <p className="text-xs text-slate-500">Cliente</p>
+            </div>
+            {dados.assinatura_oficina_dados && (
+              <div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={dados.assinatura_oficina_dados} alt={`Assinatura de ${dados.assinatura_oficina_nome ?? "responsável da oficina"}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
+                <p className="mt-1 border-t border-slate-300 pt-1 text-sm">{dados.assinatura_oficina_nome}</p>
+                <p className="text-xs text-slate-500">Responsável pela oficina</p>
+              </div>
+            )}
+          </div>
           {dados.assinatura_remota && (
             <p className="mt-1 text-xs text-slate-600">
               Assinado pelo cliente no próprio celular, pelo link enviado{aparelho(dados.assinatura_agente) ? ` (${aparelho(dados.assinatura_agente)})` : ""}.
