@@ -1,0 +1,84 @@
+1
+00:00:00,300 --> 00:00:03,800
+Mecânico. Minhas OS no celular: tempo, peças, fotos e achados
+
+2
+00:00:08,030 --> 00:00:12,148
+Esta é a tela do mecânico, feita para o celular.
+
+3
+00:00:12,148 --> 00:00:17,913
+Em Minhas OS aparecem só os carros e as tarefas que são suas.
+
+4
+00:00:18,213 --> 00:00:22,551
+No topo fica a tarefa em andamento, com o cronômetro correndo.
+
+5
+00:00:22,551 --> 00:00:26,101
+Parou para o almoço ou para outro carro?
+
+6
+00:00:26,101 --> 00:00:27,678
+Toque em Pausar.
+
+7
+00:00:27,978 --> 00:00:29,158
+Terminou um serviço?
+
+8
+00:00:29,158 --> 00:00:30,732
+Toque em Concluir.
+
+9
+00:00:30,732 --> 00:00:37,028
+Para começar o próximo, toque em Iniciar, e o tempo passa a contar para você.
+
+10
+00:00:37,328 --> 00:00:38,906
+Precisa de uma peça?
+
+11
+00:00:38,906 --> 00:00:43,639
+Toque em Peça, escreva o que falta e peça ao balcão.
+
+12
+00:00:43,639 --> 00:00:46,794
+A equipe recebe o aviso na hora.
+
+13
+00:00:47,094 --> 00:00:50,798
+Use o botão Foto para registrar o que encontrou.
+
+14
+00:00:50,798 --> 00:00:56,561
+As fotos ficam no atendimento e ajudam a explicar o serviço ao cliente.
+
+15
+00:00:56,861 --> 00:01:06,331
+No diagnóstico, registre cada problema em Achado: o grupo, o que precisa ser feito, a prioridade e o motivo, em palavras simples.
+
+16
+00:01:06,331 --> 00:01:09,344
+Tudo vai direto para o orçamento.
+
+17
+00:01:14,666 --> 00:01:18,152
+Quando a peça chega, toque em Peça recebida.
+
+18
+00:01:18,152 --> 00:01:23,816
+Se precisar, use Mudar status para levar o carro à próxima etapa.
+
+19
+00:01:26,824 --> 00:01:34,623
+Em Anotar, escolha uma frase pronta, como Teste de rodagem OK, ou escreva com o microfone do celular.
+
+20
+00:01:34,923 --> 00:01:35,357
+Pronto!
+
+21
+00:01:35,357 --> 00:01:44,906
+Com o celular na mão, o mecânico controla o tempo, pede peças, registra fotos e achados, sem precisar ir ao balcão.
+
