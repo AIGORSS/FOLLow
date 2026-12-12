@@ -37,7 +37,7 @@ export function CartaoContato({ c, detalhe }: { c: ContatoPosVenda; detalhe: str
       <div className="flex shrink-0 flex-wrap gap-2">
         {c.whatsapp && (
           <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => concluir()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-4 text-sm font-semibold text-green-800 hover:bg-green-100">
+            className="botao-3d botao-3d-claro inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-4 text-sm font-semibold text-green-800 hover:bg-green-100">
             <Icone nome="conversa" />
             {ROTULO_WHATS[c.tipo]}
           </a>

@@ -1,6 +1,6 @@
 /** Utilidades de cor para a identidade da oficina nas páginas do cliente. */
 
-const PADRAO = "#ea580c";
+const PADRAO = "#2563eb";
 
 function rgb(hex: string): [number, number, number] | null {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);

@@ -46,7 +46,7 @@ export function Avaliacao({ token, oficina }: { token: string; oficina: string }
               const r = await responderPesquisa(token, nota, comentario);
               if (r.erro) setErro(r.erro); else setEnviada(true);
             })}
-            className="min-h-12 rounded-lg bg-marca-600 px-4 text-base font-semibold text-white hover:bg-marca-700 disabled:opacity-60">
+            className="min-h-12 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-base font-semibold text-white hover:bg-marca-700 disabled:opacity-60">
             {pendente ? "Enviando…" : "Enviar avaliação"}
           </button>
         </>

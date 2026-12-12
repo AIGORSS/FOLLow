@@ -126,7 +126,7 @@ export default async function MinhasOS() {
         )}
         <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <MudarStatus atendimentoId={l.id} status={l.status} editor={podeEditarCadastros(perfil.papel)} />
-          <Link href={`/atendimentos/${l.id}`} className="text-sm font-semibold text-marca-700 hover:underline">
+          <Link href={`/atendimentos/${l.id}`} className="flex min-h-11 items-center text-sm font-semibold text-marca-700 hover:underline">
             Fotos e comentários →
           </Link>
         </div>

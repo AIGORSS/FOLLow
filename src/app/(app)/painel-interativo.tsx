@@ -17,38 +17,97 @@ type Numero = { rotulo: string; valor: string | number; filtro?: Filtro; href?: 
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-/** Números do pátio que abrem a lista de carros logo abaixo, e quantidade por etapa. */
-export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numeros: Numero[] }) {
+/** Cor de cada etapa na barra do pátio: do recebido (frio) ao pronto (verde). */
+const COR_ETAPA: Record<string, string> = {
+  recebido: "#94a3b8",
+  em_diagnostico: "#38bdf8",
+  aguardando_aprovacao: "#fbbf24",
+  aguardando_pecas: "#a78bfa",
+  em_execucao: "#3b82f6",
+  controle_qualidade: "#22d3ee",
+  pronto: "#4ade80",
+};
+
+/**
+ * Topo do painel: saudação, números do pátio (abrem a lista logo abaixo)
+ * e a barra com a quantidade de carros em cada etapa.
+ */
+export function PainelPatio({ carros, numeros, titulo, data }: { carros: CarroPainel[]; numeros: Numero[]; titulo: string; data: string }) {
   const [filtro, setFiltro] = useState<Filtro | null>(null);
   const alternar = (f: Filtro) => setFiltro((atual) => (mesmoFiltro(atual, f) ? null : f));
   const lista = filtro ? filtrarCarros(carros, filtro) : [];
   const etapas = porEtapa(carros);
-  const maxEtapa = Math.max(1, ...etapas.map((e) => e.quantidade));
+  const total = etapas.reduce((s, e) => s + e.quantidade, 0);
 
   return (
     <>
-      <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {numeros.map((n) => {
-          const classe = cx(
-            "rounded-xl border bg-white p-4 text-left shadow-sm transition-colors hover:border-marca-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600",
-            n.filtro && mesmoFiltro(filtro, n.filtro) ? "border-marca-600 ring-2 ring-marca-600" : n.alerta ? "border-red-300" : "border-slate-200",
-          );
-          const conteudo = (
-            <>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{n.rotulo}</p>
-              <p className={cx("mt-1 text-3xl font-bold tabular-nums", n.alerta && "text-red-700")}>{n.valor}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{n.filtro ? (mesmoFiltro(filtro, n.filtro) ? "Fechar lista" : "Ver lista") : "Abrir →"}</p>
-            </>
-          );
-          return n.filtro ? (
-            <button key={n.rotulo} type="button" aria-pressed={mesmoFiltro(filtro, n.filtro)} aria-controls="lista-painel" className={classe} onClick={() => alternar(n.filtro!)}>
-              {conteudo}
-            </button>
-          ) : (
-            <Link key={n.rotulo} href={n.href ?? "/"} className={classe}>{conteudo}</Link>
-          );
-        })}
-      </div>
+      <section aria-labelledby="painel-titulo" className="cockpit mb-6 rounded-2xl p-5 sm:p-7">
+        <p className="flex items-center gap-2 text-sm text-sky-100/75">
+          <span aria-hidden className="ao-vivo" />
+          <span>Ao vivo · {data}</span>
+        </p>
+        <h1 id="painel-titulo" className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">{titulo}</h1>
+
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+          {numeros.map((n) => {
+            const conteudo = (
+              <>
+                <span className="block text-[0.8125rem] leading-tight text-sky-100/75">{n.rotulo}</span>
+                <span className="cockpit-numero mt-2 block text-3xl font-semibold tabular-nums tracking-tight text-white">{n.valor}</span>
+              </>
+            );
+            const classe = "cockpit-placa flex flex-col justify-between rounded-xl px-3.5 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300";
+            return n.filtro ? (
+              <button
+                key={n.rotulo} type="button" aria-pressed={mesmoFiltro(filtro, n.filtro)} aria-controls="lista-painel"
+                data-alerta={n.alerta || undefined} className={classe} onClick={() => alternar(n.filtro!)}
+              >
+                {conteudo}
+              </button>
+            ) : (
+              <Link key={n.rotulo} href={n.href ?? "/"} className={classe}>{conteudo}</Link>
+            );
+          })}
+        </div>
+
+        <div className="mt-6">
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <h2 className="font-medium text-white">Pátio por etapa</h2>
+            <span className="text-sky-100/75">{total} {total === 1 ? "carro" : "carros"}</span>
+          </div>
+          <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
+            {etapas.filter((e) => e.quantidade > 0).map((e, i) => (
+              <span
+                key={e.status}
+                className="cockpit-segmento h-full first:rounded-l-full last:rounded-r-full"
+                style={{ flexGrow: e.quantidade, background: COR_ETAPA[e.status], boxShadow: `0 0 10px ${COR_ETAPA[e.status]}`, animationDelay: `${i * 60}ms` }}
+              />
+            ))}
+          </div>
+          <ul className="-mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+            {etapas.map((e) => {
+              const f: Filtro = { tipo: "status", status: e.status };
+              const ativo = mesmoFiltro(filtro, f);
+              return (
+                <li key={e.status}>
+                  <button
+                    type="button" aria-pressed={ativo} aria-controls="lista-painel" onClick={() => alternar(f)}
+                    className={cx(
+                      "inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300",
+                      ativo ? "border-sky-300/80 bg-sky-400/20 text-white" : "border-white/10 bg-white/5 text-sky-50/85 hover:bg-white/10",
+                      e.quantidade === 0 && !ativo && "opacity-60",
+                    )}
+                  >
+                    <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: COR_ETAPA[e.status] }} />
+                    {e.rotulo}
+                    <span className="font-semibold tabular-nums text-white">{e.quantidade}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
 
       <div id="lista-painel" aria-live="polite">
         {filtro && (
@@ -83,38 +142,6 @@ export function PainelPatio({ carros, numeros }: { carros: CarroPainel[]; numero
         )}
       </div>
 
-      <details className="group/etapas mb-6 rounded-xl border border-slate-200 bg-white shadow-sm">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
-          <span className="font-semibold">Pátio por etapa <span className="font-normal text-slate-500">· {carros.length} {carros.length === 1 ? "carro" : "carros"}</span></span>
-          <span className="text-sm text-slate-500"><span className="group-open/etapas:hidden">Mostrar ▾</span><span className="hidden group-open/etapas:inline">Esconder ▴</span></span>
-        </summary>
-        <ul className="flex flex-col gap-1 px-2 pb-4 sm:px-4">
-          {etapas.map((e) => {
-            const f: Filtro = { tipo: "status", status: e.status };
-            const ativo = mesmoFiltro(filtro, f);
-            return (
-              <li key={e.status}>
-                <button
-                  type="button"
-                  aria-pressed={ativo}
-                  aria-controls="lista-painel"
-                  onClick={() => alternar(f)}
-                  className={cx("group grid w-full grid-cols-[9rem_1fr_2rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50 sm:grid-cols-[11rem_1fr_2rem]", ativo && "bg-marca-50")}
-                >
-                  <span className={cx("truncate", ativo && "font-semibold")}>{e.rotulo}</span>
-                  <span className="h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                    <span
-                      className={cx("block h-full rounded-full transition-[width]", ativo ? "bg-marca-600" : "bg-slate-400 group-hover:bg-slate-500")}
-                      style={{ width: e.quantidade ? `max(6px, ${(e.quantidade / maxEtapa) * 100}%)` : 0 }}
-                    />
-                  </span>
-                  <span className="text-right font-semibold tabular-nums">{e.quantidade}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </details>
     </>
   );
 }
@@ -202,13 +229,13 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
                         type="button"
                         disabled={pendente}
                         onClick={() => receber(p.id)}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-60"
+                        className="botao-3d botao-3d-claro inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50 disabled:opacity-60"
                       >
                         {ocupado === p.id ? "Salvando…" : `✓ Recebi: ${p.descricao}`}
                       </button>
                     ))}
                     {i.whatsapp && (
-                      <a href={i.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100">
+                      <a href={i.whatsapp} target="_blank" rel="noopener noreferrer" className="botao-3d botao-3d-claro inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100">
                         <Icone nome="conversa" /> Chamar no WhatsApp
                       </a>
                     )}

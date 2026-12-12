@@ -4,25 +4,33 @@ import type { ComponentProps, ReactNode } from "react";
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 const variantes = {
-  primario: "bg-marca-600 text-white hover:bg-marca-700 disabled:bg-marca-500/60",
-  secundario: "bg-white text-slate-800 border border-slate-300 hover:bg-slate-100",
-  perigo: "bg-white text-red-700 border border-red-300 hover:bg-red-50",
+  primario: "botao-3d-primario bg-marca-600 text-white disabled:bg-marca-500/60",
+  secundario: "botao-3d-claro bg-white text-slate-800 border border-slate-300 hover:bg-slate-50",
+  perigo: "botao-3d-claro bg-white text-red-700 border border-red-300 hover:bg-red-50",
   fantasma: "text-slate-700 hover:bg-slate-100",
 };
 type Variante = keyof typeof variantes;
 const baseBotao =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors min-h-11 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600";
+  "botao-3d inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold min-h-11 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600";
+
+/** Se a tela pede outra cor de fundo (ex.: verde em "Concluir"), ela vence a cor padrão da variante. */
+function classesBotao(variante: Variante, className?: string) {
+  const v = className && /(^|\s)bg-(?!marca-600)[a-z]+-\d/.test(className)
+    ? variantes[variante].replace(/(^|\s)(hover:|disabled:)?bg-[^\s]+/g, "")
+    : variantes[variante];
+  return cx(baseBotao, v, className);
+}
 
 export function Botao({
   variante = "primario", className, ...props
 }: ComponentProps<"button"> & { variante?: Variante }) {
-  return <button className={cx(baseBotao, variantes[variante], className)} {...props} />;
+  return <button className={classesBotao(variante, className)} {...props} />;
 }
 
 export function BotaoLink({
   variante = "primario", className, ...props
 }: ComponentProps<typeof Link> & { variante?: Variante }) {
-  return <Link className={cx(baseBotao, variantes[variante], className)} {...props} />;
+  return <Link className={classesBotao(variante, className)} {...props} />;
 }
 
 const baseInput =

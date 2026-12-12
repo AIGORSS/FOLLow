@@ -87,7 +87,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
           <Etiqueta cor={estado.cor}>{estado.rotulo}</Etiqueta>
           {zap && (
             <a href={`${zap}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
-              className="flex min-h-10 items-center rounded-lg border border-green-300 bg-white px-3 text-sm font-semibold text-green-800 hover:bg-green-50">
+              className="botao-3d botao-3d-claro flex min-h-10 items-center rounded-lg border border-green-300 bg-white px-3 text-sm font-semibold text-green-800 hover:bg-green-50">
               WhatsApp {formatarTelefone(o.telefone)}
             </a>
           )}
@@ -266,7 +266,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
         <Cartao>
           <h2 className="font-bold">Dados da oficina</h2>
           <p className="mt-1 text-sm text-slate-600">Baixe tudo o que a oficina tem no AutoSyn (clientes, veículos, atendimentos, orçamentos, financeiro…) num arquivo. Fica registrado no histórico.</p>
-          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
+          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="botao-3d botao-3d-claro mt-3 inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
             Exportar dados (JSON)
           </a>
         </Cartao>

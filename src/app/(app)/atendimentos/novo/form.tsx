@@ -7,10 +7,11 @@ import { BotaoEnviar } from "@/components/botao-enviar";
 import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
 import { BotaoLerDaFoto } from "@/components/checklist/leitor";
 import { extrairPlacas } from "@/lib/leitura";
-import { sugerirModelo } from "@/lib/checklist";
+import { escolherModelo } from "@/lib/checklist";
+import { TIPOS_VEICULO, type TipoVeiculo } from "@/lib/tipos";
 import { MarcaModeloSimples } from "@/components/veiculo/campos-marca-modelo";
 
-type OpcaoModelo = { id: string; nome: string; padrao: boolean };
+type OpcaoModelo = { id: string; nome: string; padrao: boolean; tipo_veiculo?: TipoVeiculo | null };
 type OpcaoCliente = { id: string; rotulo: string };
 
 /**
@@ -36,12 +37,29 @@ export function FormNovoAtendimento({
   const [clienteNovo, setClienteNovo] = useState(!v.cliente_id);
   const [erroBusca, setErroBusca] = useState<string | null>(null);
   const [buscando, iniciar] = useTransition();
-  // Modelo de check-list: sugerido pelo relato até o usuário escolher um manualmente.
-  const modeloPadrao = modelos.find((m) => m.padrao)?.id ?? modelos[0]?.id ?? "";
-  const sugeridoInicial = v.modelo_id ? null : sugerirModelo(v.relato_cliente ?? "", modelos);
-  const [modeloId, setModeloId] = useState(v.modelo_id ?? sugeridoInicial?.id ?? modeloPadrao);
+  // Modelo de check-list: escolhido pelo tipo do veículo e pelo relato até o usuário escolher um manualmente.
+  const tipoInicial = (v.tipo_veiculo || inicial?.veiculo?.tipo || "carro") as TipoVeiculo;
+  const [tipo, setTipo] = useState<TipoVeiculo>(tipoInicial);
+  const [relato, setRelato] = useState(v.relato_cliente ?? "");
+  const escolhaInicial = escolherModelo(v.relato_cliente ?? "", tipoInicial, modelos);
+  const [modeloId, setModeloId] = useState(v.modelo_id ?? escolhaInicial.modelo?.id ?? "");
   const [modeloManual, setModeloManual] = useState(Boolean(v.modelo_id));
-  const [sugestao, setSugestao] = useState<string | null>(sugeridoInicial?.nome ?? null);
+  const [sugestao, setSugestao] = useState<string | null>(v.modelo_id ? null : dicaEscolha(escolhaInicial, tipoInicial));
+
+  function reescolher(novoRelato: string, novoTipo: TipoVeiculo) {
+    if (modeloManual) return;
+    const e = escolherModelo(novoRelato, novoTipo, modelos);
+    setModeloId(e.modelo?.id ?? "");
+    setSugestao(dicaEscolha(e, novoTipo));
+  }
+  function mudarTipo(t: TipoVeiculo) { setTipo(t); reescolher(relato, t); }
+  // Carro já cadastrado: o tipo dele vale para a escolha do modelo.
+  const [tipoDoAchado, setTipoDoAchado] = useState<string | null | undefined>(inicial?.veiculo?.tipo);
+  if (achado && achado.tipo && achado.tipo !== tipoDoAchado) {
+    setTipoDoAchado(achado.tipo);
+    setTipo(achado.tipo);
+    reescolher(relato, achado.tipo);
+  }
 
   function buscar(valor = placa) {
     const p = normalizarPlaca(valor);
@@ -127,7 +145,7 @@ export function FormNovoAtendimento({
                   role="radio"
                   aria-checked={clienteNovo === o.novo}
                   onClick={() => setClienteNovo(o.novo)}
-                  className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 aria-checked:border-marca-600 aria-checked:bg-marca-50 aria-checked:text-marca-700"
+                  className="botao-3d botao-3d-claro min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 aria-checked:border-marca-600 aria-checked:bg-marca-50 aria-checked:text-marca-700"
                 >
                   {o.rotulo}
                 </button>
@@ -161,16 +179,27 @@ export function FormNovoAtendimento({
 
       <AreaTexto rotulo="O que o cliente relatou" name="relato_cliente" rows={3}
         placeholder="Ex.: barulho ao frear, luz da injeção acesa…" defaultValue={v.relato_cliente}
-        onChange={(ev) => {
-          if (modeloManual) return;
-          const sugerido = sugerirModelo(ev.target.value, modelos);
-          setModeloId(sugerido?.id ?? modeloPadrao);
-          setSugestao(sugerido?.nome ?? null);
-        }} />
+        onChange={(ev) => { setRelato(ev.target.value); reescolher(ev.target.value, tipo); }} />
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-slate-700">Tipo de veículo</legend>
+        <div className="flex flex-wrap gap-2">
+          {TIPOS_VEICULO.map((t) => (
+            <label key={t.valor}
+              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${tipo === t.valor ? "border-marca-500 bg-marca-50 text-marca-800" : "border-slate-300 text-slate-700"}`}>
+              <input type="radio" name="tipo_veiculo" value={t.valor} checked={tipo === t.valor} onChange={() => mudarTipo(t.valor)} className="sr-only" />
+              {t.rotulo}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Selecao rotulo="Modelo de check-list" name="modelo_id" required value={modeloId} erro={e.modelo_id}
-        dica={sugestao ? `Sugerido pelo relato: ${sugestao}` : undefined}
+        dica={sugestao ?? undefined}
         onChange={(ev) => { setModeloId(ev.target.value); setModeloManual(true); setSugestao(null); }}>
-        {modelos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+        {modelos.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.nome}{m.tipo_veiculo && m.tipo_veiculo !== tipo ? ` (para ${TIPOS_VEICULO.find((t) => t.valor === m.tipo_veiculo)?.rotulo.toLowerCase()})` : ""}
+          </option>
+        ))}
       </Selecao>
       <div className="flex justify-end">
         <BotaoEnviar pendente="Abrindo…" disabled={achado === undefined}>Abrir atendimento e fazer check-list</BotaoEnviar>
@@ -178,4 +207,12 @@ export function FormNovoAtendimento({
       {achado === undefined && <p className="-mt-3 text-right text-xs text-slate-500">Busque a placa para continuar.</p>}
     </form>
   );
+}
+
+function dicaEscolha(e: ReturnType<typeof escolherModelo>, tipo: TipoVeiculo): string | null {
+  if (!e.modelo) return null;
+  const nomeTipo = TIPOS_VEICULO.find((t) => t.valor === tipo)?.rotulo.toLowerCase() ?? "veículo";
+  if (e.motivo === "relato") return `Sugerido pelo relato: ${e.modelo.nome}`;
+  if (e.motivo === "tipo") return `Escolhido por ser ${nomeTipo}: ${e.modelo.nome}`;
+  return null;
 }

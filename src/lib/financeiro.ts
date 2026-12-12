@@ -68,6 +68,21 @@ export function fluxoDeCaixa(entradas: { dia: string; valor: number }[], saidas:
   return { dias, entradas: totalEntradas, saidas: totalSaidas, resultado: centavos(totalEntradas - totalSaidas) };
 }
 
+/**
+ * Todos os dias do período (para o gráfico), com zero nos dias sem movimento
+ * e o saldo acumulado repetido do último dia com movimento.
+ */
+export function caixaDiaADia(dias: string[], movimentos: DiaCaixa[]) {
+  const mapa = new Map(movimentos.map((d) => [d.dia, d]));
+  const serie: { dia: string; entradas: number; saidas: number; acumulado: number }[] = [];
+  for (const dia of dias) {
+    const d = mapa.get(dia);
+    const anterior = serie.length ? serie[serie.length - 1].acumulado : 0;
+    serie.push({ dia, entradas: d?.entradas ?? 0, saidas: d?.saidas ?? 0, acumulado: d ? d.acumulado : anterior });
+  }
+  return serie;
+}
+
 /** Saldo de um atendimento: orçamentos aprovados menos o que já foi pago. */
 export function saldoAtendimento(orcamentos: { status: string; total_aprovado: number | null }[], pagamentos: { valor: number }[]): number {
   const aprovado = orcamentos

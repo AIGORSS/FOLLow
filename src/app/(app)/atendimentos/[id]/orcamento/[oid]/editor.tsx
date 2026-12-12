@@ -387,7 +387,7 @@ export function EditorOrcamento({
                   type="button"
                   disabled={item.custo_unitario == null}
                   onClick={() => alterarItem(item._k, { preco_unitario: precoComMargem(item.custo_unitario ?? 0, margem) })}
-                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-40"
+                  className="botao-3d botao-3d-claro min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-40"
                 >
                   Aplicar margem de {numeroParaTexto(margem, 0)}%
                 </button>

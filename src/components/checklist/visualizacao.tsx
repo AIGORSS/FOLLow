@@ -1,4 +1,6 @@
-import { POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao } from "@/lib/checklist";
+import {
+  POSICOES_FOTO, SITUACOES, VISTAS, agruparFotos, vistaDe, agruparPorCategoria, duracaoMinutos, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao, textoDuracao,
+} from "@/lib/checklist";
 import { NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type ItemChecklist, type MidiaChecklist, type Pertence } from "@/lib/tipos";
 import { MapaCarro } from "./mapa-carro";
 
@@ -14,6 +16,14 @@ type Dados = {
   finalizado_em: string | null;
   assinatura_remota?: boolean;
   assinatura_agente?: string | null;
+  /** Início do preenchimento e nome de quem fez (equipe da oficina). */
+  iniciado_em?: string | null;
+  responsavel?: string | null;
+  /** Assinatura de quem fez o check-list pela oficina. */
+  assinatura_oficina_dados?: string | null;
+  assinatura_oficina_nome?: string | null;
+  /** O que o cliente escreveu ao assinar pelo celular. */
+  comentario_cliente?: string | null;
 };
 
 /** Resumo legível do aparelho a partir do user-agent. */
@@ -114,7 +124,7 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
                       <Miniaturas fotos={grupos.item.get(String(i.indice))} rotulo={i.item} />
                     </span>
                     <span className={`shrink-0 text-xs font-semibold ${corSituacao(i.situacao)}`}>
-                      {rotuloSituacao(i.situacao)}
+                      {rotuloSituacao(i.situacao, i)}
                     </span>
                   </li>
                 ))}
@@ -129,11 +139,18 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
           <p className="text-sm text-slate-600">Nenhuma avaria marcada.</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            <MapaCarro avarias={dados.avarias} />
+            <div className="flex flex-col gap-3">
+              {VISTAS.filter((v) => dados.avarias.some((a) => vistaDe(a) === v.id)).map((v) => (
+                <figure key={v.id} className="break-inside-avoid">
+                  <MapaCarro vista={v.id} avarias={dados.avarias} />
+                  <figcaption className="mt-1 text-center text-xs text-slate-500">Vista: {v.rotulo.toLowerCase()}</figcaption>
+                </figure>
+              ))}
+            </div>
             <ol className="flex flex-col gap-1.5 text-sm">
               {dados.avarias.map((a, i) => (
                 <li key={i} className="break-inside-avoid">
-                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo} · {regiaoAvaria(a.x, a.y)}{a.descricao && ` — ${a.descricao}`}
+                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo} · {regiaoAvaria(a.x, a.y, a.vista)}{a.descricao && ` — ${a.descricao}`}
                   {a.preexistente && <span className="ml-1 text-xs text-amber-700">(pré-existente)</span>}
                   {a.id && <Miniaturas fotos={grupos.avaria.get(a.id)} rotulo={`Avaria ${i + 1}`} />}
                 </li>
@@ -214,17 +231,44 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
       )}
 
       {dados.finalizado_em && (
-        <Secao titulo="Assinatura do cliente">
-          {midia.assinatura && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={midia.assinatura} alt={`Assinatura de ${dados.assinado_por}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
+        <Secao titulo={dados.assinatura_oficina_dados ? "Assinaturas" : "Assinatura do cliente"}>
+          {dados.comentario_cliente && (
+            <blockquote className="mb-3 rounded-lg border-l-4 border-marca-500 bg-marca-50 px-3 py-2 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-marca-700">Comentário do cliente ao assinar</p>
+              <p className="whitespace-pre-line text-slate-800">“{dados.comentario_cliente}”</p>
+            </blockquote>
           )}
-          <p className="mt-1 border-t border-slate-300 pt-1 text-sm">
-            {dados.assinado_por} · {dataHora(dados.finalizado_em)}
-          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              {midia.assinatura && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={midia.assinatura} alt={`Assinatura de ${dados.assinado_por}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
+              )}
+              <p className="mt-1 border-t border-slate-300 pt-1 text-sm">
+                {dados.assinado_por} · {dataHora(dados.finalizado_em)}
+              </p>
+              <p className="text-xs text-slate-500">Cliente</p>
+            </div>
+            {dados.assinatura_oficina_dados && (
+              <div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={dados.assinatura_oficina_dados} alt={`Assinatura de ${dados.assinatura_oficina_nome ?? "responsável da oficina"}`} className="h-28 w-auto rounded bg-[#fff] p-1" />
+                <p className="mt-1 border-t border-slate-300 pt-1 text-sm">{dados.assinatura_oficina_nome}</p>
+                <p className="text-xs text-slate-500">Responsável pela oficina</p>
+              </div>
+            )}
+          </div>
           {dados.assinatura_remota && (
             <p className="mt-1 text-xs text-slate-600">
               Assinado pelo cliente no próprio celular, pelo link enviado{aparelho(dados.assinatura_agente) ? ` (${aparelho(dados.assinatura_agente)})` : ""}.
+            </p>
+          )}
+          {(dados.responsavel || dados.iniciado_em) && (
+            <p className="mt-1 text-xs text-slate-600">
+              {[
+                dados.responsavel && `Check-list feito por ${dados.responsavel}`,
+                textoDuracao(duracaoMinutos(dados.iniciado_em, dados.finalizado_em)) && `preenchido em ${textoDuracao(duracaoMinutos(dados.iniciado_em, dados.finalizado_em))}`,
+              ].filter(Boolean).join(" · ")}.
             </p>
           )}
           <p className="mt-2 text-xs text-slate-500">

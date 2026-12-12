@@ -16,7 +16,7 @@ export default async function NovoAtendimento({ searchParams }: { searchParams: 
 
   const idAgendamento = agendamento && z.uuid().safeParse(agendamento).success ? agendamento : null;
   const [{ data: modelos }, { data: clientes }, { data: doVeiculo }, { data: ag }] = await Promise.all([
-    supabase.from("checklist_modelos").select("id, nome, padrao").order("nome"),
+    supabase.from("checklist_modelos").select("id, nome, padrao, tipo_veiculo").order("nome"),
     supabase.from("clientes").select("id, nome, telefone").order("nome").limit(3000),
     veiculo ? supabase.from("veiculos").select("placa").eq("id", veiculo).maybeSingle() : Promise.resolve({ data: null }),
     idAgendamento

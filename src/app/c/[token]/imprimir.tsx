@@ -5,7 +5,7 @@ export function BotaoImprimir() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex min-h-11 items-center rounded-lg border border-current/40 bg-white/15 px-3 text-sm font-semibold text-current hover:bg-white/25 print:hidden"
+      className="botao-3d botao-3d-escuro inline-flex min-h-11 items-center rounded-lg border border-current/40 bg-white/15 px-3 text-sm font-semibold text-current hover:bg-white/25 print:hidden"
     >
       <span className="hidden sm:inline">Salvar em PDF / imprimir</span><span className="sm:hidden">PDF</span>
     </button>

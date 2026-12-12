@@ -140,7 +140,8 @@ select pg_temp.esperar_erro($$update public.perfis set papel = 'atendente' where
 -- Oficina nova ganhou modelo padrão
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.igual((select count(*) from public.checklist_modelos where padrao), 1, 'oficina A tem modelo padrão');
-select pg_temp.igual((select jsonb_array_length(itens) from public.checklist_modelos where padrao), 37, 'modelo padrão com 37 itens');
+select pg_temp.igual((select jsonb_array_length(itens) from public.checklist_modelos where padrao), 38, 'modelo padrão com 38 itens');
+select pg_temp.igual((select count(*) from public.checklist_modelos m, jsonb_array_elements(m.itens) i where m.padrao and i ? 'medida'), 7, 'modelo padrão mede pneus, calibragem e bateria');
 
 -- Atendimento numerado e consistente
 insert into public.atendimentos (oficina_id, cliente_id, veiculo_id, relato_cliente, criado_por)
@@ -177,6 +178,10 @@ delete from public.checklist_fotos where referencia = 'video:volta';
 \echo 'ok - vídeo vinculado ao check-list (no máximo um)'
 update public.checklists set pertences = '[{"id":"p1","descricao":"Cadeirinha"}]';
 select pg_temp.esperar_erro($$update public.checklists set pertences = '{"id":"p1"}'$$, 'check constraint');
+-- Início do preenchimento: marcado na primeira alteração e depois fixo
+select pg_temp.igual((select count(*) from public.checklists where iniciado_por = auth.uid() and iniciado_em <= now() and iniciado_em >= created_at), 1, 'primeira alteração marca quem começou e quando');
+update public.checklists set observacoes = 'x', iniciado_em = now() - interval '10 days', iniciado_por = null;
+select pg_temp.igual((select count(*) from public.checklists where iniciado_por = auth.uid() and iniciado_em >= created_at), 1, 'início não muda depois de marcado');
 
 -- Storage: só na pasta da própria oficina
 insert into storage.objects (bucket_id, name) values ('checklists', :'ofa' || '/' || :'ck' || '/foto1.jpg');
@@ -204,6 +209,7 @@ reset role;
 set role anon;
 select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'veiculo'->>'placa' = 'ABC1D23'), 1, 'anônimo vê check-list assinado pelo token');
 select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'checklist'->'pertences'->0->>'descricao' = 'Cadeirinha'), 1, 'página pública mostra pertences');
+select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'checklist'->>'responsavel' = 'Ana' and j->'checklist'->>'iniciado_em' is not null), 1, 'página pública mostra quem fez a recepção');
 select pg_temp.igual((select count(*) from (select public.checklist_publico(gen_random_uuid()) as j) s where j is not null), 0, 'token errado não retorna nada');
 select pg_temp.esperar_erro($$select count(*) from public.atendimentos$$, 'permission denied');
 reset role;
@@ -869,13 +875,30 @@ select updated_at as tver from public.checklists where id = :'ckr' \gset
 set role anon;
 select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', (:'tver')::timestamptz - interval '1 second'), 'alterou o check-list');
 select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'javascript:alert(1)', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'Assinatura inválida');
-select public.assinar_checklist_remoto(:'ttok', :'tver', 'Paulo Remoto', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste');
+select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste', repeat('x', 1001))$$, :'ttok', :'tver'), '1000 caracteres');
+select public.assinar_checklist_remoto(:'ttok', :'tver', 'Paulo Remoto', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste', '  Arranhão no retrovisor já existia  ');
 select pg_temp.esperar_erro(format($$select public.assinar_checklist_remoto(%L, %L, 'Paulo', 'data:image/png;base64,AAA', '1.2.3.4', 'Teste')$$, :'ttok', :'tver'), 'já foi assinado');
 reset role;
 select pg_temp.igual((select count(*) from public.checklists where id = :'ckr' and finalizado_em is not null and assinatura_remota and assinatura_ip = '1.2.3.4' and assinado_por = 'Paulo Remoto'), 1, 'assinatura remota finaliza e registra IP/aparelho');
 select pg_temp.igual((select count(*) from public.veiculos v join public.atendimentos a on a.veiculo_id = v.id where a.id = :'at3' and v.km_atual >= 98000), 1, 'assinatura remota atualiza o km do veículo');
 select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at3' and texto like 'Paulo Remoto assinou%'), 1, 'assinatura remota aparece na linha do tempo');
 select pg_temp.esperar_erro(format($$update public.checklists set assinatura_dados = null where id = %L$$, :'ckr'), 'assinado não pode');
+select pg_temp.igual((select count(*) from public.checklists where id = :'ckr' and comentario_cliente = 'Arranhão no retrovisor já existia'), 1, 'comentário do cliente fica no check-list');
+select pg_temp.igual((select count(*) from public.eventos_atendimento where atendimento_id = :'at3' and texto like '%Comentário do cliente: “Arranhão no retrovisor já existia”'), 1, 'comentário do cliente vai para a linha do tempo');
+select pg_temp.esperar_erro(format($$update public.checklists set comentario_cliente = null where id = %L$$, :'ckr'), 'assinado não pode');
+select pg_temp.igual((select count(*) from (select public.checklist_publico(a.token_publico) j from public.atendimentos a where a.id = :'at3') s where j->'checklist'->>'comentario_cliente' like 'Arranhão%'), 1, 'página pública mostra o comentário do cliente');
+-- Assinatura do responsável da oficina: só antes de finalizar, e comentário só pelo link
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.checklists set assinatura_oficina_dados = 'data:image/png;base64,BBB', assinatura_oficina_nome = 'Ana' where id = :'ckr_s';
+select pg_temp.igual((select count(*) from public.checklists where id = :'ckr_s' and assinatura_oficina_nome = 'Ana'), 1, 'oficina assina o check-list');
+select pg_temp.esperar_erro(format($$update public.checklists set assinatura_oficina_dados = 'javascript:x' where id = %L$$, :'ckr_s'), 'check');
+select pg_temp.esperar_erro(format($$update public.checklists set comentario_cliente = 'falso' where id = %L$$, :'ckr_s'), 'só pode ser registrado pelo link');
+select pg_temp.esperar_erro(format($$update public.checklists set assinatura_oficina_nome = 'Outro' where id = %L$$, :'ckr'), 'assinado não pode');
+reset role;
+-- Tipo do veículo e do modelo
+select pg_temp.esperar_erro(format($$update public.veiculos set tipo = 'aviao' where oficina_id = %L$$, :'ofa'), 'check');
+select pg_temp.esperar_erro(format($$update public.checklist_modelos set tipo_veiculo = 'barco' where oficina_id = %L$$, :'ofa'), 'check');
 delete from public.checklists where id = :'ckr_s';
 
 -- Interface E: meta do mês e explicação do serviço

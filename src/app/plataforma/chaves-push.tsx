@@ -25,7 +25,7 @@ function Campo({ nome, valor }: { nome: string; valor: string }) {
         <input readOnly value={valor} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
         <button
           type="button"
-          className="min-h-10 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-50"
+          className="botao-3d botao-3d-claro min-h-10 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-50"
           onClick={async () => {
             await navigator.clipboard?.writeText(valor).catch(() => {});
             setCopiado(true);
@@ -57,7 +57,7 @@ export function ChavesPush() {
       {!chaves ? (
         <button
           type="button"
-          className="mt-3 min-h-11 rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700"
+          className="mt-3 min-h-11 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700"
           onClick={() => gerarChaves().then(setChaves).catch(() => setErro("Este navegador não conseguiu gerar as chaves. Tente no Chrome ou Safari atualizado."))}
         >
           Gerar chaves
