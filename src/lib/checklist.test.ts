@@ -234,3 +234,46 @@ describe("medições e tempo de preenchimento", () => {
     ])).toBe(15);
   });
 });
+
+describe("respostas por item, tudo OK e vistas", () => {
+  it("deduz as respostas e respeita o que o modelo define", async () => {
+    const { opcoesItem, situacoesDoItem, rotuloSituacao, textoParaItensModelo, itensModeloParaTexto } = await import("./checklist");
+    expect(opcoesItem({ categoria: "Acessórios e documentos", item: "Macaco" })).toBe("presenca");
+    expect(opcoesItem({ categoria: "Motor", item: "Nível de óleo" })).toBe("sem_ausente");
+    expect(opcoesItem({ categoria: "Interno", item: "Painel e luzes de alerta" })).toBe("sem_ausente");
+    expect(opcoesItem({ categoria: "Pneus", item: "Estepe", medida: { unidade: "mm" } })).toBe("sem_ausente");
+    expect(opcoesItem({ categoria: "Externo", item: "Capô" })).toBe("todas");
+    expect(situacoesDoItem({ categoria: "Acessórios", item: "Macaco" }).map((s) => s.rotulo)).toEqual(["Presente", "Ausente"]);
+    expect(rotuloSituacao("ok", { categoria: "Acessórios", item: "Macaco" })).toBe("Presente");
+    expect(rotuloSituacao("ok")).toBe("OK");
+    const itens = textoParaItensModelo("Extras: Tapete {presença}\nPneus: Estepe [mm min 1,6] {sem ausente}\nExterno: Antena {todas}");
+    expect(itens).toEqual([
+      { categoria: "Extras", item: "Tapete", opcoes: "presenca" },
+      { categoria: "Pneus", item: "Estepe", medida: { unidade: "mm", min: 1.6 }, opcoes: "sem_ausente" },
+      { categoria: "Externo", item: "Antena", opcoes: "todas" },
+    ]);
+    expect(textoParaItensModelo(itensModeloParaTexto(itens))).toEqual(itens);
+  });
+
+  it("tudo OK pula itens respondidos e medições com limite sem valor", async () => {
+    const { pendentesParaTudoOk } = await import("./checklist");
+    expect(pendentesParaTudoOk([
+      { situacao: null },
+      { situacao: "atencao" },
+      { situacao: null, medida: { unidade: "mm", min: 1.6 }, valor: null },
+      { situacao: null, medida: { unidade: "psi" }, valor: null },
+    ])).toEqual([0, 3]);
+  });
+
+  it("nomeia a região em cada vista", async () => {
+    const { regiaoAvaria } = await import("./checklist");
+    expect(regiaoAvaria(50, 25, "frente")).toBe("Para-brisa");
+    expect(regiaoAvaria(20, 58, "frente")).toBe("Farol direito");
+    expect(regiaoAvaria(80, 58, "traseira")).toBe("Lanterna direito");
+    expect(regiaoAvaria(50, 72, "traseira")).toBe("Para-choque traseiro");
+    expect(regiaoAvaria(21, 75, "esquerda")).toBe("Roda dianteira esquerda");
+    expect(regiaoAvaria(40, 55, "esquerda")).toBe("Porta dianteira esquerda");
+    expect(regiaoAvaria(60, 55, "direita")).toBe("Porta dianteira direita");
+    expect(regiaoAvaria(50, 18)).toBe("Capô");
+  });
+});

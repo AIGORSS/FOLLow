@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  POSICOES_FOTO, SITUACOES, agruparPorCategoria, avisoKm, idCategoria, novoId, pendenciasChecklist, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
+  POSICOES_FOTO, VISTAS, agruparPorCategoria, avisoKm, idCategoria, novoId, pendenciasChecklist, pendentesParaTudoOk, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
+  situacoesDoItem, vistaDe,
   situacaoPorMedida, textoMarcaDagua, type DadosChecklist,
 } from "@/lib/checklist";
 import { comprimirImagem } from "@/lib/imagem";
 import {
-  NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type Checklist, type ItemChecklist, type Pertence, type SituacaoItem, type TipoAvaria,
+  NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type Checklist, type ItemChecklist, type Pertence, type SituacaoItem, type TipoAvaria, type VistaCarro,
 } from "@/lib/tipos";
 import { Alerta, Botao } from "@/components/ui";
 import { MapaCarro } from "@/components/checklist/mapa-carro";
+import { SilhuetaVista } from "@/components/checklist/vistas-carro";
 import { CampoAssinatura, type AssinaturaHandle } from "@/components/checklist/assinatura";
 import { BotaoDitado, juntarTexto } from "@/components/checklist/ditado";
 import { ComparacaoChecklists } from "@/components/checklist/comparacao";
@@ -64,6 +66,22 @@ const ICONE_SITUACAO: Record<Exclude<SituacaoItem, null>, string> = { ok: "✓",
 const BORDA_LINHA: Record<Exclude<SituacaoItem, null>, string> = {
   ok: "border-l-green-500", atencao: "border-l-amber-500", avaria: "border-l-red-500", ausente: "border-l-slate-400",
 };
+
+/** Ângulo de cada foto guiada: a silhueta mostra como enquadrar. */
+const SILHUETA_FOTO: Partial<Record<string, VistaCarro>> = {
+  frente: "frente", traseira: "traseira", lateral_esquerda: "esquerda", lateral_direita: "direita",
+};
+
+/** Grade dos botões conforme o número de respostas do item (2, 3 ou 4). */
+const GRADE_BOTOES: Record<number, string> = { 2: "grid-cols-2 sm:w-52", 3: "grid-cols-3 sm:w-64", 4: "grid-cols-4 sm:w-80" };
+
+/** Respostas do item; se já tiver uma fora das opções (check-list antigo), ela continua visível. */
+function botoesDe(i: ItemChecklist) {
+  const lista = situacoesDoItem(i);
+  if (!i.situacao || lista.some((b) => b.valor === i.situacao)) return lista;
+  const todas = situacoesDoItem({ ...i, opcoes: "todas" });
+  return todas.filter((b) => b.valor === i.situacao || lista.some((l) => l.valor === b.valor));
+}
 
 type Recolher = { aberta: boolean; alternar: () => void; resumo?: React.ReactNode };
 
@@ -134,6 +152,7 @@ export function EditorChecklist({
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; orcamentoId?: string } | null>(null);
   const [avariaSelecionada, setAvariaSelecionada] = useState<number | null>(null);
+  const [vista, setVista] = useState<VistaCarro>("cima");
   const [novoPertence, setNovoPertence] = useState("");
   const [orcando, setOrcando] = useState<number | null>(null);
   const [assinadoPor, setAssinadoPor] = useState(clienteNome);
@@ -280,10 +299,31 @@ export function EditorChecklist({
     if (faltam(dados.itens) > 0 && faltam(novos) === 0 && (situacao === "ok" || situacao === "ausente")) concluirCategoria(categoria, novos);
   }
 
+  /** Marca OK (ou Presente) nos itens sem resposta; medições com limite ficam para medir. */
+  const marcarOk = (itens: DadosChecklist["itens"], filtro: (i: DadosChecklist["itens"][number]) => boolean) => {
+    const alvo = new Set(pendentesParaTudoOk(itens).filter((k) => filtro(itens[k])));
+    return { novos: itens.map((i, k) => (alvo.has(k) ? { ...i, situacao: "ok" as const } : i)), quantos: alvo.size };
+  };
+
   function restantesOk(categoria: string) {
-    const novos = dados.itens.map((i) => (i.categoria === categoria && !i.situacao ? { ...i, situacao: "ok" as const } : i));
-    setDados((d) => ({ ...d, itens: d.itens.map((i) => (i.categoria === categoria && !i.situacao ? { ...i, situacao: "ok" } : i)) }));
-    concluirCategoria(categoria, novos);
+    const { novos } = marcarOk(dados.itens, (i) => i.categoria === categoria);
+    setDados((d) => ({ ...d, itens: novos }));
+    if (novos.every((i) => i.categoria !== categoria || i.situacao)) concluirCategoria(categoria, novos);
+  }
+
+  function tudoOk() {
+    const { novos, quantos } = marcarOk(dados.itens, () => true);
+    if (!quantos || !confirm(`Marcar ${quantos} item(ns) ainda sem resposta como OK (acessórios como Presente)?`)) return;
+    setDados((d) => ({ ...d, itens: novos }));
+    setAbertas((a) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, k.startsWith("cat-") ? false : v])));
+    const proxima = pendenciasChecklist({ km: dados.km, fotosFaltando: faltandoPosicoes.length, itens: novos })[0]?.secao;
+    setTimeout(() => irPara(proxima ?? "avarias"), 60);
+  }
+  /** Seleciona a avaria e mostra a vista em que ela foi marcada. */
+  function selecionarAvaria(k: number) {
+    setAvariaSelecionada(k);
+    const a = dados.avarias[k];
+    if (a) setVista(vistaDe(a));
   }
   const alterarAvaria = (indice: number, parcial: Partial<Avaria>) =>
     setDados((d) => ({ ...d, avarias: d.avarias.map((a, k) => (k === indice ? { ...a, ...parcial } : a)) }));
@@ -415,7 +455,7 @@ export function EditorChecklist({
     setDados((d) => ({
       ...d,
       avarias: [...d.avarias, ...avariasAnteriores.map((a) => ({
-        id: novoId(), x: a.x, y: a.y, tipo: a.tipo, descricao: a.descricao, preexistente: true,
+        id: novoId(), x: a.x, y: a.y, tipo: a.tipo, descricao: a.descricao, preexistente: true, ...(a.vista ? { vista: a.vista } : {}),
       }))].slice(0, 60),
     }));
   }
@@ -466,6 +506,7 @@ export function EditorChecklist({
   const obrigatorias = POSICOES_FOTO.filter((p) => p.obrigatoria);
   const grupos = agruparPorCategoria(dados.itens);
   const pendencias = pendenciasChecklist({ km: dados.km, fotosFaltando: faltandoPosicoes.length, itens: dados.itens });
+  const paraTudoOk = pendentesParaTudoOk(dados.itens).length;
   const totalFotos = fotos.filter((f) => !f.referencia?.startsWith("video:")).length;
   const passos = resumo.total + 1 + (saida ? 0 : obrigatorias.length);
   const feitos = resumo.total - resumo.pendente + (dados.km != null ? 1 : 0) + (saida ? 0 : obrigatorias.length - faltandoPosicoes.length);
@@ -618,8 +659,15 @@ export function EditorChecklist({
                     "flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed p-2 text-center text-xs font-semibold",
                     p.obrigatoria && !saida ? "border-marca-500 text-marca-700" : "border-slate-300 text-slate-600",
                   )}>
-                    <Icone nome="camera" className="h-7 w-7" />
-                    {p.rotulo}{p.obrigatoria && !saida && " *"}
+                    {SILHUETA_FOTO[p.id] ? (
+                      <span className="relative flex w-full flex-1 items-center justify-center">
+                        <SilhuetaVista vista={SILHUETA_FOTO[p.id]!} className="max-h-16 w-[85%]" />
+                        <Icone nome="camera" className="absolute bottom-0 right-0 h-5 w-5" />
+                      </span>
+                    ) : (
+                      <Icone nome="camera" className="h-7 w-7" />
+                    )}
+                    <span>{p.rotulo}{p.obrigatoria && !saida && " *"}</span>
                     <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`Foto: ${p.rotulo}`}
                       onChange={(e) => { enviarFotos(e.target.files, `slot:${p.id}`); e.target.value = ""; }} />
                   </label>
@@ -702,13 +750,13 @@ export function EditorChecklist({
                           if (!saida || !e || !e.situacao) return null;
                           return (
                             <span className={cx("block text-xs font-normal", e.situacao === "ok" ? "text-slate-500" : "text-amber-700")}>
-                              Na entrada: {rotuloSituacao(e.situacao)}{e.valor != null ? ` · ${e.valor.toLocaleString("pt-BR")} ${e.medida?.unidade ?? ""}` : ""}{e.obs ? ` — ${e.obs}` : ""}
+                              Na entrada: {rotuloSituacao(e.situacao, e)}{e.valor != null ? ` · ${e.valor.toLocaleString("pt-BR")} ${e.medida?.unidade ?? ""}` : ""}{e.obs ? ` — ${e.obs}` : ""}
                             </span>
                           );
                         })()}
                       </span>
-                      <div className="grid grid-cols-4 gap-1.5 sm:w-80" role="group" aria-label={i.item}>
-                        {SITUACOES.map((b) => (
+                      <div className={cx("grid gap-1.5", GRADE_BOTOES[botoesDe(i).length])} role="group" aria-label={i.item}>
+                        {botoesDe(i).map((b) => (
                           <button
                             key={b.valor}
                             type="button"
@@ -810,15 +858,38 @@ export function EditorChecklist({
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <MapaCarro
-            avarias={dados.avarias}
-            referencia={saida ? entrada?.avarias ?? [] : []}
-            destaque={avariaSelecionada}
-            onMarcar={(x, y) => {
-              setDados((d) => ({ ...d, avarias: [...d.avarias, { id: novoId(), x, y, tipo: "risco", descricao: "" }] }));
-              setAvariaSelecionada(dados.avarias.length);
-            }}
-          />
+          <div>
+            <div role="tablist" aria-label="Vista do carro" className="-mx-1 mb-3 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+              {VISTAS.map((v) => {
+                const n = dados.avarias.filter((a) => vistaDe(a) === v.id).length;
+                return (
+                  <button
+                    key={v.id} type="button" role="tab" aria-selected={vista === v.id} onClick={() => setVista(v.id)}
+                    className={cx(
+                      "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold",
+                      vista === v.id ? "border-marca-600 bg-marca-600 text-white" : "border-slate-300 bg-white text-slate-700",
+                    )}
+                  >
+                    {v.rotulo}
+                    {n > 0 && <span className={cx("rounded-full px-1.5 text-[10px]", vista === v.id ? "bg-white/25" : "bg-slate-100")}>{n}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <MapaCarro
+              vista={vista}
+              avarias={dados.avarias}
+              referencia={saida ? entrada?.avarias ?? [] : []}
+              destaque={avariaSelecionada}
+              onMarcar={(x, y) => {
+                setDados((d) => ({ ...d, avarias: [...d.avarias, { id: novoId(), x, y, tipo: "risco", descricao: "", ...(vista !== "cima" ? { vista } : {}) }] }));
+                setAvariaSelecionada(dados.avarias.length);
+              }}
+            />
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Use as vistas para marcar amassados em portas, para-choques e laterais com precisão.
+            </p>
+          </div>
           <ol className="flex flex-col gap-3">
             {dados.avarias.length === 0 && <li className="text-sm text-slate-500">Nenhuma avaria marcada.</li>}
             {dados.avarias.map((a, k) => {
@@ -831,7 +902,7 @@ export function EditorChecklist({
                     <select
                       aria-label={`Tipo da avaria ${k + 1}`}
                       value={a.tipo}
-                      onFocus={() => setAvariaSelecionada(k)}
+                      onFocus={() => selecionarAvaria(k)}
                       onChange={(e) => alterarAvaria(k, { tipo: e.target.value as TipoAvaria })}
                       className="min-h-10 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm"
                     >
@@ -846,14 +917,16 @@ export function EditorChecklist({
                       Remover
                     </button>
                   </div>
-                  <p className="mt-1 pl-7 text-xs text-slate-500">{regiaoAvaria(a.x, a.y)}</p>
+                  <button type="button" onClick={() => selecionarAvaria(k)} className="mt-1 pl-7 text-left text-xs text-slate-500 hover:underline">
+                    {regiaoAvaria(a.x, a.y, a.vista)}{vistaDe(a) !== vista ? ` · ver na vista ${VISTAS.find((v) => v.id === vistaDe(a))?.rotulo.toLowerCase()}` : ""}
+                  </button>
                   <div className="mt-2 flex gap-1.5">
                     <input
                       aria-label={`Descrição da avaria ${k + 1}`}
                       placeholder={a.tipo === "faltando" ? "Qual peça está faltando?" : a.tipo === "observacao" ? "O que observou (ex.: adesivo, película)" : "Descrição (opcional)"}
                       value={a.descricao}
                       maxLength={200}
-                      onFocus={() => setAvariaSelecionada(k)}
+                      onFocus={() => selecionarAvaria(k)}
                       onChange={(e) => alterarAvaria(k, { descricao: e.target.value })}
                       className={campo}
                     />
@@ -1048,6 +1121,12 @@ export function EditorChecklist({
               <>
                 <p className="text-xs font-semibold text-amber-700">Falta{pendencias.length > 1 ? "m" : ""}</p>
                 <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+                  {paraTudoOk > 0 && (
+                    <button type="button" onClick={tudoOk}
+                      className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-green-300 bg-green-50 px-2.5 text-xs font-semibold text-green-800">
+                      <span aria-hidden>✓</span> Tudo OK no que falta ({paraTudoOk})
+                    </button>
+                  )}
                   {pendencias.map((p) => (
                     <button key={p.secao} type="button" onClick={() => irPara(p.secao)}
                       className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-800">

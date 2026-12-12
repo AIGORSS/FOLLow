@@ -1,5 +1,5 @@
 import {
-  POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, duracaoMinutos, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao, textoDuracao,
+  POSICOES_FOTO, SITUACOES, VISTAS, agruparFotos, vistaDe, agruparPorCategoria, duracaoMinutos, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao, textoDuracao,
 } from "@/lib/checklist";
 import { NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type ItemChecklist, type MidiaChecklist, type Pertence } from "@/lib/tipos";
 import { MapaCarro } from "./mapa-carro";
@@ -119,7 +119,7 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
                       <Miniaturas fotos={grupos.item.get(String(i.indice))} rotulo={i.item} />
                     </span>
                     <span className={`shrink-0 text-xs font-semibold ${corSituacao(i.situacao)}`}>
-                      {rotuloSituacao(i.situacao)}
+                      {rotuloSituacao(i.situacao, i)}
                     </span>
                   </li>
                 ))}
@@ -134,11 +134,18 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
           <p className="text-sm text-slate-600">Nenhuma avaria marcada.</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            <MapaCarro avarias={dados.avarias} />
+            <div className="flex flex-col gap-3">
+              {VISTAS.filter((v) => dados.avarias.some((a) => vistaDe(a) === v.id)).map((v) => (
+                <figure key={v.id} className="break-inside-avoid">
+                  <MapaCarro vista={v.id} avarias={dados.avarias} />
+                  <figcaption className="mt-1 text-center text-xs text-slate-500">Vista: {v.rotulo.toLowerCase()}</figcaption>
+                </figure>
+              ))}
+            </div>
             <ol className="flex flex-col gap-1.5 text-sm">
               {dados.avarias.map((a, i) => (
                 <li key={i} className="break-inside-avoid">
-                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo} · {regiaoAvaria(a.x, a.y)}{a.descricao && ` — ${a.descricao}`}
+                  <strong>{i + 1}.</strong> {NOMES_AVARIA[a.tipo] ?? a.tipo} · {regiaoAvaria(a.x, a.y, a.vista)}{a.descricao && ` — ${a.descricao}`}
                   {a.preexistente && <span className="ml-1 text-xs text-amber-700">(pré-existente)</span>}
                   {a.id && <Miniaturas fotos={grupos.avaria.get(a.id)} rotulo={`Avaria ${i + 1}`} />}
                 </li>

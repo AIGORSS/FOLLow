@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Avaria, ItemChecklist, Medida, ModeloChecklist, Pertence, SituacaoItem } from "@/lib/tipos";
+import type { Avaria, ItemChecklist, Medida, ModeloChecklist, OpcoesItem, Pertence, SituacaoItem, VistaCarro } from "@/lib/tipos";
 
 /** Agrupa itens por categoria, preservando a ordem de aparição. */
 export function agruparPorCategoria<T extends { categoria: string }>(itens: T[]): [string, (T & { indice: number })[]][] {
@@ -28,6 +28,7 @@ export function resumoItens(itens: ItemChecklist[]) {
 export const itensDoModelo = (modelo: Pick<ModeloChecklist, "itens">): ItemChecklist[] =>
   modelo.itens.map((i) => ({
     categoria: i.categoria, item: i.item, situacao: null, ...(i.medida ? { medida: i.medida, valor: null } : {}),
+    ...(i.opcoes ? { opcoes: i.opcoes } : {}),
   }));
 
 type ItemModelo = ModeloChecklist["itens"][number];
@@ -72,8 +73,9 @@ export function textoParaItensModelo(texto: string): ItemModelo[] {
   const itens: ItemModelo[] = [];
   let categoriaAtual = "Geral";
   const incluir = (bruto: string) => {
-    const { item, medida } = lerMedida(bruto);
-    itens.push(medida ? { categoria: categoriaAtual, item, medida } : { categoria: categoriaAtual, item });
+    const { texto: semOpcoes, opcoes } = lerOpcoes(bruto);
+    const { item, medida } = lerMedida(semOpcoes);
+    itens.push({ categoria: categoriaAtual, item, ...(medida ? { medida } : {}), ...(opcoes ? { opcoes } : {}) });
   };
   for (const bruta of texto.split("\n")) {
     const linha = bruta.trim();
@@ -91,8 +93,47 @@ export function textoParaItensModelo(texto: string): ItemModelo[] {
   return itens;
 }
 
+const TEXTO_OPCOES: Record<OpcoesItem, string> = { todas: "todas", presenca: "presença", sem_ausente: "sem ausente" };
+
+/** Lê "{presença}", "{sem ausente}" ou "{todas}" no fim de um item do modelo (antes ou depois da medida). */
+export function lerOpcoes(texto: string): { texto: string; opcoes?: OpcoesItem } {
+  const m = texto.match(/^(.*?)\s*\{([^}]+)\}\s*(\[[^\]]*\])?\s*$/);
+  if (!m) return { texto };
+  const chave = normalizar(m[2]).trim().replace(/\s+/g, " ");
+  const opcoes: OpcoesItem | undefined =
+    chave.startsWith("presen") ? "presenca" : chave.startsWith("sem aus") ? "sem_ausente" : chave === "todas" ? "todas" : undefined;
+  if (!opcoes) return { texto };
+  return { texto: [m[1].trim(), m[3]].filter(Boolean).join(" "), opcoes };
+}
+
 export const itensModeloParaTexto = (itens: ItemModelo[]) =>
-  itens.map((i) => `${i.categoria}: ${i.item}${i.medida ? ` [${textoMedida(i.medida)}]` : ""}`).join("\n");
+  itens.map((i) => `${i.categoria}: ${i.item}${i.medida ? ` [${textoMedida(i.medida)}]` : ""}${i.opcoes ? ` {${TEXTO_OPCOES[i.opcoes]}}` : ""}`).join("\n");
+
+const PEDE_PRESENCA = /(acessori|documento)/;
+const NUNCA_AUSENTE = /(nivel|oleo|fluido|liquido|arrefec|luzes|luz de|bateria|tensao|calibr)/;
+
+/** Respostas do item: a escolhida no modelo ou a deduzida (acessórios: Presente/Ausente; fluidos, luzes e medições: sem Ausente). */
+export function opcoesItem(i: { categoria: string; item: string; medida?: Medida; opcoes?: OpcoesItem }): OpcoesItem {
+  if (i.opcoes) return i.opcoes;
+  if (i.medida) return "sem_ausente";
+  if (PEDE_PRESENCA.test(normalizar(i.categoria))) return "presenca";
+  if (NUNCA_AUSENTE.test(normalizar(i.item))) return "sem_ausente";
+  return "todas";
+}
+
+/** Botões de resposta do item, com o rótulo certo ("OK" vira "Presente" em acessórios). */
+export function situacoesDoItem(i: Parameters<typeof opcoesItem>[0]): { valor: Exclude<SituacaoItem, null>; rotulo: string }[] {
+  const o = opcoesItem(i);
+  if (o === "presenca") return [{ valor: "ok", rotulo: "Presente" }, { valor: "ausente", rotulo: "Ausente" }];
+  const base = SITUACOES.map(({ valor, rotulo }) => ({ valor, rotulo }));
+  return o === "sem_ausente" ? base.filter((s) => s.valor !== "ausente") : base;
+}
+
+/** Itens ainda sem resposta que o "Tudo OK no que falta" marca (medições com limite precisam ser medidas). */
+export function pendentesParaTudoOk(itens: { situacao: SituacaoItem; medida?: Medida; valor?: number | null }[]): number[] {
+  return itens.flatMap((i, k) =>
+    !i.situacao && !(i.medida && (i.medida.min != null || i.medida.atencao != null) && i.valor == null) ? [k] : []);
+}
 
 /** Situação sugerida pela medição: abaixo do mínimo é Problema, abaixo do limite de atenção é Atenção. */
 export function situacaoPorMedida(valor: number | null | undefined, medida: Medida | undefined): SituacaoItem {
@@ -124,6 +165,7 @@ export const esquemaDadosChecklist = z.object({
           atencao: z.number().optional(),
         }).optional(),
         valor: z.number().min(0).max(1_000_000).nullable().optional(),
+        opcoes: z.enum(["todas", "presenca", "sem_ausente"]).optional(),
       }),
     )
     .max(300),
@@ -136,6 +178,7 @@ export const esquemaDadosChecklist = z.object({
         tipo: z.enum(["risco", "amassado", "trinca", "quebrado", "faltando", "observacao", "outro"]),
         descricao: z.string().trim().max(200),
         preexistente: z.boolean().optional(),
+        vista: z.enum(["cima", "frente", "traseira", "esquerda", "direita"]).optional(),
       }),
     )
     .max(60),
@@ -171,7 +214,9 @@ export const corAvaria: Record<Avaria["tipo"], string> = {
  * Nome da região do carro a partir do ponto marcado na silhueta (vista de cima,
  * x e y em % da largura/altura; o desenho tem 200 × 400 e a frente fica em cima).
  */
-export function regiaoAvaria(x: number, y: number): string {
+export function regiaoAvaria(x: number, y: number, vista: VistaCarro = "cima"): string {
+  if (vista === "frente" || vista === "traseira") return regiaoFrenteTraseira(x * 2, y * 1.4, vista === "traseira");
+  if (vista === "esquerda" || vista === "direita") return regiaoLateral(vista === "direita" ? 400 - x * 4 : x * 4, y * 1.6, vista);
   const X = x * 2, Y = y * 4;
   const lado = X < 100 ? "esquerda" : "direita";
   const ladoM = X < 100 ? "esquerdo" : "direito";
@@ -193,6 +238,49 @@ export function regiaoAvaria(x: number, y: number): string {
   if (Y < 322) return "Vidro traseiro";
   return "Tampa do porta-malas";
 }
+
+/** Frente/traseira (200 × 140). Na frente, o lado direito do carro fica à esquerda de quem olha. */
+function regiaoFrenteTraseira(X: number, Y: number, traseira: boolean): string {
+  const esquerdaDoCarro = traseira ? X < 100 : X >= 100;
+  const ladoM = esquerdaDoCarro ? "esquerdo" : "direito";
+  const ladoF = esquerdaDoCarro ? "esquerda" : "direita";
+  if ((X < 36 || X > 164) && Y >= 40 && Y < 58) return `Retrovisor ${ladoM}`;
+  if (Y < 18) return "Teto";
+  if (Y < 56) return traseira ? "Vidro traseiro" : "Para-brisa";
+  if ((X < 42 || X > 158) && Y >= 102) return `Roda ${traseira ? "traseira" : "dianteira"} ${ladoF}`;
+  if (Y < 92 && (X < 64 || X > 136)) return `${traseira ? "Lanterna" : "Farol"} ${ladoM}`;
+  if (traseira) return Y < 92 ? "Tampa do porta-malas" : "Para-choque traseiro";
+  return Y < 74 ? "Capô" : Y < 92 ? "Grade" : "Para-choque dianteiro";
+}
+
+/** Lateral (400 × 160) com a frente à esquerda; a direita chega aqui já espelhada. */
+function regiaoLateral(X: number, Y: number, lado: "esquerda" | "direita"): string {
+  const ladoM = lado === "esquerda" ? "esquerdo" : "direito";
+  const perto = (cx: number) => Math.hypot(X - cx, Y - 120) <= 30;
+  if (perto(85)) return `Roda dianteira ${lado}`;
+  if (perto(315)) return `Roda traseira ${lado}`;
+  if (X >= 100 && X <= 126 && Y >= 52 && Y <= 70) return `Retrovisor ${ladoM}`;
+  if (X < 26) return "Para-choque dianteiro";
+  if (X > 374) return "Para-choque traseiro";
+  if (Y < 26 && X > 140 && X < 310) return "Teto";
+  if (Y < 64 && X >= 118 && X <= 330) return X < 207 ? `Vidro da porta dianteira ${lado}` : `Vidro da porta traseira ${lado}`;
+  if (Y > 108 && X > 118 && X < 290) return `Soleira ${ladoM}`;
+  if (X < 118) return `Para-lama dianteiro ${ladoM}`;
+  if (X < 207) return `Porta dianteira ${lado}`;
+  if (X < 296) return `Porta traseira ${lado}`;
+  return `Para-lama traseiro ${ladoM}`;
+}
+
+/** Vista em que a avaria foi marcada (as antigas, sem vista, são de cima). */
+export const vistaDe = (a: Pick<Avaria, "vista">): VistaCarro => a.vista ?? "cima";
+
+export const VISTAS: { id: VistaCarro; rotulo: string }[] = [
+  { id: "cima", rotulo: "Cima" },
+  { id: "frente", rotulo: "Frente" },
+  { id: "traseira", rotulo: "Traseira" },
+  { id: "esquerda", rotulo: "Esquerda" },
+  { id: "direita", rotulo: "Direita" },
+];
 
 /** Rótulos e cores dos estados de um item. "avaria" aparece como "Problema". */
 export const SITUACOES: { valor: Exclude<SituacaoItem, null>; rotulo: string; texto: string }[] = [
@@ -280,7 +368,8 @@ export function incluirMedicoesRecomendadas(itens: ItemModelo[]): { itens: ItemM
   return { itens: novos, incluidas };
 }
 
-export const rotuloSituacao = (s: SituacaoItem) => SITUACOES.find((x) => x.valor === s)?.rotulo ?? "—";
+export const rotuloSituacao = (s: SituacaoItem, item?: Parameters<typeof opcoesItem>[0]) =>
+  item && s === "ok" && opcoesItem(item) === "presenca" ? "Presente" : SITUACOES.find((x) => x.valor === s)?.rotulo ?? "—";
 
 /** Fotos guiadas do veículo. As obrigatórias precisam existir para finalizar o check-list de entrada. */
 export const POSICOES_FOTO = [

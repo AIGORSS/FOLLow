@@ -106,6 +106,14 @@ que já existiam mantêm o modelo e veem o botão "Incluir medições" em Ajuste
 O check-list registra quem começou e quando (na primeira alteração, inclusive sem internet). Aparece no documento ("Check-list
 feito por … · preenchido em 12 min"), na página pública e em Indicadores ("Tempo de recepção" e "Do check-list ao orçamento").
 
+**Leva 3 implementada (12/12/2026):** respostas por item (acessórios e documentos com Presente/Ausente; fluidos, luzes e
+medições sem "Ausente"; o modelo pode escolher com {presença}, {sem ausente} ou {todas}); "Tudo OK no que falta" no rodapé,
+com confirmação e sem marcar medições que precisam de valor; desenho do carro em 5 vistas (cima, frente, traseira, esquerda,
+direita), com a região certa em cada vista e o documento mostrando só as vistas com avaria; silhueta do ângulo nas fotos
+obrigatórias; assinatura em tela cheia com Cancelar, Limpar e Pronto (tenta deitar a tela onde o aparelho permite).
+Ficaram de fora: zoom por pinça no desenho (o zoom do navegador continua funcionando) e silhueta sobreposta na câmera
+(a câmera do celular é aberta pelo sistema e não aceita sobreposição).
+
 ## Ordem sugerida de implementação
 
 1. Modo foco + rodapé com progresso e pendências tocáveis (design 1 e 4).

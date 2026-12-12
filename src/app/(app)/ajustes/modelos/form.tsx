@@ -19,7 +19,7 @@ export function FormModelo({ id, inicial }: { id: string | null; inicial: Record
         rows={18}
         defaultValue={v.itens}
         erro={e.itens}
-        dica='Um item por linha, no formato "Categoria: Item". Linhas sem categoria usam a da linha anterior. Para medir, termine com a unidade e os limites entre colchetes, ex.: "Pneus: Dianteiro esquerdo [mm min 1,6 atenção 3]".'
+        dica='Um item por linha, no formato "Categoria: Item". Linhas sem categoria usam a da linha anterior. Para medir, termine com a unidade e os limites entre colchetes, ex.: "Pneus: Dianteiro esquerdo [mm min 1,6 atenção 3]". Para escolher as respostas, use {presença} (Presente/Ausente), {sem ausente} ou {todas}; sem isso, acessórios e documentos já usam Presente/Ausente, e fluidos, luzes e medições não têm Ausente.'
         className="font-mono"
       />
       <label className="flex items-center gap-2 text-sm">
