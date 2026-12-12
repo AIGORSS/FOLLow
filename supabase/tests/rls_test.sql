@@ -140,7 +140,8 @@ select pg_temp.esperar_erro($$update public.perfis set papel = 'atendente' where
 -- Oficina nova ganhou modelo padrão
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.igual((select count(*) from public.checklist_modelos where padrao), 1, 'oficina A tem modelo padrão');
-select pg_temp.igual((select jsonb_array_length(itens) from public.checklist_modelos where padrao), 37, 'modelo padrão com 37 itens');
+select pg_temp.igual((select jsonb_array_length(itens) from public.checklist_modelos where padrao), 38, 'modelo padrão com 38 itens');
+select pg_temp.igual((select count(*) from public.checklist_modelos m, jsonb_array_elements(m.itens) i where m.padrao and i ? 'medida'), 7, 'modelo padrão mede pneus, calibragem e bateria');
 
 -- Atendimento numerado e consistente
 insert into public.atendimentos (oficina_id, cliente_id, veiculo_id, relato_cliente, criado_por)
@@ -177,6 +178,10 @@ delete from public.checklist_fotos where referencia = 'video:volta';
 \echo 'ok - vídeo vinculado ao check-list (no máximo um)'
 update public.checklists set pertences = '[{"id":"p1","descricao":"Cadeirinha"}]';
 select pg_temp.esperar_erro($$update public.checklists set pertences = '{"id":"p1"}'$$, 'check constraint');
+-- Início do preenchimento: marcado na primeira alteração e depois fixo
+select pg_temp.igual((select count(*) from public.checklists where iniciado_por = auth.uid() and iniciado_em <= now() and iniciado_em >= created_at), 1, 'primeira alteração marca quem começou e quando');
+update public.checklists set observacoes = 'x', iniciado_em = now() - interval '10 days', iniciado_por = null;
+select pg_temp.igual((select count(*) from public.checklists where iniciado_por = auth.uid() and iniciado_em >= created_at), 1, 'início não muda depois de marcado');
 
 -- Storage: só na pasta da própria oficina
 insert into storage.objects (bucket_id, name) values ('checklists', :'ofa' || '/' || :'ck' || '/foto1.jpg');
@@ -204,6 +209,7 @@ reset role;
 set role anon;
 select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'veiculo'->>'placa' = 'ABC1D23'), 1, 'anônimo vê check-list assinado pelo token');
 select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'checklist'->'pertences'->0->>'descricao' = 'Cadeirinha'), 1, 'página pública mostra pertences');
+select pg_temp.igual((select count(*) from (select public.checklist_publico(:'tok') as j) s where j->'checklist'->>'responsavel' = 'Ana' and j->'checklist'->>'iniciado_em' is not null), 1, 'página pública mostra quem fez a recepção');
 select pg_temp.igual((select count(*) from (select public.checklist_publico(gen_random_uuid()) as j) s where j is not null), 0, 'token errado não retorna nada');
 select pg_temp.esperar_erro($$select count(*) from public.atendimentos$$, 'permission denied');
 reset role;

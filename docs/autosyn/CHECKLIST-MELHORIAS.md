@@ -100,6 +100,12 @@ botão "Próximo", barra de progresso com atalhos para cada seção, categorias 
 (com OK ou Ausente) e abrem a próxima, botões de situação com ícone e cor e borda colorida na linha, avisos em âmbar e
 aviso de km (menor que o último registro ou salto acima de 20.000 km, com confirmação ao finalizar).
 
+**Leva 2 implementada (12/12/2026):** modelo padrão das oficinas novas mede sulco dos 5 pneus (mm, mín. 1,6, atenção
+abaixo de 3), calibragem (psi) e bateria (V, mín. 12, atenção abaixo de 12,4); a medida marca a situação sozinha. Oficinas
+que já existiam mantêm o modelo e veem o botão "Incluir medições" em Ajustes › Modelos (o administrador confere e salva).
+O check-list registra quem começou e quando (na primeira alteração, inclusive sem internet). Aparece no documento ("Check-list
+feito por … · preenchido em 12 min"), na página pública e em Indicadores ("Tempo de recepção" e "Do check-list ao orçamento").
+
 ## Ordem sugerida de implementação
 
 1. Modo foco + rodapé com progresso e pendências tocáveis (design 1 e 4).

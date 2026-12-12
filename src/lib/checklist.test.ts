@@ -203,3 +203,34 @@ describe("pendências e km", () => {
     expect(avisoKm(1000, null)).toBeNull();
   });
 });
+
+describe("medições e tempo de preenchimento", () => {
+  it("inclui sulco, bateria e calibragem sem mexer no que já mede", async () => {
+    const { incluirMedicoesRecomendadas } = await import("./checklist");
+    const { itens, incluidas } = incluirMedicoesRecomendadas([
+      { categoria: "Pneus", item: "Dianteiro esquerdo" },
+      { categoria: "Pneus", item: "Estepe", medida: { unidade: "mm" } },
+      { categoria: "Motor", item: "Bateria" },
+      { categoria: "Motor", item: "Nível de óleo" },
+    ]);
+    expect(incluidas).toBe(3);
+    expect(itens.map((i) => [i.item, i.medida?.unidade ?? null])).toEqual([
+      ["Dianteiro esquerdo", "mm"], ["Estepe", "mm"], ["Calibragem", "psi"], ["Bateria", "V"], ["Nível de óleo", null],
+    ]);
+    expect(incluirMedicoesRecomendadas(itens).incluidas).toBe(0);
+  });
+
+  it("calcula e escreve a duração e a média", async () => {
+    const { duracaoMinutos, textoDuracao, tempoMedioMinutos } = await import("./checklist");
+    expect(duracaoMinutos("2026-12-12T10:00:00Z", "2026-12-12T10:12:20Z")).toBe(12);
+    expect(duracaoMinutos(null, "2026-12-12T10:00:00Z")).toBeNull();
+    expect(textoDuracao(8)).toBe("8 min");
+    expect(textoDuracao(65)).toBe("1 h 05 min");
+    expect(tempoMedioMinutos([
+      { iniciado_em: "2026-12-12T10:00:00Z", finalizado_em: "2026-12-12T10:10:00Z" },
+      { iniciado_em: "2026-12-12T10:00:00Z", finalizado_em: "2026-12-12T10:20:00Z" },
+      { iniciado_em: "2026-12-10T10:00:00Z", finalizado_em: "2026-12-12T10:00:00Z" },
+      { iniciado_em: null, finalizado_em: "2026-12-12T10:00:00Z" },
+    ])).toBe(15);
+  });
+});

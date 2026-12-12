@@ -1,4 +1,6 @@
-import { POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao } from "@/lib/checklist";
+import {
+  POSICOES_FOTO, SITUACOES, agruparFotos, agruparPorCategoria, duracaoMinutos, legendaFoto, regiaoAvaria, resumoItens, rotuloSituacao, textoDuracao,
+} from "@/lib/checklist";
 import { NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type ItemChecklist, type MidiaChecklist, type Pertence } from "@/lib/tipos";
 import { MapaCarro } from "./mapa-carro";
 
@@ -14,6 +16,9 @@ type Dados = {
   finalizado_em: string | null;
   assinatura_remota?: boolean;
   assinatura_agente?: string | null;
+  /** Início do preenchimento e nome de quem fez (equipe da oficina). */
+  iniciado_em?: string | null;
+  responsavel?: string | null;
 };
 
 /** Resumo legível do aparelho a partir do user-agent. */
@@ -225,6 +230,14 @@ export function VisualizacaoChecklist({ dados, midia }: { dados: Dados; midia: M
           {dados.assinatura_remota && (
             <p className="mt-1 text-xs text-slate-600">
               Assinado pelo cliente no próprio celular, pelo link enviado{aparelho(dados.assinatura_agente) ? ` (${aparelho(dados.assinatura_agente)})` : ""}.
+            </p>
+          )}
+          {(dados.responsavel || dados.iniciado_em) && (
+            <p className="mt-1 text-xs text-slate-600">
+              {[
+                dados.responsavel && `Check-list feito por ${dados.responsavel}`,
+                textoDuracao(duracaoMinutos(dados.iniciado_em, dados.finalizado_em)) && `preenchido em ${textoDuracao(duracaoMinutos(dados.iniciado_em, dados.finalizado_em))}`,
+              ].filter(Boolean).join(" · ")}.
             </p>
           )}
           <p className="mt-2 text-xs text-slate-500">

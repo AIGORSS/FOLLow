@@ -149,6 +149,9 @@ export function EditorChecklist({
   });
   const assinatura = useRef<AssinaturaHandle>(null);
   const primeiraRender = useRef(true);
+  // Início do preenchimento: marcado no aparelho na primeira alteração (vale também sem internet).
+  const inicio = useRef<string | null>(checklist.iniciado_em ?? null);
+  const comInicio = (d: DadosChecklist): DadosChecklist => ({ ...d, iniciado_em: inicio.current });
 
   const online = useSyncExternalStore(assinarConexao, estaOnline, () => true);
   const versaoLocal = useRef(0);
@@ -175,7 +178,7 @@ export function EditorChecklist({
     if (sincronizando.current || !navigator.onLine) return;
     sincronizando.current = true;
     try {
-      if (await lerRascunho(checklist.id).catch(() => undefined)) await salvarAgora(dados, versaoLocal.current);
+      if (await lerRascunho(checklist.id).catch(() => undefined)) await salvarAgora(comInicio(dados), versaoLocal.current);
       for (const envio of await listarEnvios(checklist.id).catch(() => [])) {
         const idLocal = `pendente:${envio.id}`;
         try {
@@ -198,10 +201,11 @@ export function EditorChecklist({
   useEffect(() => {
     if (primeiraRender.current) { primeiraRender.current = false; return; }
     const versao = ++versaoLocal.current;
+    inicio.current ??= new Date().toISOString();
     setStatus("pendente");
     const t = setTimeout(async () => {
-      await guardarRascunho({ checklistId: checklist.id, dados, salvoEm: Date.now() }).catch(() => {});
-      await salvarAgora(dados, versao);
+      await guardarRascunho({ checklistId: checklist.id, dados: comInicio(dados), salvoEm: Date.now() }).catch(() => {});
+      await salvarAgora(comInicio(dados), versao);
     }, 1200);
     return () => clearTimeout(t);
   }, [dados, checklist.id]);
@@ -214,7 +218,9 @@ export function EditorChecklist({
         const rascunho = await lerRascunho(checklist.id);
         const doServidor = checklist.updated_at ? Date.parse(checklist.updated_at) : 0;
         if (!cancelado && rascunho && rascunho.salvoEm > doServidor) {
-          setDados(rascunho.dados as DadosChecklist);
+          const recuperado = rascunho.dados as DadosChecklist;
+          inicio.current ??= recuperado.iniciado_em ?? null;
+          setDados(recuperado);
           setAviso({ texto: "Recuperamos alterações feitas sem internet neste aparelho. Elas são enviadas automaticamente." });
         } else if (rascunho) {
           await apagarRascunho(checklist.id);
@@ -376,7 +382,7 @@ export function EditorChecklist({
     setOrcando(indice);
     try {
       // Garante que a marcação e a observação estejam salvas antes de copiar para o orçamento.
-      const salvo = await salvarChecklist(checklist.id, dados);
+      const salvo = await salvarChecklist(checklist.id, comInicio(dados));
       if (salvo.erro) return setErro(salvo.erro);
       const r = await adicionarAoOrcamento(checklist.id, indice);
       if (r.erro) return setErro(r.erro);
@@ -396,7 +402,7 @@ export function EditorChecklist({
     if (enviandoFotos > 0 || pendentes > 0) return setErro("Aguarde o envio das fotos terminar.");
     setGerandoLink(true);
     try {
-      const r = await gerarLinkAssinatura(checklist.id, dados);
+      const r = await gerarLinkAssinatura(checklist.id, comInicio(dados));
       if (r.erro || !r.url) return setErro(r.erro ?? "Não foi possível gerar o link.");
       setLink({ url: r.url, telefone: r.telefone ?? null });
       setStatus("salvo");
@@ -445,7 +451,7 @@ export function EditorChecklist({
       const path = `${checklist.oficina_id}/${checklist.id}/assinatura-${Date.now()}.png`;
       const { error } = await createClient().storage.from("checklists").upload(path, blob, { contentType: "image/png" });
       if (error) return setErro(`Falha ao enviar a assinatura: ${error.message}`);
-      const r = await finalizarChecklist(checklist.id, dados, { assinado_por: assinadoPor, assinatura_path: path });
+      const r = await finalizarChecklist(checklist.id, comInicio(dados), { assinado_por: assinadoPor, assinatura_path: path });
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -731,7 +737,8 @@ export function EditorChecklist({
                               const t = e.target.value.replace(",", ".").replace(/[^\d.]/g, "");
                               const valor = t === "" ? null : Number(t);
                               if (valor != null && !Number.isFinite(valor)) return;
-                              const auto = situacaoPorMedida(valor, i.medida);
+                              // Sem limites (ex.: calibragem): medir já conta como verificado.
+                              const auto = situacaoPorMedida(valor, i.medida) ?? (valor != null && !i.situacao ? "ok" : null);
                               alterarItem(i.indice, { valor, ...(auto ? { situacao: auto } : {}) });
                             }}
                             className="min-h-10 w-24 rounded-lg border border-slate-300 px-3 text-base font-semibold sm:text-sm"

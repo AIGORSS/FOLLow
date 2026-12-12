@@ -1,18 +1,19 @@
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { MODELOS_PRONTOS, itensModeloParaTexto, textoParaItensModelo } from "@/lib/checklist";
+import Link from "next/link";
+import { MODELOS_PRONTOS, incluirMedicoesRecomendadas, itensModeloParaTexto, textoParaItensModelo } from "@/lib/checklist";
 import { exigirPerfil } from "@/lib/sessao";
 import type { ModeloChecklist } from "@/lib/tipos";
-import { Cabecalho, Cartao } from "@/components/ui";
+import { Alerta, Cabecalho, Cartao } from "@/components/ui";
 import { ExcluirModelo, FormModelo } from "../form";
 
 export const metadata: Metadata = { title: "Modelo de check-list" };
 
 export default async function PaginaModelo({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ pronto?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ pronto?: string; medicoes?: string }> }) {
   const { id } = await params;
-  const { pronto: idPronto } = await searchParams;
+  const { pronto: idPronto, medicoes } = await searchParams;
   const pronto = MODELOS_PRONTOS.find((m) => m.id === idPronto);
   const { supabase, perfil } = await exigirPerfil();
   if (perfil.papel !== "admin") redirect("/ajustes");
@@ -43,11 +44,35 @@ export default async function PaginaModelo({
   const { data } = await supabase.from("checklist_modelos").select("id, nome, itens, padrao").eq("id", id).maybeSingle();
   if (!data) notFound();
   const m = data as ModeloChecklist;
+  const recomendadas = incluirMedicoesRecomendadas(m.itens);
+  const aplicar = medicoes === "1" && recomendadas.incluidas > 0;
   return (
     <>
       <Cabecalho titulo={m.nome} descricao={`${m.itens.length} itens`} />
+      {aplicar ? (
+        <div className="mb-4">
+          <Alerta tipo="info">
+            {recomendadas.incluidas} medição(ões) incluída(s) abaixo: sulco dos pneus (mm), tensão da bateria (V) e calibragem (psi).
+            Confira e toque em Salvar modelo. Com a medida, a situação do item é marcada sozinha.
+          </Alerta>
+        </div>
+      ) : recomendadas.incluidas > 0 && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-marca-200 bg-marca-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-700">
+            Meça em vez de só marcar: sulco dos pneus, bateria e calibragem. O item fica em Atenção ou Problema sozinho
+            quando a medida passa do limite.
+          </p>
+          <Link href={`/ajustes/modelos/${m.id}?medicoes=1`} className="botao-3d botao-3d-primario inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white">
+            Incluir medições
+          </Link>
+        </div>
+      )}
       <Cartao>
-        <FormModelo id={m.id} inicial={{ nome: m.nome, itens: itensModeloParaTexto(m.itens), padrao: m.padrao ? "on" : "" }} />
+        <FormModelo
+          key={aplicar ? "medicoes" : "original"}
+          id={m.id}
+          inicial={{ nome: m.nome, itens: itensModeloParaTexto(aplicar ? recomendadas.itens : m.itens), padrao: m.padrao ? "on" : "" }}
+        />
       </Cartao>
       {!m.padrao && <div className="mt-6"><ExcluirModelo id={m.id} /></div>}
     </>

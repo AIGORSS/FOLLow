@@ -22,6 +22,7 @@ type Publico = {
   checklist: {
     km: number | null; combustivel: number | null; itens: ItemChecklist[]; avarias: Avaria[]; pertences?: Pertence[];
     objetos: string | null; observacoes: string | null; assinado_por: string; finalizado_em: string; assinatura_remota?: boolean;
+    iniciado_em?: string | null; responsavel?: string | null;
     urls: { fotos: { url: string; legenda: string | null; referencia?: string | null }[]; assinatura: string | null } | null;
   };
 };

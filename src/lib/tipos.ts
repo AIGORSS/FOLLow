@@ -177,6 +177,10 @@ export type Checklist = {
   enviado_assinatura_em?: string | null;
   assinado_por: string | null;
   finalizado_em: string | null;
+  finalizado_por?: string | null;
+  /** Primeira alteração feita pela equipe (início do preenchimento). */
+  iniciado_em?: string | null;
+  iniciado_por?: string | null;
   updated_at?: string;
 };
 

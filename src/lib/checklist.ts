@@ -151,6 +151,8 @@ export const esquemaDadosChecklist = z.object({
     .default([]),
   objetos: textoCurto(1000),
   observacoes: textoCurto(2000),
+  /** Quando a pessoa começou a preencher (no aparelho). O banco grava só a primeira vez. */
+  iniciado_em: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 
 export type DadosChecklist = z.infer<typeof esquemaDadosChecklist>;
@@ -226,6 +228,56 @@ export function avisoKm(km: number | null, anterior: number | null | undefined):
   if (km < anterior) return `Menor que o último registro deste veículo (${fmt(anterior)} km). Confira o painel.`;
   if (km - anterior > 20000) return `${fmt(km - anterior)} km a mais que o último registro (${fmt(anterior)} km). Confira se não sobrou um dígito.`;
   return null;
+}
+
+/** Minutos entre o início e o fim do preenchimento (null se faltar um dos dois). */
+export function duracaoMinutos(inicio: string | null | undefined, fim: string | null | undefined): number | null {
+  if (!inicio || !fim) return null;
+  const ms = Date.parse(fim) - Date.parse(inicio);
+  return Number.isFinite(ms) && ms >= 0 ? Math.max(1, Math.round(ms / 60000)) : null;
+}
+
+/** "8 min", "1 h 05 min"; acima de 1 dia, "mais de 1 dia". */
+export function textoDuracao(minutos: number | null): string | null {
+  if (minutos == null) return null;
+  if (minutos < 60) return `${minutos} min`;
+  if (minutos >= 24 * 60) return "mais de 1 dia";
+  return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, "0")} min`;
+}
+
+/** Tempo médio de preenchimento (min), ignorando valores acima de 4 h (check-list esquecido aberto). */
+export function tempoMedioMinutos(lista: { iniciado_em: string | null; finalizado_em: string | null }[]): number | null {
+  const v = lista.map((c) => duracaoMinutos(c.iniciado_em, c.finalizado_em)).filter((m): m is number => m != null && m <= 240);
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+}
+
+const MEDIDA_SULCO: Medida = { unidade: "mm", min: 1.6, atencao: 3 };
+
+/**
+ * Inclui no modelo as medições recomendadas: sulco (mm) nos pneus, tensão (V) na bateria
+ * e um item de calibragem (psi). Itens que já medem algo ficam como estão.
+ */
+export function incluirMedicoesRecomendadas(itens: ItemModelo[]): { itens: ItemModelo[]; incluidas: number } {
+  let incluidas = 0;
+  const novos = itens.map((i) => {
+    if (i.medida) return i;
+    const cat = normalizar(i.categoria);
+    const nome = normalizar(i.item);
+    let medida: Medida | undefined;
+    if (cat.startsWith("pneu") && /(dianteir|traseir|estepe)/.test(nome)) medida = MEDIDA_SULCO;
+    else if (/bateria/.test(nome) || (cat.startsWith("bateria") && /tens/.test(nome))) medida = { unidade: "V", min: 12, atencao: 12.4 };
+    else if (/calibr/.test(nome)) medida = { unidade: "psi" };
+    if (!medida) return i;
+    incluidas++;
+    return { ...i, medida };
+  });
+  const pneus = novos.filter((i) => normalizar(i.categoria).startsWith("pneu"));
+  if (pneus.length && !novos.some((i) => /calibr/.test(normalizar(i.item)))) {
+    const pos = novos.lastIndexOf(pneus[pneus.length - 1]) + 1;
+    novos.splice(pos, 0, { categoria: pneus[0].categoria, item: "Calibragem", medida: { unidade: "psi" } });
+    incluidas++;
+  }
+  return { itens: novos, incluidas };
 }
 
 export const rotuloSituacao = (s: SituacaoItem) => SITUACOES.find((x) => x.valor === s)?.rotulo ?? "—";

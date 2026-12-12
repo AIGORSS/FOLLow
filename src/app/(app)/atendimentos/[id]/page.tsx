@@ -93,6 +93,8 @@ export default async function DetalheAtendimento({
 
   const encerrado = atendimento.status === "entregue" || atendimento.status === "cancelado";
   const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
+  const responsavelDe = (c: { iniciado_por?: string | null; finalizado_por?: string | null }) =>
+    nomes.get(c.iniciado_por ?? c.finalizado_por ?? "") ?? null;
   const checklistSaida = ckSaida as Checklist | null;
   const [eventos, midia, midiaSaida] = await Promise.all([
     carregarEventos(supabase, id, nomes),
@@ -497,13 +499,13 @@ export default async function DetalheAtendimento({
       {checklistSaida?.finalizado_em && midiaSaida && (
         <div className="mb-6">
           <h2 className="mb-3 text-lg font-semibold">Check-list de saída</h2>
-          <VisualizacaoChecklist dados={checklistSaida} midia={midiaSaida} />
+          <VisualizacaoChecklist dados={{ ...checklistSaida, responsavel: responsavelDe(checklistSaida) }} midia={midiaSaida} />
         </div>
       )}
       {checklist && finalizado && midia && (
         <div className="mb-6">
           <h2 className="mb-3 text-lg font-semibold">Check-list de entrada</h2>
-          <VisualizacaoChecklist dados={checklist} midia={midia} />
+          <VisualizacaoChecklist dados={{ ...checklist, responsavel: responsavelDe(checklist) }} midia={midia} />
         </div>
       )}
     </>
