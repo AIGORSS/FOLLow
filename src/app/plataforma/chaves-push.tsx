@@ -57,7 +57,7 @@ export function ChavesPush() {
       {!chaves ? (
         <button
           type="button"
-          className="mt-3 min-h-11 rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700"
+          className="mt-3 min-h-11 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700"
           onClick={() => gerarChaves().then(setChaves).catch(() => setErro("Este navegador não conseguiu gerar as chaves. Tente no Chrome ou Safari atualizado."))}
         >
           Gerar chaves

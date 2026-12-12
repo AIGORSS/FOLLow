@@ -49,7 +49,7 @@ export default async function PaginaBemVindo() {
               </Alerta>
               {perfil?.papel === "admin" && zapAutoSyn ? (
                 <a href={`${zapAutoSyn}?text=${encodeURIComponent(`Olá! Quero reativar o AutoSyn da oficina ${situacao.oficina_nome}.`)}`} target="_blank" rel="noopener noreferrer"
-                  className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+                  className="mt-4 flex min-h-11 items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
                   Falar com a AutoSyn
                 </a>
               ) : perfil?.papel !== "admin" ? (

@@ -108,7 +108,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           <p className="mt-2 text-sm">Garantia do serviço até <strong>{new Date(`${a.garantia_ate}T12:00:00`).toLocaleDateString("pt-BR")}</strong></p>
         )}
         {d.orcamento_pendente && (
-          <Link href={`/o/${d.orcamento_pendente}`} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-700">
+          <Link href={`/o/${d.orcamento_pendente}`} className="mt-4 inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-700">
             Ver e aprovar o orçamento
           </Link>
         )}

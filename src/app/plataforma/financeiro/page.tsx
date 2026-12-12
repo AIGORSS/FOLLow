@@ -109,7 +109,7 @@ export default async function PaginaFinanceiro({ searchParams }: { searchParams:
             <label className="text-sm">De<input type="date" name="de" defaultValue={de} className="ml-1 min-h-10 rounded-lg border border-slate-300 px-2" /></label>
             <label className="text-sm">Até<input type="date" name="ate" defaultValue={ate} className="ml-1 min-h-10 rounded-lg border border-slate-300 px-2" /></label>
             <button className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">Filtrar</button>
-            <a href={`/plataforma/financeiro/exportar?de=${de}&ate=${ate}`} className="flex min-h-10 items-center rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
+            <a href={`/plataforma/financeiro/exportar?de=${de}&ate=${ate}`} className="flex min-h-10 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
               Exportar planilha (CSV)
             </a>
           </form>

@@ -136,11 +136,11 @@ export function GravadorVideo({ onVideo, desabilitado }: { onVideo: (video: Blob
       <div className="flex flex-wrap gap-2">
         {suportaGravador ? (
           <button type="button" onClick={abrir} disabled={desabilitado}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-50">
+            className="inline-flex min-h-11 items-center gap-1.5 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-50">
             <Icone nome="video" className="h-5 w-5" /> Gravar vídeo
           </button>
         ) : (
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white">
             <Icone nome="video" className="h-5 w-5" /> Gravar vídeo
             <input type="file" accept="video/*" capture="environment" className="sr-only" disabled={desabilitado}
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void escolherArquivo(f); }} />
@@ -189,7 +189,7 @@ export function GravadorVideo({ onVideo, desabilitado }: { onVideo: (video: Blob
                 <button type="button" onClick={abrir} className="min-h-12 rounded-xl border border-white/40 text-base font-semibold">Gravar de novo</button>
                 <button type="button"
                   onClick={() => { const g = gravado; setGravado(null); setAberto(false); onVideo(g.blob, g.tipo); }}
-                  className="min-h-12 rounded-xl bg-marca-600 text-base font-semibold">Usar este vídeo</button>
+                  className="min-h-12 botao-3d botao-3d-primario rounded-xl bg-marca-600 text-base font-semibold">Usar este vídeo</button>
               </div>
             )}
           </div>

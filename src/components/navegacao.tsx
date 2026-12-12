@@ -90,7 +90,7 @@ export function NavLateral({ papel, ocultos = [] }: { papel: Papel; ocultos?: st
       {novo && (
         <Link
           href="/atendimentos/novo"
-          className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-marca-700"
+          className="mb-3 flex items-center justify-center gap-2 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-marca-700"
         >
           <Icone d={I.novo} /> Novo atendimento
         </Link>

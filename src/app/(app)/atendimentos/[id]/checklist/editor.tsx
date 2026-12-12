@@ -808,7 +808,7 @@ export function EditorChecklist({
               />
               <BotaoDitado rotulo="novo pertence" onTexto={(t) => setNovoPertence((v) => juntarTexto(v, t, 120))} />
               <button type="button" onClick={incluirPertence} disabled={!novoPertence.trim()}
-                className="min-h-10 shrink-0 rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white disabled:opacity-50">
+                className="min-h-10 shrink-0 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white disabled:opacity-50">
                 Adicionar
               </button>
             </div>

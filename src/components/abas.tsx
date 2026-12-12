@@ -53,11 +53,11 @@ export function AbasAtendimento({ abas, inicial, passo }: { abas: DefAba[]; inic
             </div>
           </div>
           {passo.rotulo && (passo.href ? (
-            <Link href={passo.href} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+            <Link href={passo.href} className="inline-flex min-h-11 items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
               {passo.rotulo}
             </Link>
           ) : passo.aba ? (
-            <button type="button" onClick={() => (passo.etapa && abrirEtapa()) || ir(passo.aba!)} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+            <button type="button" onClick={() => (passo.etapa && abrirEtapa()) || ir(passo.aba!)} className="inline-flex min-h-11 items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
               {passo.rotulo}
             </button>
           ) : null)}

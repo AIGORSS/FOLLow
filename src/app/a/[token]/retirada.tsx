@@ -4,7 +4,7 @@ import { Alerta } from "@/components/ui";
 import { autorizarRetirada, confirmarRecebimento } from "./actions";
 
 const campo = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base";
-const botao = "inline-flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-60";
+const botao = "inline-flex min-h-11 items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-60";
 
 /** Cliente autoriza outra pessoa a retirar o veículo (ou cancela a autorização). */
 export function AutorizarRetirada({ token, autorizado }: { token: string; autorizado: { nome: string; documento: string } | null }) {

@@ -114,7 +114,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
             ) : (
               <>
                 <button type="button" disabled={pendente} onClick={() => responderPedido(true)}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+                  className="inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
                   {pendente ? "Salvando…" : "Aceitar"}
                 </button>
                 <button type="button" disabled={pendente} onClick={() => setRecusando(true)}
@@ -131,7 +131,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
             <>
               <Link
                 href={`/atendimentos/novo?agendamento=${ag.id}`}
-                className="inline-flex min-h-11 items-center rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700"
+                className="inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700"
               >
                 Chegou → abrir atendimento
               </Link>

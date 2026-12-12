@@ -99,7 +99,7 @@ export default async function VisaoGeral() {
                             Cobrar no WhatsApp
                           </a>
                         )}
-                        <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex min-h-10 items-center rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
+                        <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex min-h-10 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
                           Abrir
                         </Link>
                       </div>
