@@ -95,7 +95,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
       {editor && (
         <div className="flex flex-wrap items-center gap-2 sm:max-w-80 sm:justify-end">
           {ag.atendimentoId ? (
-            <Link href={`/atendimentos/${ag.atendimentoId}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
+            <Link href={`/atendimentos/${ag.atendimentoId}`} className="botao-3d botao-3d-claro inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
               Ver atendimento
             </Link>
           ) : pedido ? (
@@ -108,17 +108,17 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
                   <button type="button" disabled={pendente} onClick={() => responderPedido(false)}
                     className="min-h-11 flex-1 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800">Recusar pedido</button>
                   <button type="button" onClick={() => setRecusando(false)}
-                    className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">Voltar</button>
+                    className="botao-3d botao-3d-claro min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">Voltar</button>
                 </div>
               </div>
             ) : (
               <>
                 <button type="button" disabled={pendente} onClick={() => responderPedido(true)}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+                  className="inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
                   {pendente ? "Salvando…" : "Aceitar"}
                 </button>
                 <button type="button" disabled={pendente} onClick={() => setRecusando(true)}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
+                  className="botao-3d botao-3d-claro inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100">
                   Recusar
                 </button>
                 <MaisAcoes rotulo={`Mais ações para o pedido de ${ag.nome}`}>
@@ -131,7 +131,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
             <>
               <Link
                 href={`/atendimentos/novo?agendamento=${ag.id}`}
-                className="inline-flex min-h-11 items-center rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700"
+                className="inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700"
               >
                 Chegou → abrir atendimento
               </Link>
@@ -141,7 +141,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={enviouWhats}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-800 hover:bg-green-100"
+                  className="botao-3d botao-3d-claro inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-800 hover:bg-green-100"
                 >
                   <Icone nome="conversa" />
                   {ag.precisaLembrete ? "Lembrar" : ag.lembreteEnviado ? "Reenviar" : "Pedir confirmação"}
@@ -167,7 +167,7 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
           )}
           {!ativo && !pedido && ag.whatsRecusa && (
             <a href={ag.whatsRecusa} target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-800 hover:bg-green-100">
+              className="botao-3d botao-3d-claro inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-800 hover:bg-green-100">
               <Icone nome="conversa" />Avisar o cliente
             </a>
           )}

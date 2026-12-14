@@ -16,7 +16,7 @@ function Retorno({ estado }: { estado: EstadoForm }) {
   return null;
 }
 
-const botaoPequeno = "min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50";
+const botaoPequeno = "botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50";
 const numeroBR = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
 
 // ---------------------------------------------------------------------------

@@ -18,12 +18,12 @@ export function CarroAnimado({ className = "" }: { className?: string }) {
       <g className="carro-corpo">
         <path
           d="M12 41V33q0-4.5 5-5.5L32 25l11-10q3-3 8-3h23q5 0 8 3.5L91 25l13 2q7 1.5 7 7v7q0 2-2 2H14q-2 0-2-2z"
-          fill="#f97316"
+          fill="#2563eb"
         />
         <path d="M46 16h13v8.5H37z" className="carro-vidro" />
         <path d="M63 16h11q3.5 0 5.5 2.5l6 6H63z" className="carro-vidro" />
-        <path d="M61 26v14" stroke="#c2410c" strokeWidth="1" />
-        <rect x="65" y="29" width="5" height="1.6" rx="0.8" fill="#c2410c" />
+        <path d="M61 26v14" stroke="#1d4ed8" strokeWidth="1" />
+        <rect x="65" y="29" width="5" height="1.6" rx="0.8" fill="#1d4ed8" />
         <rect x="106" y="30" width="5" height="3" rx="1" fill="#fde68a" />
         <rect x="12" y="30" width="3" height="3.5" rx="1" fill="#dc2626" />
       </g>
@@ -31,7 +31,7 @@ export function CarroAnimado({ className = "" }: { className?: string }) {
       {[33, 89].map((x) => (
         <g key={x}>
           <path d={`M${x - 10.5} 43a10.5 10.5 0 0 1 21 0z`} className="carro-caixa" />
-          <circle cx={x} cy="43" r="8.5" fill="#1e293b" />
+          <circle cx={x} cy="43" r="8.5" fill="#1f2937" />
           <g className="carro-roda">
             <circle cx={x} cy="43" r="4.5" fill="#cbd5e1" />
             <path d={`M${x} 38.5v9M${x - 4.5} 43h9`} stroke="#64748b" strokeWidth="1.6" />

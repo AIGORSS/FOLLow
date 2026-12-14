@@ -1,0 +1,108 @@
+1
+00:00:00,300 --> 00:00:03,800
+Balcão e atendimento. Do agendamento à entrega do carro
+
+2
+00:00:07,796 --> 00:00:10,207
+Esta é a Agenda do balcão.
+
+3
+00:00:10,207 --> 00:00:16,636
+Aqui aparecem os horários do dia, com o cliente, o carro e o serviço combinado.
+
+4
+00:00:16,636 --> 00:00:22,262
+Dá para pedir confirmação ou lembrar o cliente pelo WhatsApp com um toque.
+
+5
+00:00:22,562 --> 00:00:25,435
+Quando o cliente chega, toque em Chegou.
+
+6
+00:00:25,435 --> 00:00:30,361
+O atendimento já abre com o cliente e o carro preenchidos.
+
+7
+00:00:30,661 --> 00:00:37,385
+Anote o que o cliente relatou, com as palavras dele, e escolha o modelo de check-list.
+
+8
+00:00:37,385 --> 00:00:40,327
+Depois é só abrir o atendimento.
+
+9
+00:00:40,627 --> 00:00:46,344
+No check-list de entrada, confira a quilometragem e marque o nível de combustível.
+
+10
+00:00:46,644 --> 00:00:52,277
+Tire as cinco fotos obrigatórias: frente, traseira, as duas laterais e o painel.
+
+11
+00:00:52,277 --> 00:00:57,044
+Cada foto recebe data, hora e placa gravadas na imagem.
+
+12
+00:00:58,880 --> 00:01:03,237
+Em cada grupo, marque o que tem atenção ou problema.
+
+13
+00:01:03,237 --> 00:01:08,030
+O botão Restantes OK marca o resto de uma vez.
+
+14
+00:01:10,092 --> 00:01:12,143
+Encontrou um risco ou amassado?
+
+15
+00:01:12,143 --> 00:01:17,475
+Toque no desenho do carro, no ponto exato, e descreva a avaria.
+
+16
+00:01:17,775 --> 00:01:20,656
+Por fim, o cliente assina na tela.
+
+17
+00:01:20,656 --> 00:01:27,241
+Se ele não estiver na oficina, envie o link para ele assinar pelo próprio celular.
+
+18
+00:01:27,541 --> 00:01:31,874
+Com o carro avaliado, monte o orçamento na aba Orçamento.
+
+19
+00:01:31,874 --> 00:01:37,941
+Escolha os serviços e as peças do catálogo; os preços já vêm preenchidos.
+
+20
+00:01:46,316 --> 00:01:50,032
+Confira o total e toque em Enviar ao cliente.
+
+21
+00:01:50,032 --> 00:01:59,115
+O AutoSyn gera um link e abre o WhatsApp com a mensagem pronta; o cliente aprova pelo celular, item por item.
+
+22
+00:01:59,415 --> 00:02:02,301
+No Pátio você acompanha todos os carros.
+
+23
+00:02:02,301 --> 00:02:10,548
+Arraste o cartão ou use Mover para trocar a etapa; cada mudança pode virar um aviso para o cliente.
+
+24
+00:02:10,848 --> 00:02:14,769
+Quando o carro fica pronto, abra a aba Entrega.
+
+25
+00:02:14,769 --> 00:02:19,998
+Registre o pagamento, quem retirou o carro e confirme a entrega.
+
+26
+00:02:27,495 --> 00:02:27,932
+Pronto!
+
+27
+00:02:27,932 --> 00:02:36,228
+Esse é o dia a dia do balcão: agenda, check-list, orçamento, pátio e entrega, tudo no mesmo lugar.
+

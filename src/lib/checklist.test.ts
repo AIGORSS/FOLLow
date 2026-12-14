@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MODELOS_PRONTOS, agruparFotos, agruparPorCategoria, compararChecklists, historicoVeiculo, lerMedida, situacaoPorMedida, sugerirModelo, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
+  MODELOS_PRONTOS, agruparFotos, agruparPorCategoria, compararChecklists, historicoVeiculo, lerMedida, situacaoPorMedida, sugerirModelo, escolherModelo, esquemaDadosChecklist, itensDoModelo, itensModeloParaTexto,
   legendaFoto, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao, textoMarcaDagua, textoParaItensModelo,
 } from "./checklist";
 
@@ -176,5 +176,131 @@ describe("região da avaria", () => {
     expect(regiaoAvaria(17, 25)).toBe("Roda dianteira esquerda");
     expect(regiaoAvaria(83, 77)).toBe("Roda traseira direita");
     expect(regiaoAvaria(16, 33)).toBe("Retrovisor esquerdo");
+  });
+});
+
+describe("pendências e km", () => {
+  it("lista o que falta na ordem da tela", async () => {
+    const { pendenciasChecklist } = await import("./checklist");
+    expect(pendenciasChecklist({
+      km: null, fotosFaltando: 2,
+      itens: [
+        { categoria: "Externo", situacao: "ok" }, { categoria: "Externo", situacao: null },
+        { categoria: "Acessórios e documentos", situacao: null }, { categoria: "Pneus", situacao: "atencao" },
+      ],
+    })).toEqual([
+      { secao: "entrada", texto: "km" },
+      { secao: "fotos-veiculo", texto: "2 fotos" },
+      { secao: "cat-externo", texto: "1 em Externo" },
+      { secao: "cat-acessorios-e-documentos", texto: "1 em Acessórios e documentos" },
+    ]);
+  });
+  it("avisa km menor ou com salto grande", async () => {
+    const { avisoKm } = await import("./checklist");
+    expect(avisoKm(48000, 48210)).toMatch(/Menor/);
+    expect(avisoKm(78210, 48210)).toMatch(/30\.000 km a mais/);
+    expect(avisoKm(49000, 48210)).toBeNull();
+    expect(avisoKm(1000, null)).toBeNull();
+  });
+});
+
+describe("medições e tempo de preenchimento", () => {
+  it("inclui sulco, bateria e calibragem sem mexer no que já mede", async () => {
+    const { incluirMedicoesRecomendadas } = await import("./checklist");
+    const { itens, incluidas } = incluirMedicoesRecomendadas([
+      { categoria: "Pneus", item: "Dianteiro esquerdo" },
+      { categoria: "Pneus", item: "Estepe", medida: { unidade: "mm" } },
+      { categoria: "Motor", item: "Bateria" },
+      { categoria: "Motor", item: "Nível de óleo" },
+    ]);
+    expect(incluidas).toBe(3);
+    expect(itens.map((i) => [i.item, i.medida?.unidade ?? null])).toEqual([
+      ["Dianteiro esquerdo", "mm"], ["Estepe", "mm"], ["Calibragem", "psi"], ["Bateria", "V"], ["Nível de óleo", null],
+    ]);
+    expect(incluirMedicoesRecomendadas(itens).incluidas).toBe(0);
+  });
+
+  it("calcula e escreve a duração e a média", async () => {
+    const { duracaoMinutos, textoDuracao, tempoMedioMinutos } = await import("./checklist");
+    expect(duracaoMinutos("2026-12-12T10:00:00Z", "2026-12-12T10:12:20Z")).toBe(12);
+    expect(duracaoMinutos(null, "2026-12-12T10:00:00Z")).toBeNull();
+    expect(textoDuracao(8)).toBe("8 min");
+    expect(textoDuracao(65)).toBe("1 h 05 min");
+    expect(tempoMedioMinutos([
+      { iniciado_em: "2026-12-12T10:00:00Z", finalizado_em: "2026-12-12T10:10:00Z" },
+      { iniciado_em: "2026-12-12T10:00:00Z", finalizado_em: "2026-12-12T10:20:00Z" },
+      { iniciado_em: "2026-12-10T10:00:00Z", finalizado_em: "2026-12-12T10:00:00Z" },
+      { iniciado_em: null, finalizado_em: "2026-12-12T10:00:00Z" },
+    ])).toBe(15);
+  });
+});
+
+describe("respostas por item, tudo OK e vistas", () => {
+  it("deduz as respostas e respeita o que o modelo define", async () => {
+    const { opcoesItem, situacoesDoItem, rotuloSituacao, textoParaItensModelo, itensModeloParaTexto } = await import("./checklist");
+    expect(opcoesItem({ categoria: "Acessórios e documentos", item: "Macaco" })).toBe("presenca");
+    expect(opcoesItem({ categoria: "Motor", item: "Nível de óleo" })).toBe("sem_ausente");
+    expect(opcoesItem({ categoria: "Interno", item: "Painel e luzes de alerta" })).toBe("sem_ausente");
+    expect(opcoesItem({ categoria: "Pneus", item: "Estepe", medida: { unidade: "mm" } })).toBe("sem_ausente");
+    expect(opcoesItem({ categoria: "Externo", item: "Capô" })).toBe("todas");
+    expect(situacoesDoItem({ categoria: "Acessórios", item: "Macaco" }).map((s) => s.rotulo)).toEqual(["Presente", "Ausente"]);
+    expect(rotuloSituacao("ok", { categoria: "Acessórios", item: "Macaco" })).toBe("Presente");
+    expect(rotuloSituacao("ok")).toBe("OK");
+    const itens = textoParaItensModelo("Extras: Tapete {presença}\nPneus: Estepe [mm min 1,6] {sem ausente}\nExterno: Antena {todas}");
+    expect(itens).toEqual([
+      { categoria: "Extras", item: "Tapete", opcoes: "presenca" },
+      { categoria: "Pneus", item: "Estepe", medida: { unidade: "mm", min: 1.6 }, opcoes: "sem_ausente" },
+      { categoria: "Externo", item: "Antena", opcoes: "todas" },
+    ]);
+    expect(textoParaItensModelo(itensModeloParaTexto(itens))).toEqual(itens);
+  });
+
+  it("tudo OK pula itens respondidos e medições com limite sem valor", async () => {
+    const { pendentesParaTudoOk } = await import("./checklist");
+    expect(pendentesParaTudoOk([
+      { situacao: null },
+      { situacao: "atencao" },
+      { situacao: null, medida: { unidade: "mm", min: 1.6 }, valor: null },
+      { situacao: null, medida: { unidade: "psi" }, valor: null },
+    ])).toEqual([0, 3]);
+  });
+
+  it("nomeia a região em cada vista", async () => {
+    const { regiaoAvaria } = await import("./checklist");
+    expect(regiaoAvaria(50, 25, "frente")).toBe("Para-brisa");
+    expect(regiaoAvaria(20, 58, "frente")).toBe("Farol direito");
+    expect(regiaoAvaria(80, 58, "traseira")).toBe("Lanterna direito");
+    expect(regiaoAvaria(50, 72, "traseira")).toBe("Para-choque traseiro");
+    expect(regiaoAvaria(21, 75, "esquerda")).toBe("Roda dianteira esquerda");
+    expect(regiaoAvaria(40, 55, "esquerda")).toBe("Porta dianteira esquerda");
+    expect(regiaoAvaria(60, 55, "direita")).toBe("Porta dianteira direita");
+    expect(regiaoAvaria(50, 18)).toBe("Capô");
+  });
+});
+
+describe("escolherModelo", () => {
+  const modelos = [
+    { id: "p", nome: "Revisão completa", padrao: true, tipo_veiculo: null },
+    { id: "f", nome: "Freios", padrao: false, tipo_veiculo: null },
+    { id: "m", nome: "Moto", padrao: false, tipo_veiculo: "moto" as const },
+    { id: "u", nome: "Utilitário de carga", padrao: false, tipo_veiculo: "utilitario" as const },
+  ];
+  it("carro sem pista no relato usa o padrão e nunca o modelo de moto", () => {
+    expect(escolherModelo("", "carro", modelos)).toEqual({ modelo: modelos[0], motivo: "padrao" });
+    expect(escolherModelo("", null, modelos).modelo?.id).toBe("p");
+  });
+  it("moto usa o modelo próprio no lugar do padrão genérico", () => {
+    expect(escolherModelo("", "moto", modelos)).toEqual({ modelo: modelos[2], motivo: "tipo" });
+  });
+  it("o relato escolhe entre os modelos que servem para o tipo", () => {
+    expect(escolherModelo("barulho ao frear", "carro", modelos)).toEqual({ modelo: modelos[1], motivo: "relato" });
+    expect(escolherModelo("barulho ao frear", "utilitario", modelos).modelo?.id).toBe("f");
+  });
+  it("modelo pronto de moto lê medições e presença", () => {
+    const moto = MODELOS_PRONTOS.find((m) => m.id === "moto")!;
+    expect(moto.tipo_veiculo).toBe("moto");
+    const itens = textoParaItensModelo(moto.texto);
+    expect(itens.find((i) => i.item === "Dianteiro")?.medida?.unidade).toBe("mm");
+    expect(itens.find((i) => i.item === "Capacete")?.opcoes).toBe("presenca");
   });
 });

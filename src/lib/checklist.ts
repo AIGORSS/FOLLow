@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Avaria, ItemChecklist, Medida, ModeloChecklist, Pertence, SituacaoItem } from "@/lib/tipos";
+import type { Avaria, ItemChecklist, Medida, ModeloChecklist, OpcoesItem, Pertence, SituacaoItem, TipoVeiculo, VistaCarro } from "@/lib/tipos";
 
 /** Agrupa itens por categoria, preservando a ordem de aparição. */
 export function agruparPorCategoria<T extends { categoria: string }>(itens: T[]): [string, (T & { indice: number })[]][] {
@@ -28,6 +28,7 @@ export function resumoItens(itens: ItemChecklist[]) {
 export const itensDoModelo = (modelo: Pick<ModeloChecklist, "itens">): ItemChecklist[] =>
   modelo.itens.map((i) => ({
     categoria: i.categoria, item: i.item, situacao: null, ...(i.medida ? { medida: i.medida, valor: null } : {}),
+    ...(i.opcoes ? { opcoes: i.opcoes } : {}),
   }));
 
 type ItemModelo = ModeloChecklist["itens"][number];
@@ -72,8 +73,9 @@ export function textoParaItensModelo(texto: string): ItemModelo[] {
   const itens: ItemModelo[] = [];
   let categoriaAtual = "Geral";
   const incluir = (bruto: string) => {
-    const { item, medida } = lerMedida(bruto);
-    itens.push(medida ? { categoria: categoriaAtual, item, medida } : { categoria: categoriaAtual, item });
+    const { texto: semOpcoes, opcoes } = lerOpcoes(bruto);
+    const { item, medida } = lerMedida(semOpcoes);
+    itens.push({ categoria: categoriaAtual, item, ...(medida ? { medida } : {}), ...(opcoes ? { opcoes } : {}) });
   };
   for (const bruta of texto.split("\n")) {
     const linha = bruta.trim();
@@ -91,8 +93,47 @@ export function textoParaItensModelo(texto: string): ItemModelo[] {
   return itens;
 }
 
+const TEXTO_OPCOES: Record<OpcoesItem, string> = { todas: "todas", presenca: "presença", sem_ausente: "sem ausente" };
+
+/** Lê "{presença}", "{sem ausente}" ou "{todas}" no fim de um item do modelo (antes ou depois da medida). */
+export function lerOpcoes(texto: string): { texto: string; opcoes?: OpcoesItem } {
+  const m = texto.match(/^(.*?)\s*\{([^}]+)\}\s*(\[[^\]]*\])?\s*$/);
+  if (!m) return { texto };
+  const chave = normalizar(m[2]).trim().replace(/\s+/g, " ");
+  const opcoes: OpcoesItem | undefined =
+    chave.startsWith("presen") ? "presenca" : chave.startsWith("sem aus") ? "sem_ausente" : chave === "todas" ? "todas" : undefined;
+  if (!opcoes) return { texto };
+  return { texto: [m[1].trim(), m[3]].filter(Boolean).join(" "), opcoes };
+}
+
 export const itensModeloParaTexto = (itens: ItemModelo[]) =>
-  itens.map((i) => `${i.categoria}: ${i.item}${i.medida ? ` [${textoMedida(i.medida)}]` : ""}`).join("\n");
+  itens.map((i) => `${i.categoria}: ${i.item}${i.medida ? ` [${textoMedida(i.medida)}]` : ""}${i.opcoes ? ` {${TEXTO_OPCOES[i.opcoes]}}` : ""}`).join("\n");
+
+const PEDE_PRESENCA = /(acessori|documento)/;
+const NUNCA_AUSENTE = /(nivel|oleo|fluido|liquido|arrefec|luzes|luz de|bateria|tensao|calibr)/;
+
+/** Respostas do item: a escolhida no modelo ou a deduzida (acessórios: Presente/Ausente; fluidos, luzes e medições: sem Ausente). */
+export function opcoesItem(i: { categoria: string; item: string; medida?: Medida; opcoes?: OpcoesItem }): OpcoesItem {
+  if (i.opcoes) return i.opcoes;
+  if (i.medida) return "sem_ausente";
+  if (PEDE_PRESENCA.test(normalizar(i.categoria))) return "presenca";
+  if (NUNCA_AUSENTE.test(normalizar(i.item))) return "sem_ausente";
+  return "todas";
+}
+
+/** Botões de resposta do item, com o rótulo certo ("OK" vira "Presente" em acessórios). */
+export function situacoesDoItem(i: Parameters<typeof opcoesItem>[0]): { valor: Exclude<SituacaoItem, null>; rotulo: string }[] {
+  const o = opcoesItem(i);
+  if (o === "presenca") return [{ valor: "ok", rotulo: "Presente" }, { valor: "ausente", rotulo: "Ausente" }];
+  const base = SITUACOES.map(({ valor, rotulo }) => ({ valor, rotulo }));
+  return o === "sem_ausente" ? base.filter((s) => s.valor !== "ausente") : base;
+}
+
+/** Itens ainda sem resposta que o "Tudo OK no que falta" marca (medições com limite precisam ser medidas). */
+export function pendentesParaTudoOk(itens: { situacao: SituacaoItem; medida?: Medida; valor?: number | null }[]): number[] {
+  return itens.flatMap((i, k) =>
+    !i.situacao && !(i.medida && (i.medida.min != null || i.medida.atencao != null) && i.valor == null) ? [k] : []);
+}
 
 /** Situação sugerida pela medição: abaixo do mínimo é Problema, abaixo do limite de atenção é Atenção. */
 export function situacaoPorMedida(valor: number | null | undefined, medida: Medida | undefined): SituacaoItem {
@@ -124,6 +165,7 @@ export const esquemaDadosChecklist = z.object({
           atencao: z.number().optional(),
         }).optional(),
         valor: z.number().min(0).max(1_000_000).nullable().optional(),
+        opcoes: z.enum(["todas", "presenca", "sem_ausente"]).optional(),
       }),
     )
     .max(300),
@@ -136,6 +178,7 @@ export const esquemaDadosChecklist = z.object({
         tipo: z.enum(["risco", "amassado", "trinca", "quebrado", "faltando", "observacao", "outro"]),
         descricao: z.string().trim().max(200),
         preexistente: z.boolean().optional(),
+        vista: z.enum(["cima", "frente", "traseira", "esquerda", "direita"]).optional(),
       }),
     )
     .max(60),
@@ -151,6 +194,8 @@ export const esquemaDadosChecklist = z.object({
     .default([]),
   objetos: textoCurto(1000),
   observacoes: textoCurto(2000),
+  /** Quando a pessoa começou a preencher (no aparelho). O banco grava só a primeira vez. */
+  iniciado_em: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 
 export type DadosChecklist = z.infer<typeof esquemaDadosChecklist>;
@@ -169,7 +214,9 @@ export const corAvaria: Record<Avaria["tipo"], string> = {
  * Nome da região do carro a partir do ponto marcado na silhueta (vista de cima,
  * x e y em % da largura/altura; o desenho tem 200 × 400 e a frente fica em cima).
  */
-export function regiaoAvaria(x: number, y: number): string {
+export function regiaoAvaria(x: number, y: number, vista: VistaCarro = "cima"): string {
+  if (vista === "frente" || vista === "traseira") return regiaoFrenteTraseira(x * 2, y * 1.4, vista === "traseira");
+  if (vista === "esquerda" || vista === "direita") return regiaoLateral(vista === "direita" ? 400 - x * 4 : x * 4, y * 1.6, vista);
   const X = x * 2, Y = y * 4;
   const lado = X < 100 ? "esquerda" : "direita";
   const ladoM = X < 100 ? "esquerdo" : "direito";
@@ -192,6 +239,49 @@ export function regiaoAvaria(x: number, y: number): string {
   return "Tampa do porta-malas";
 }
 
+/** Frente/traseira (200 × 140). Na frente, o lado direito do carro fica à esquerda de quem olha. */
+function regiaoFrenteTraseira(X: number, Y: number, traseira: boolean): string {
+  const esquerdaDoCarro = traseira ? X < 100 : X >= 100;
+  const ladoM = esquerdaDoCarro ? "esquerdo" : "direito";
+  const ladoF = esquerdaDoCarro ? "esquerda" : "direita";
+  if ((X < 36 || X > 164) && Y >= 40 && Y < 58) return `Retrovisor ${ladoM}`;
+  if (Y < 18) return "Teto";
+  if (Y < 56) return traseira ? "Vidro traseiro" : "Para-brisa";
+  if ((X < 42 || X > 158) && Y >= 102) return `Roda ${traseira ? "traseira" : "dianteira"} ${ladoF}`;
+  if (Y < 92 && (X < 64 || X > 136)) return `${traseira ? "Lanterna" : "Farol"} ${ladoM}`;
+  if (traseira) return Y < 92 ? "Tampa do porta-malas" : "Para-choque traseiro";
+  return Y < 74 ? "Capô" : Y < 92 ? "Grade" : "Para-choque dianteiro";
+}
+
+/** Lateral (400 × 160) com a frente à esquerda; a direita chega aqui já espelhada. */
+function regiaoLateral(X: number, Y: number, lado: "esquerda" | "direita"): string {
+  const ladoM = lado === "esquerda" ? "esquerdo" : "direito";
+  const perto = (cx: number) => Math.hypot(X - cx, Y - 120) <= 30;
+  if (perto(85)) return `Roda dianteira ${lado}`;
+  if (perto(315)) return `Roda traseira ${lado}`;
+  if (X >= 100 && X <= 126 && Y >= 52 && Y <= 70) return `Retrovisor ${ladoM}`;
+  if (X < 26) return "Para-choque dianteiro";
+  if (X > 374) return "Para-choque traseiro";
+  if (Y < 26 && X > 140 && X < 310) return "Teto";
+  if (Y < 64 && X >= 118 && X <= 330) return X < 207 ? `Vidro da porta dianteira ${lado}` : `Vidro da porta traseira ${lado}`;
+  if (Y > 108 && X > 118 && X < 290) return `Soleira ${ladoM}`;
+  if (X < 118) return `Para-lama dianteiro ${ladoM}`;
+  if (X < 207) return `Porta dianteira ${lado}`;
+  if (X < 296) return `Porta traseira ${lado}`;
+  return `Para-lama traseiro ${ladoM}`;
+}
+
+/** Vista em que a avaria foi marcada (as antigas, sem vista, são de cima). */
+export const vistaDe = (a: Pick<Avaria, "vista">): VistaCarro => a.vista ?? "cima";
+
+export const VISTAS: { id: VistaCarro; rotulo: string }[] = [
+  { id: "cima", rotulo: "Cima" },
+  { id: "frente", rotulo: "Frente" },
+  { id: "traseira", rotulo: "Traseira" },
+  { id: "esquerda", rotulo: "Esquerda" },
+  { id: "direita", rotulo: "Direita" },
+];
+
 /** Rótulos e cores dos estados de um item. "avaria" aparece como "Problema". */
 export const SITUACOES: { valor: Exclude<SituacaoItem, null>; rotulo: string; texto: string }[] = [
   { valor: "ok", rotulo: "OK", texto: "text-green-700" },
@@ -199,7 +289,87 @@ export const SITUACOES: { valor: Exclude<SituacaoItem, null>; rotulo: string; te
   { valor: "avaria", rotulo: "Problema", texto: "text-red-700" },
   { valor: "ausente", rotulo: "Ausente", texto: "text-slate-600" },
 ];
-export const rotuloSituacao = (s: SituacaoItem) => SITUACOES.find((x) => x.valor === s)?.rotulo ?? "—";
+/** Id de âncora de uma categoria de itens ("Acessórios e documentos" → "cat-acessorios-e-documentos"). */
+export const idCategoria = (categoria: string) =>
+  "cat-" + categoria.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export type Pendencia = { secao: string; texto: string };
+
+/** O que ainda falta no check-list, na ordem da tela: km, fotos obrigatórias e itens de cada categoria. */
+export function pendenciasChecklist(p: {
+  km: number | null; fotosFaltando: number; itens: { categoria: string; situacao: SituacaoItem }[];
+}): Pendencia[] {
+  const lista: Pendencia[] = [];
+  if (p.km == null) lista.push({ secao: "entrada", texto: "km" });
+  if (p.fotosFaltando > 0) lista.push({ secao: "fotos-veiculo", texto: `${p.fotosFaltando} ${p.fotosFaltando === 1 ? "foto" : "fotos"}` });
+  for (const [categoria, itens] of agruparPorCategoria(p.itens)) {
+    const n = itens.filter((i) => !i.situacao).length;
+    if (n > 0) lista.push({ secao: idCategoria(categoria), texto: `${n} em ${categoria}` });
+  }
+  return lista;
+}
+
+/** Confere o km digitado com o último conhecido do veículo. Devolve um aviso ou null. */
+export function avisoKm(km: number | null, anterior: number | null | undefined): string | null {
+  if (km == null || anterior == null || anterior <= 0) return null;
+  const fmt = (n: number) => n.toLocaleString("pt-BR");
+  if (km < anterior) return `Menor que o último registro deste veículo (${fmt(anterior)} km). Confira o painel.`;
+  if (km - anterior > 20000) return `${fmt(km - anterior)} km a mais que o último registro (${fmt(anterior)} km). Confira se não sobrou um dígito.`;
+  return null;
+}
+
+/** Minutos entre o início e o fim do preenchimento (null se faltar um dos dois). */
+export function duracaoMinutos(inicio: string | null | undefined, fim: string | null | undefined): number | null {
+  if (!inicio || !fim) return null;
+  const ms = Date.parse(fim) - Date.parse(inicio);
+  return Number.isFinite(ms) && ms >= 0 ? Math.max(1, Math.round(ms / 60000)) : null;
+}
+
+/** "8 min", "1 h 05 min"; acima de 1 dia, "mais de 1 dia". */
+export function textoDuracao(minutos: number | null): string | null {
+  if (minutos == null) return null;
+  if (minutos < 60) return `${minutos} min`;
+  if (minutos >= 24 * 60) return "mais de 1 dia";
+  return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, "0")} min`;
+}
+
+/** Tempo médio de preenchimento (min), ignorando valores acima de 4 h (check-list esquecido aberto). */
+export function tempoMedioMinutos(lista: { iniciado_em: string | null; finalizado_em: string | null }[]): number | null {
+  const v = lista.map((c) => duracaoMinutos(c.iniciado_em, c.finalizado_em)).filter((m): m is number => m != null && m <= 240);
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+}
+
+const MEDIDA_SULCO: Medida = { unidade: "mm", min: 1.6, atencao: 3 };
+
+/**
+ * Inclui no modelo as medições recomendadas: sulco (mm) nos pneus, tensão (V) na bateria
+ * e um item de calibragem (psi). Itens que já medem algo ficam como estão.
+ */
+export function incluirMedicoesRecomendadas(itens: ItemModelo[]): { itens: ItemModelo[]; incluidas: number } {
+  let incluidas = 0;
+  const novos = itens.map((i) => {
+    if (i.medida) return i;
+    const cat = normalizar(i.categoria);
+    const nome = normalizar(i.item);
+    let medida: Medida | undefined;
+    if (cat.startsWith("pneu") && /(dianteir|traseir|estepe)/.test(nome)) medida = MEDIDA_SULCO;
+    else if (/bateria/.test(nome) || (cat.startsWith("bateria") && /tens/.test(nome))) medida = { unidade: "V", min: 12, atencao: 12.4 };
+    else if (/calibr/.test(nome)) medida = { unidade: "psi" };
+    if (!medida) return i;
+    incluidas++;
+    return { ...i, medida };
+  });
+  const pneus = novos.filter((i) => normalizar(i.categoria).startsWith("pneu"));
+  if (pneus.length && !novos.some((i) => /calibr/.test(normalizar(i.item)))) {
+    const pos = novos.lastIndexOf(pneus[pneus.length - 1]) + 1;
+    novos.splice(pos, 0, { categoria: pneus[0].categoria, item: "Calibragem", medida: { unidade: "psi" } });
+    incluidas++;
+  }
+  return { itens: novos, incluidas };
+}
+
+export const rotuloSituacao = (s: SituacaoItem, item?: Parameters<typeof opcoesItem>[0]) =>
+  item && s === "ok" && opcoesItem(item) === "presenca" ? "Presente" : SITUACOES.find((x) => x.valor === s)?.rotulo ?? "—";
 
 /** Fotos guiadas do veículo. As obrigatórias precisam existir para finalizar o check-list de entrada. */
 export const POSICOES_FOTO = [
@@ -391,7 +561,7 @@ export function sugerirModelo<T extends { id: string; nome: string }>(relato: st
 }
 
 /** Modelos prontos que o administrador pode adicionar com um toque (formato de texto do modelo). */
-export const MODELOS_PRONTOS: { id: string; nome: string; texto: string }[] = [
+export const MODELOS_PRONTOS: { id: string; nome: string; texto: string; tipo_veiculo?: TipoVeiculo }[] = [
   {
     id: "freios",
     nome: "Freios",
@@ -482,4 +652,58 @@ export const MODELOS_PRONTOS: { id: string; nome: string; texto: string }[] = [
       "Pintura: Brilho/oxidação",
     ].join("\n"),
   },
+  {
+    id: "moto",
+    nome: "Moto",
+    tipo_veiculo: "moto",
+    texto: [
+      "Externo: Carenagem e tanque",
+      "Retrovisores",
+      "Banco",
+      "Escapamento",
+      "Pneus: Dianteiro [mm min 1,6 atenção 2,5]",
+      "Traseiro [mm min 1,6 atenção 2,5]",
+      "Calibragem [psi]",
+      "Freios: Pastilha dianteira",
+      "Freio traseiro",
+      "Fluido de freio (nível)",
+      "Transmissão: Corrente/coroa/pinhão",
+      "Folga da corrente",
+      "Embreagem (cabo/manete)",
+      "Motor: Nível do óleo",
+      "Vazamentos",
+      "Elétrica: Farol",
+      "Lanterna e luz de freio",
+      "Setas",
+      "Buzina",
+      "Bateria [V min 12 atenção 12,4]",
+      "Painel: Luzes de alerta",
+      "Acessórios: Capacete {presença}",
+      "Baú/bagageiro {presença}",
+      "Documentos: Documento do veículo {presença}",
+    ].join("\n"),
+  },
 ];
+
+/**
+ * Modelo para um novo atendimento, pelo tipo do veículo e pelo relato do cliente.
+ * Só entram modelos do mesmo tipo (ou de qualquer tipo); entre eles, vence o que o relato
+ * aponta; sem pista no relato, o padrão (se servir) ou o primeiro feito para esse tipo.
+ */
+export function escolherModelo<T extends { id: string; nome: string; padrao: boolean; tipo_veiculo?: TipoVeiculo | null }>(
+  relato: string, tipo: TipoVeiculo | null | undefined, modelos: T[],
+): { modelo: T | null; motivo: "relato" | "tipo" | "padrao" | null } {
+  const t = tipo ?? "carro";
+  const servem = modelos.filter((m) => !m.tipo_veiculo || m.tipo_veiculo === t);
+  const candidatos = servem.length ? servem : modelos;
+  const doTipo = candidatos.filter((m) => m.tipo_veiculo === t);
+  // Relato primeiro entre os modelos feitos para o tipo, depois entre os genéricos.
+  const peloRelato = sugerirModelo(relato, doTipo) ?? sugerirModelo(relato, candidatos);
+  if (peloRelato) return { modelo: peloRelato, motivo: "relato" };
+  const padrao = candidatos.find((m) => m.padrao);
+  // Moto/utilitário com modelo próprio: usa o do tipo em vez do padrão genérico.
+  if (doTipo.length && (!padrao || padrao.tipo_veiculo !== t) && t !== "carro") return { modelo: doTipo[0], motivo: "tipo" };
+  if (padrao) return { modelo: padrao, motivo: "padrao" };
+  if (doTipo.length) return { modelo: doTipo[0], motivo: "tipo" };
+  return { modelo: candidatos[0] ?? null, motivo: null };
+}

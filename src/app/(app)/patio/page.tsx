@@ -99,7 +99,7 @@ export default async function Patio() {
         titulo="Pátio"
         descricao={`${cartoes.length} ${cartoes.length === 1 ? "veículo" : "veículos"} na oficina · atualiza sozinho`}
         acoes={editor ? (
-          <Link href="/atendimentos/novo" className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-marca-600 md:inline-flex px-4 text-sm font-semibold text-white hover:bg-marca-700">
+          <Link href="/atendimentos/novo" className="hidden min-h-10 items-center gap-1.5 botao-3d botao-3d-primario rounded-lg bg-marca-600 md:inline-flex px-4 text-sm font-semibold text-white hover:bg-marca-700">
             + Novo atendimento
           </Link>
         ) : undefined}

@@ -16,8 +16,8 @@ export const pushConfigurado = () =>
 
 /** Quem envia: o endereço do site (o serviço de push usa para contato em caso de abuso). */
 function assunto() {
-  const site = (process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_SITE_URL || "https://fol-low.vercel.app").trim();
-  return site.startsWith("mailto:") || site.startsWith("https://") ? site : "https://fol-low.vercel.app";
+  const site = (process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_SITE_URL || "https://autosyn.vercel.app").trim();
+  return site.startsWith("mailto:") || site.startsWith("https://") ? site : "https://autosyn.vercel.app";
 }
 
 /** Entrega os avisos da fila. Retorna quantos avisos saíram. */

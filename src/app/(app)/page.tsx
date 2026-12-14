@@ -15,7 +15,7 @@ import { itensPedido, type PecaEstoque } from "@/lib/estoque";
 import { carregarPecasParaOs } from "@/lib/estoque-dados";
 import { carregarPosVenda } from "@/lib/pos-venda-dados";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
-import { Cabecalho, Cartao } from "@/components/ui";
+import { Cartao } from "@/components/ui";
 import { Icone } from "@/components/icone";
 import { semCaixaAlta } from "@/lib/texto";
 import { AvisoPendente } from "@/components/os/avisos";
@@ -257,10 +257,16 @@ export default async function Painel() {
 
   return (
     <>
-      <Cabecalho titulo={`Olá, ${perfil.nome.split(" ")[0]}`} descricao="Resumo da oficina · atualiza sozinho" />
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
         tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "sugestoes_servico", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
+      />
+
+      <PainelPatio
+        carros={carrosTela}
+        numeros={numeros}
+        titulo={`Olá, ${perfil.nome.split(" ")[0]}`}
+        data={new Date(agora).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).replace(/^./, (l) => l.toUpperCase())}
       />
 
       {passos && <PrimeirosPassos passos={passos} />}
@@ -296,7 +302,7 @@ export default async function Painel() {
                         ) : a.status === "faltou" ? (
                           <span className="shrink-0 text-sm font-semibold text-red-700">Faltou</span>
                         ) : (
-                          <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:border-marca-500 hover:text-marca-700">
+                          <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="botao-3d botao-3d-claro inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:border-marca-500 hover:text-marca-700">
                             Chegou
                           </Link>
                         )}
@@ -319,8 +325,6 @@ export default async function Painel() {
           </div>
         </div>
       )}
-
-      <PainelPatio carros={carrosTela} numeros={numeros} />
 
       {editor && (
         <div className="grid gap-6 lg:grid-cols-2">

@@ -8,6 +8,7 @@ import { FormAceitarConvite, FormCriarOficina } from "./forms";
 import { AvisosAparelho } from "@/components/avisos-aparelho";
 import { chavePublicaPush } from "@/lib/push";
 import { linkWhatsApp } from "@/lib/validacao";
+import { Logo } from "@/components/marca";
 
 export const metadata: Metadata = { title: "Bem-vindo" };
 
@@ -29,8 +30,8 @@ export default async function PaginaBemVindo() {
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <p className="mb-8 text-center text-3xl font-extrabold tracking-tight">
-          Auto<span className="text-marca-600">Syn</span>
+        <p className="mb-8 text-center text-3xl">
+          <Logo />
         </p>
         <Cartao>
           {perfil && !perfil.ativo ? (
@@ -48,13 +49,13 @@ export default async function PaginaBemVindo() {
               </Alerta>
               {perfil?.papel === "admin" && zapAutoSyn ? (
                 <a href={`${zapAutoSyn}?text=${encodeURIComponent(`Olá! Quero reativar o AutoSyn da oficina ${situacao.oficina_nome}.`)}`} target="_blank" rel="noopener noreferrer"
-                  className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+                  className="mt-4 flex min-h-11 items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
                   Falar com a AutoSyn
                 </a>
               ) : perfil?.papel !== "admin" ? (
                 <p className="mt-3 text-sm text-slate-600">Fale com o responsável pela oficina.</p>
               ) : null}
-              <a href="/bem-vindo" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+              <a href="/bem-vindo" className="botao-3d botao-3d-claro mt-3 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
                 Verificar de novo
               </a>
             </>
@@ -87,7 +88,7 @@ export default async function PaginaBemVindo() {
               {chavePublicaPush() && (
                 <div className="mt-4"><AvisosAparelho chavePublica={chavePublicaPush()} /></div>
               )}
-              <a href="/bem-vindo" className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
+              <a href="/bem-vindo" className="botao-3d botao-3d-claro mt-4 flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
                 Já foi liberada? Verificar de novo
               </a>
             </>

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { esquemaDadosChecklist, itensDoModelo, posicoesFaltando, type DadosChecklist } from "@/lib/checklist";
 import { esquemaCliente, esquemaVeiculo, lerForm } from "@/lib/esquemas";
 import { formatarPlaca, normalizarPlaca, validarPlaca } from "@/lib/validacao";
-import { STATUS_ENCERRADOS } from "@/lib/tipos";
+import { STATUS_ENCERRADOS, TIPOS_VEICULO, type TipoVeiculo } from "@/lib/tipos";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
 import { origemAtual } from "@/lib/origem";
 import type { EstadoForm, ModeloChecklist } from "@/lib/tipos";
@@ -21,7 +21,7 @@ async function exigirEditor() {
 }
 
 export type VeiculoEncontrado = {
-  id: string; placa: string; descricao: string; cliente: string; telefone: string | null;
+  id: string; placa: string; descricao: string; cliente: string; telefone: string | null; tipo: TipoVeiculo | null;
   aberto: { id: string; numero: number } | null;
 };
 
@@ -32,7 +32,7 @@ export async function procurarPlaca(placaDigitada: string): Promise<{ veiculo?: 
   if (!validarPlaca(placa)) return { erro: "Digite uma placa válida (ABC1234 ou ABC1D23)." };
   const { data } = await supabase
     .from("veiculos")
-    .select("id, placa, marca, modelo, ano, cor, clientes(nome, telefone), atendimentos(id, numero, status)")
+    .select("id, placa, marca, modelo, ano, cor, tipo, clientes(nome, telefone), atendimentos(id, numero, status)")
     .eq("placa", placa)
     .maybeSingle();
   if (!data) return {};
@@ -43,7 +43,7 @@ export async function procurarPlaca(placaDigitada: string): Promise<{ veiculo?: 
     veiculo: {
       id: data.id, placa: formatarPlaca(data.placa),
       descricao: [data.marca, data.modelo, data.ano, data.cor].filter(Boolean).join(" · "),
-      cliente: cliente?.nome ?? "", telefone: cliente?.telefone ?? null,
+      cliente: cliente?.nome ?? "", telefone: cliente?.telefone ?? null, tipo: (data.tipo as TipoVeiculo | null) ?? null,
       aberto: aberto ? { id: aberto.id, numero: aberto.numero } : null,
     },
   };
@@ -82,6 +82,7 @@ async function veiculoDoFormulario(
     cliente_id: clienteId, placa: valores.placa, marca: valores.marca, modelo: valores.modelo, ano: valores.ano, cor: valores.cor,
     motorizacao: valores.motorizacao, versao: valores.versao, combustivel: valores.combustivel,
   });
+  const tipo = lerTipoVeiculo(valores.tipo_veiculo);
   const desfazer = async () => { if (clienteCriado) await supabase.from("clientes").delete().eq("id", clienteCriado); };
   if (!rv.success) {
     await desfazer();
@@ -89,7 +90,7 @@ async function veiculoDoFormulario(
     for (const i of rv.error.issues) campos[String(i.path[0])] ??= i.message;
     return { estado: { erro: "Corrija os campos destacados.", campos, valores } };
   }
-  const { data: veiculo, error } = await supabase.from("veiculos").insert({ ...rv.data, oficina_id: oficinaId }).select("id").single();
+  const { data: veiculo, error } = await supabase.from("veiculos").insert({ ...rv.data, tipo, oficina_id: oficinaId }).select("id").single();
   if (error) {
     await desfazer();
     return { estado: { erro: mensagemErroBanco(error, { duplicado: "Já existe um veículo com esta placa. Busque a placa de novo." }), valores } };
@@ -120,11 +121,14 @@ export async function criarAtendimento(_: EstadoForm, formData: FormData): Promi
   if (resolvido.estado) return resolvido.estado;
 
   const [{ data: veiculo }, { data: modelo }] = await Promise.all([
-    supabase.from("veiculos").select("id, cliente_id, km_atual").eq("id", resolvido.id!).maybeSingle(),
+    supabase.from("veiculos").select("id, cliente_id, km_atual, tipo").eq("id", resolvido.id!).maybeSingle(),
     supabase.from("checklist_modelos").select("id, nome, itens").eq("id", r.data.modelo_id).maybeSingle(),
   ]);
   if (!veiculo) return { erro: "Veículo não encontrado.", valores };
   if (!modelo) return { erro: "Modelo de check-list não encontrado.", valores };
+  // Carro já cadastrado: guarda o tipo escolhido no balcão (moto, utilitário…).
+  const tipo = lerTipoVeiculo(valores.tipo_veiculo);
+  if (tipo && tipo !== veiculo.tipo) await supabase.from("veiculos").update({ tipo }).eq("id", veiculo.id);
 
   const { data: atendimento, error } = await supabase
     .from("atendimentos")
@@ -231,10 +235,13 @@ export async function finalizarChecklist(
   id: string,
   dados: DadosChecklist,
   assinatura: { assinado_por: string; assinatura_path: string },
+  oficina?: AssinaturaOficina | null,
 ): Promise<{ erro?: string }> {
   const { supabase, perfil } = await exigirEditor();
   const r = esquemaDadosChecklist.safeParse(dados);
   if (!r.success) return { erro: "Dados do check-list inválidos." };
+  const ofi = camposAssinaturaOficina(oficina);
+  if ("erro" in ofi) return { erro: ofi.erro };
   if (r.data.km == null) return { erro: "Informe a quilometragem antes de finalizar." };
   const nome = assinatura.assinado_por.trim();
   if (nome.length < 2) return { erro: "Informe o nome de quem está assinando." };
@@ -252,6 +259,7 @@ export async function finalizarChecklist(
     .from("checklists")
     .update({
       ...r.data,
+      ...ofi.campos,
       assinado_por: nome,
       assinatura_path: assinatura.assinatura_path,
       finalizado_em: new Date().toISOString(),
@@ -332,11 +340,13 @@ export async function adicionarAoOrcamento(
  * Salva os dados atuais e confere o que é obrigatório antes de liberar o link.
  */
 export async function gerarLinkAssinatura(
-  checklistId: string, dados: DadosChecklist,
+  checklistId: string, dados: DadosChecklist, oficina?: AssinaturaOficina | null,
 ): Promise<{ erro?: string; url?: string; telefone?: string | null }> {
   const { supabase } = await exigirEditor();
   const r = esquemaDadosChecklist.safeParse(dados);
   if (!r.success) return { erro: "Dados do check-list inválidos." };
+  const ofi = camposAssinaturaOficina(oficina);
+  if ("erro" in ofi) return { erro: ofi.erro };
   if (r.data.km == null) return { erro: "Informe a quilometragem antes de enviar para assinatura." };
 
   const { data: ck } = await supabase
@@ -353,7 +363,7 @@ export async function gerarLinkAssinatura(
   }
 
   const token = (ck.token_assinatura as string | null) ?? crypto.randomUUID();
-  const { error } = await supabase.from("checklists").update({ ...r.data, token_assinatura: token, enviado_assinatura_em: new Date().toISOString() }).eq("id", checklistId);
+  const { error } = await supabase.from("checklists").update({ ...r.data, ...ofi.campos, token_assinatura: token, enviado_assinatura_em: new Date().toISOString() }).eq("id", checklistId);
   if (error) return { erro: mensagemErroBanco(error) };
   // Fotos visíveis para o cliente na página de assinatura (30 dias).
   const urls = await renovarUrlsPublicas(supabase, checklistId);
@@ -379,4 +389,22 @@ export async function manterFotos(atendimentoId: string, manter: boolean): Promi
   if (error) return { erro: mensagemErroBanco(error) };
   revalidatePath(`/atendimentos/${atendimentoId}`);
   return {};
+}
+
+function lerTipoVeiculo(valor: string | undefined): TipoVeiculo | null {
+  return TIPOS_VEICULO.some((t) => t.valor === valor) ? (valor as TipoVeiculo) : null;
+}
+
+/** Assinatura de quem fez o check-list pela oficina (opcional): imagem PNG em data URL. */
+type AssinaturaOficina = { nome: string; dados: string };
+
+function camposAssinaturaOficina(o: AssinaturaOficina | null | undefined):
+  { campos: { assinatura_oficina_nome?: string; assinatura_oficina_dados?: string } } | { erro: string } {
+  if (!o) return { campos: {} };
+  const nome = (o.nome ?? "").trim();
+  if (nome.length < 2 || nome.length > 120) return { erro: "Informe o nome do responsável da oficina." };
+  if (typeof o.dados !== "string" || !o.dados.startsWith("data:image/png;base64,") || o.dados.length > 400_000) {
+    return { erro: "Assinatura do responsável inválida." };
+  }
+  return { campos: { assinatura_oficina_nome: nome, assinatura_oficina_dados: o.dados } };
 }

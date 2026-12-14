@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
+import { duracaoMinutos, tempoMedioMinutos, textoDuracao } from "@/lib/checklist";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
 import { PERIODOS, diaCurto, duracaoHoras, hojeBrasilia, intervalo, pct, periodoAnterior, serieDiaria, variacao } from "@/lib/relatorios";
 import { Alerta, Cabecalho, Cartao } from "@/components/ui";
@@ -38,10 +39,22 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const { periodo } = await searchParams;
   const p = intervalo(periodo, hojeBrasilia());
   const ant = periodoAnterior(p);
-  const [{ data, error }, { data: dadosAnt }] = await Promise.all([
+  // Check-lists de entrada assinados no período (horário de Brasília).
+  const checklistsDe = (i: { inicio: string; fim: string }) =>
+    supabase.from("checklists").select("iniciado_em, finalizado_em, itens")
+      .eq("tipo", "entrada").gte("finalizado_em", `${i.inicio}T00:00:00-03:00`).lte("finalizado_em", `${i.fim}T23:59:59.999-03:00`)
+      .limit(2000);
+  const [{ data, error }, { data: dadosAnt }, { data: cks }, { data: cksAnt }] = await Promise.all([
     supabase.rpc("indicadores", { p_inicio: p.inicio, p_fim: p.fim }),
     supabase.rpc("indicadores", { p_inicio: ant.inicio, p_fim: ant.fim }),
+    checklistsDe(p),
+    checklistsDe(ant),
   ]);
+  type CkResumo = { iniciado_em: string | null; finalizado_em: string | null; itens: { orcado?: boolean }[] };
+  const recepcao = tempoMedioMinutos((cks ?? []) as CkResumo[]);
+  const recepcaoAnt = tempoMedioMinutos((cksAnt ?? []) as CkResumo[]);
+  const comTempo = ((cks ?? []) as CkResumo[]).filter((c) => { const m = duracaoMinutos(c.iniciado_em, c.finalizado_em); return m != null && m <= 240; }).length;
+  const orcadosDoChecklist = ((cks ?? []) as CkResumo[]).reduce((n, c) => n + c.itens.filter((i) => i.orcado).length, 0);
   const ind = data as Indicadores | null;
   const anterior = dadosAnt as Indicadores | null;
   const vs = (f: (i: Indicadores) => number | null) => {
@@ -76,7 +89,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         <Alerta>Não foi possível carregar os indicadores. {error?.message}</Alerta>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
             <Numero rotulo="Faturamento" valor={moeda(Number(ind.faturamento))} variacao={vs((i) => Number(i.faturamento))} detalhe={`${ind.recebimentos} recebimento(s)`} />
             <Numero rotulo="Ticket médio" valor={ind.ticket_medio ? moeda(Number(ind.ticket_medio)) : "—"} variacao={vs((i) => i.ticket_medio)} detalhe="por veículo entregue" />
             <Numero rotulo="Veículos entregues" valor={ind.entregues} variacao={vs((i) => i.entregues)} detalhe={`${ind.abertos} atendimento(s) aberto(s)`} href="/atendimentos?todos=1" />
@@ -98,6 +111,18 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
               detalhe={ind.com_previsao ? `${ind.no_prazo} de ${ind.com_previsao} com previsão` : "sem previsão informada"}
             />
             <Numero rotulo="Margem em peças" valor={moeda(Number(ind.margem_pecas))} detalhe="venda − custo das peças aprovadas" />
+            <Numero
+              rotulo="Tempo de recepção"
+              valor={textoDuracao(recepcao) ?? "—"}
+              variacao={recepcao != null && recepcaoAnt != null ? variacao(recepcao, recepcaoAnt) : null}
+              menorMelhor
+              detalhe={comTempo ? `média de ${comTempo} check-list(s) de entrada` : "medido nos check-lists feitos a partir de agora"}
+            />
+            <Numero
+              rotulo="Do check-list ao orçamento"
+              valor={orcadosDoChecklist}
+              detalhe="itens com problema incluídos no orçamento"
+            />
           </div>
 
           <Cartao className="mb-6">

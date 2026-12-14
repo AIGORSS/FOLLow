@@ -90,7 +90,7 @@ export function NavLateral({ papel, ocultos = [] }: { papel: Papel; ocultos?: st
       {novo && (
         <Link
           href="/atendimentos/novo"
-          className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-marca-700"
+          className="mb-3 flex items-center justify-center gap-2 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-marca-700"
         >
           <Icone d={I.novo} /> Novo atendimento
         </Link>
@@ -100,7 +100,7 @@ export function NavLateral({ papel, ocultos = [] }: { papel: Papel; ocultos?: st
           key={i.href}
           href={i.href}
           aria-current={ativo(caminho, i) ? "page" : undefined}
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#cbd5e1] hover:bg-[#1e293b] hover:text-white aria-[current=page]:bg-[#1e293b] aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#f97316]"
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#d1d5db] hover:bg-[#1f2937] hover:text-white aria-[current=page]:bg-[#1f2937] aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#3b82f6]"
         >
           <Icone d={i.icone} />
           {i.rotulo}
@@ -132,6 +132,9 @@ export function NavInferior({
     return () => window.removeEventListener("keydown", esc);
   }, [aberto]);
 
+  // Modo foco: no preenchimento do check-list a barra sai para não tirar a pessoa da tela por engano.
+  if (/^\/atendimentos\/[^/]+\/checklist/.test(caminho)) return null;
+
   const colunas = inferior.length + 1 + (novo ? 1 : 0);
   const antes = novo ? inferior.slice(0, 2) : inferior;
   const depois = novo ? inferior.slice(2) : [];
@@ -148,7 +151,7 @@ export function NavInferior({
                 <p className="truncate text-xs text-slate-500">{papelNome} · {oficina}</p>
               </div>
               <form action={sair}>
-                <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
+                <button className="botao-3d botao-3d-claro rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
               </form>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -157,7 +160,7 @@ export function NavInferior({
                   key={i.href}
                   href={i.href}
                   aria-current={ativo(caminho, i) ? "page" : undefined}
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 px-2 py-3 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:border-marca-600 aria-[current=page]:text-marca-700"
+                  className="botao-3d botao-3d-claro flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 px-2 py-3 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 aria-[current=page]:border-marca-600 aria-[current=page]:text-marca-700"
                 >
                   <Icone d={i.icone} className="h-6 w-6" />
                   {i.rotulo}
@@ -165,7 +168,7 @@ export function NavInferior({
               ))}
             </div>
             {plataforma && (
-              <Link href="/plataforma" className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
+              <Link href="/plataforma" className="botao-3d botao-3d-claro mt-2 flex min-h-11 items-center justify-center rounded-xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
                 Gerenciar plataforma
               </Link>
             )}

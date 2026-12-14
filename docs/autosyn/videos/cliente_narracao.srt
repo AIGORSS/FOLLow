@@ -1,0 +1,68 @@
+1
+00:00:00,300 --> 00:00:03,800
+Cliente final. Agendar, acompanhar o carro e aprovar o orçamento pelo celular
+
+2
+00:00:07,235 --> 00:00:09,696
+O cliente não precisa instalar nada.
+
+3
+00:00:09,696 --> 00:00:14,617
+Pelo link da oficina, ele agenda o horário direto do celular.
+
+4
+00:00:14,917 --> 00:00:20,257
+Ele escolhe o tipo de serviço, o dia e um dos horários livres.
+
+5
+00:00:20,257 --> 00:00:23,133
+Os dias lotados já aparecem bloqueados.
+
+6
+00:00:23,433 --> 00:00:29,944
+Depois informa o nome, o WhatsApp e a placa do carro, e envia o pedido.
+
+7
+00:00:29,944 --> 00:00:33,416
+A oficina confirma o horário pela agenda.
+
+8
+00:00:41,565 --> 00:00:46,511
+Com o carro na oficina, o cliente recebe um link de acompanhamento.
+
+9
+00:00:46,511 --> 00:00:52,282
+Ele vê em que etapa o carro está e a previsão de entrega.
+
+10
+00:00:52,582 --> 00:00:59,180
+Mais abaixo aparecem os serviços aprovados, o que já foi concluído e o histórico com fotos.
+
+11
+00:00:59,180 --> 00:01:03,716
+Ele também pode autorizar outra pessoa a retirar o carro.
+
+12
+00:01:04,016 --> 00:01:08,555
+Quando a oficina envia um orçamento, o cliente abre pelo WhatsApp.
+
+13
+00:01:08,555 --> 00:01:15,983
+Os itens vêm separados por prioridade: urgente, recomendado e pode esperar, com o motivo de cada um.
+
+14
+00:01:16,283 --> 00:01:22,806
+Ele desmarca o que prefere deixar para depois, e o total é atualizado na hora.
+
+15
+00:01:22,806 --> 00:01:25,850
+Depois é só tocar em Aprovar.
+
+16
+00:01:29,481 --> 00:01:29,920
+Pronto!
+
+17
+00:01:29,920 --> 00:01:37,381
+A oficina recebe a aprovação na hora, e as tarefas aprovadas já aparecem para o mecânico.
+

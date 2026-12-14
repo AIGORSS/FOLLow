@@ -101,6 +101,7 @@ export async function salvarModelo(id: string | null, _: EstadoForm, formData: F
   const nome = (valores.nome ?? "").trim();
   const itens = textoParaItensModelo(valores.itens ?? "");
   const padrao = valores.padrao === "on";
+  const tipoVeiculo = ["carro", "moto", "utilitario"].includes(valores.tipo_veiculo ?? "") ? valores.tipo_veiculo : null;
   const campos: Record<string, string> = {};
   if (nome.length < 2) campos.nome = "Informe o nome do modelo";
   if (itens.length === 0) campos.itens = "Inclua pelo menos um item";
@@ -110,7 +111,7 @@ export async function salvarModelo(id: string | null, _: EstadoForm, formData: F
   if (padrao) {
     await supabase.from("checklist_modelos").update({ padrao: false }).eq("oficina_id", perfil.oficina_id).neq("id", id ?? "00000000-0000-0000-0000-000000000000");
   }
-  const dados = { nome, itens, ...(padrao ? { padrao: true } : {}) };
+  const dados = { nome, itens, tipo_veiculo: tipoVeiculo, ...(padrao ? { padrao: true } : {}) };
   const { error } = id
     ? await supabase.from("checklist_modelos").update(dados).eq("id", id)
     : await supabase.from("checklist_modelos").insert({ ...dados, oficina_id: perfil.oficina_id });

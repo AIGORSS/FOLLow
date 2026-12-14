@@ -32,7 +32,7 @@ export function RespostaAgendamento({ token, confirmado, pedido = false }: { tok
               className="min-h-11 flex-1 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800">
               {pedido ? "Sim, desistir" : "Sim, desmarcar"}
             </button>
-            <button type="button" onClick={() => setDesmarcando(false)} className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">
+            <button type="button" onClick={() => setDesmarcando(false)} className="botao-3d botao-3d-claro min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">
               Voltar
             </button>
           </div>

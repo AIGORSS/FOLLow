@@ -4,16 +4,17 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
-import { PERIODOS, diaCurto, hojeBrasilia, intervalo } from "@/lib/relatorios";
+import { diaCurto, hojeBrasilia, intervalo, periodoAnterior, serieDiaria, variacao } from "@/lib/relatorios";
 import { dataBR } from "@/lib/pos-venda";
 import { formatarPlaca } from "@/lib/validacao";
 import {
-  NOMES_CATEGORIA, fluxoDeCaixa, porCategoria, saldoAtendimento, situacaoDespesa, type Despesa,
+  NOMES_CATEGORIA, caixaDiaADia, fluxoDeCaixa, porCategoria, saldoAtendimento, situacaoDespesa, type Despesa,
 } from "@/lib/financeiro";
-import { Alerta, BotaoLink, Cabecalho, Cartao } from "@/components/ui";
-import { Barras, Numero } from "@/components/graficos";
+import { Alerta, Cartao } from "@/components/ui";
+import { Barras } from "@/components/graficos";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { LinhaConta } from "./conta";
+import { PainelCaixa, type Indicador } from "./painel-caixa";
 
 export const metadata: Metadata = { title: "Financeiro" };
 
@@ -37,9 +38,12 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const p = intervalo(periodo ?? "mes", hoje);
   const de = new Date(`${p.inicio}T03:00:00Z`).toISOString();
   const ate = new Date(Date.parse(`${p.fim}T03:00:00Z`) + 86400000).toISOString();
+  const ant = periodoAnterior(p);
+  const deAnt = new Date(`${ant.inicio}T03:00:00Z`).toISOString();
+  const ateAnt = new Date(Date.parse(`${ant.fim}T03:00:00Z`) + 86400000).toISOString();
   const campos = "id, descricao, categoria, valor, vencimento, pago_em, forma, observacao, fornecedores(nome)";
 
-  const [{ data: recebidos }, { data: pagas }, { data: abertas }, { data: atendimentos }, comissoes] = await Promise.all([
+  const [{ data: recebidos }, { data: pagas }, { data: abertas }, { data: atendimentos }, comissoes, { data: recebidosAnt }, { data: pagasAnt }] = await Promise.all([
     supabase.from("pagamentos").select("id, valor, forma, recebido_em, atendimento_id, atendimentos(numero)")
       .gte("recebido_em", de).lt("recebido_em", ate).order("recebido_em", { ascending: false }).limit(2000),
     supabase.from("despesas").select(campos).gte("pago_em", p.inicio).lte("pago_em", p.fim).order("pago_em", { ascending: false }).limit(2000),
@@ -49,6 +53,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       .neq("status", "cancelado").in("orcamentos.status", ["aprovado", "aprovado_parcial"])
       .order("created_at", { ascending: false }).limit(1000),
     admin ? supabase.rpc("comissoes", { p_inicio: p.inicio, p_fim: p.fim }) : Promise.resolve({ data: null }),
+    supabase.from("pagamentos").select("valor").gte("recebido_em", deAnt).lt("recebido_em", ateAnt).limit(5000),
+    supabase.from("despesas").select("valor").gte("pago_em", ant.inicio).lte("pago_em", ant.fim).limit(5000),
   ]);
 
   const entradas = (recebidos ?? []) as unknown as Recebimento[];
@@ -70,31 +76,41 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const porForma = new Map<FormaPagamento, number>();
   for (const e of entradas) porForma.set(e.forma, (porForma.get(e.forma) ?? 0) + Number(e.valor));
 
+  // Indicadores do topo, comparados com o período anterior de mesmo tamanho.
+  const somar = (l: { valor: number }[] | null) => (l ?? []).reduce((s, x) => s + Number(x.valor), 0);
+  const entradasAnt = somar(recebidosAnt), saidasAnt = somar(pagasAnt);
+  const atendimentosPagos = new Set(entradas.map((e) => e.atendimento_id)).size;
+  const ticket = atendimentosPagos ? caixa.entradas / atendimentosPagos : 0;
+  const totalVencidas = vencidas.reduce((s, d) => s + Number(d.valor), 0);
+  const projetado = caixa.resultado + totalReceber - totalPagar;
+  const margem = caixa.entradas > 0 ? Math.round((caixa.resultado / caixa.entradas) * 100) : null;
+  const diasGrafico = caixaDiaADia(serieDiaria(p.inicio, p.fim, []).map((d) => d.dia), caixa.dias);
+  const indicadores: Indicador[] = [
+    { rotulo: "Entradas", valor: moeda(caixa.entradas), variacao: variacao(caixa.entradas, entradasAnt) },
+    { rotulo: "Saídas", valor: moeda(caixa.saidas), variacao: variacao(caixa.saidas, saidasAnt), menorMelhor: true },
+    { rotulo: "Ticket médio", valor: moeda(ticket), detalhe: `${atendimentosPagos} ${atendimentosPagos === 1 ? "atendimento pago" : "atendimentos pagos"}` },
+    { rotulo: "A receber", valor: moeda(totalReceber), detalhe: `${aReceber.length} com saldo`, href: "#receber" },
+    {
+      rotulo: "A pagar", valor: moeda(totalPagar), href: "#pagar", tom: vencidas.length ? "alerta" : undefined,
+      detalhe: vencidas.length ? `${moeda(totalVencidas)} vencido` : `${contas.length} em aberto`,
+    },
+    { rotulo: "Saldo projetado", valor: moeda(projetado), detalhe: "resultado + a receber − a pagar", tom: projetado < 0 ? "alerta" : "bom" },
+  ];
+
   return (
     <>
-      <Cabecalho
-        titulo="Financeiro"
-        descricao={`Caixa de ${dataBR(p.inicio)} a ${dataBR(p.fim)}: o que entrou, o que saiu, o que falta receber e pagar.`}
-        acoes={<BotaoLink href="/financeiro/nova">Nova despesa</BotaoLink>}
-      />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["pagamentos", "despesas"]} />
       {salvo && <div className="mb-4"><Alerta tipo="sucesso">{Number(salvo) > 1 ? `${salvo} despesas criadas (uma por mês).` : "Despesa salva."}</Alerta></div>}
 
-      <nav aria-label="Período" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-        {PERIODOS.map((o) => (
-          <Link key={o.chave} href={`/financeiro?periodo=${o.chave}`} aria-current={o.chave === p.chave ? "page" : undefined}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${o.chave === p.chave ? "border-marca-600 bg-marca-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-marca-500"}`}>
-            {o.rotulo}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="mb-8 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
-        <Numero rotulo="Entradas" valor={moeda(caixa.entradas)} detalhe={`${entradas.length} recebimento(s)`} />
-        <Numero rotulo="Saídas" valor={moeda(caixa.saidas)} detalhe={`${saidas.length} despesa(s) paga(s)`} />
-        <Numero rotulo="Resultado" valor={<span className={caixa.resultado < 0 ? "text-red-700" : "text-green-700"}>{moeda(caixa.resultado)}</span>} detalhe="entradas menos saídas" />
-        <Numero rotulo="A receber" valor={moeda(totalReceber)} detalhe={`${aReceber.length} atendimento(s) com saldo`} href="#receber" />
-      </div>
+      <PainelCaixa
+        periodo={p.chave}
+        intervaloTexto={`${dataBR(p.inicio)} a ${dataBR(p.fim)}`}
+        resultado={caixa.resultado}
+        variacaoResultado={variacao(caixa.resultado, entradasAnt - saidasAnt)}
+        margem={margem}
+        dias={diasGrafico}
+        indicadores={indicadores}
+      />
 
       <section id="pagar" className="mb-8 scroll-mt-20">
         <h2 className="font-semibold">Contas a pagar <span className="text-slate-500">({contas.length} · {moeda(totalPagar)})</span></h2>

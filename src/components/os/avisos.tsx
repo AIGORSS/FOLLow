@@ -49,7 +49,7 @@ export function AvisoPendente({ aviso, mostrarAtendimento = false, compacto = fa
               aria-label={`Enviar aviso para ${primeiroNome} pelo WhatsApp`}
               title="Enviar pelo WhatsApp"
               onClick={() => marcar("enviada")}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100"
+              className="botao-3d botao-3d-claro inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100"
             >
               {ICONE_WHATS}<span className="hidden min-[400px]:inline">Enviar</span>
             </a>

@@ -112,7 +112,7 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
           type="button"
           aria-expanded={maisFiltros}
           onClick={() => setMaisFiltros((v) => !v)}
-          className="ml-auto min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 aria-expanded:bg-slate-800 aria-expanded:text-slate-50 sm:hidden"
+          className="botao-3d botao-3d-claro ml-auto min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 aria-expanded:bg-slate-800 aria-expanded:text-slate-50 sm:hidden"
         >
           Filtros{etapa || quem || ordem !== "recentes" ? " •" : ""}
         </button>

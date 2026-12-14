@@ -15,6 +15,7 @@ import { minhaLicenca, rotasOcultas } from "@/lib/licenca-servidor";
 import { FaixaLicenca } from "@/components/licenca/faixa-licenca";
 import { AvisosPlataforma, type AvisoPlataforma } from "@/components/avisos-plataforma";
 import { FaixaSuporte } from "@/components/faixa-suporte";
+import { Logo } from "@/components/marca";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { perfil, supabase, suporte } = await exigirPerfil();
@@ -37,41 +38,41 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     <div className="min-h-dvh md:pl-60">
       {suporte && <FaixaSuporte suporte={suporte} />}
       <RegistrarServiceWorker />
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-[#0f172a] p-4 md:flex">
-        <p className="mb-1 px-3 text-2xl font-extrabold tracking-tight text-white">
-          Auto<span className="text-marca-500">Syn</span>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-[#111827] p-4 md:flex">
+        <p className="mb-1 px-3 text-2xl">
+          <Logo claro />
         </p>
         <div className="mb-6 flex items-center justify-between gap-2 pl-3">
-          <p className="truncate text-xs text-[#94a3b8]">{oficina}</p>
+          <p className="truncate text-xs text-[#9ca3af]">{oficina}</p>
           <div className="-my-2"><Sino escuro chavePush={chavePush} /></div>
         </div>
-        <BotaoPaleta className="mb-4 flex min-h-10 items-center justify-between gap-2 rounded-lg border border-[#334155] bg-[#1e293b] px-3 text-left text-sm text-[#94a3b8] hover:text-white">
+        <BotaoPaleta className="mb-4 flex min-h-10 items-center justify-between gap-2 rounded-lg border border-[#374151] bg-[#1f2937] px-3 text-left text-sm text-[#9ca3af] hover:text-white">
           <span className="truncate">Buscar…</span>
-          <kbd className="whitespace-nowrap rounded border border-[#475569] px-1.5 text-xs">Ctrl K</kbd>
+          <kbd className="whitespace-nowrap rounded border border-[#4b5563] px-1.5 text-xs">Ctrl K</kbd>
         </BotaoPaleta>
         <NavLateral papel={perfil.papel} ocultos={ocultos} />
         {adminPlataforma === true && (
-          <Link href="/plataforma" className="mt-2 flex min-h-10 items-center rounded-lg border border-dashed border-[#475569] px-3 text-sm font-semibold text-[#fdba74] hover:bg-[#1e293b]">
+          <Link href="/plataforma" className="mt-2 flex min-h-10 items-center rounded-lg border border-dashed border-[#4b5563] px-3 text-sm font-semibold text-[#93c5fd] hover:bg-[#1f2937]">
             Gerenciar plataforma
           </Link>
         )}
-        <div className="mt-auto border-t border-[#1e293b] px-3 pt-4">
+        <div className="mt-auto border-t border-[#1f2937] px-3 pt-4">
           <p className="truncate text-sm font-medium text-white">{perfil.nome}</p>
-          <p className="text-xs text-[#94a3b8]">{NOMES_PAPEIS[perfil.papel]}</p>
+          <p className="text-xs text-[#9ca3af]">{NOMES_PAPEIS[perfil.papel]}</p>
           <details className="mt-3 group">
-            <summary className="cursor-pointer list-none text-xs font-semibold text-[#cbd5e1] hover:text-white">Aparência ▾</summary>
+            <summary className="cursor-pointer list-none text-xs font-semibold text-[#d1d5db] hover:text-white">Aparência ▾</summary>
             <div className="mt-2"><PreferenciasAparencia escuroFixo /></div>
           </details>
           <form action={sair}>
-            <button className="mt-3 text-xs font-semibold text-[#cbd5e1] hover:text-white">Sair</button>
+            <button className="mt-3 text-xs font-semibold text-[#d1d5db] hover:text-white">Sair</button>
           </form>
         </div>
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="min-w-0">
-          <p className="text-lg font-extrabold leading-none tracking-tight">
-            Auto<span className="text-marca-600">Syn</span>
+          <p className="text-lg leading-none">
+            <Logo />
           </p>
           <p className="truncate text-xs text-slate-500">{oficina}</p>
         </div>

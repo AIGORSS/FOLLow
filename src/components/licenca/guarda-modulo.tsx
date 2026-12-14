@@ -15,7 +15,7 @@ export async function GuardaModulo({ modulo, children }: { modulo: Modulo; child
         <p>Seu plano atual é o <strong>{licenca?.plano ?? "—"}</strong>. Para usar {NOME_MODULO[modulo]}, fale com a AutoSyn e mude de plano.</p>
         {zap && (
           <a href={`${zap}?text=${encodeURIComponent(`Olá! Quero liberar o módulo ${NOME_MODULO[modulo]} no AutoSyn.`)}`} target="_blank" rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
+            className="mt-4 inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
             Falar com a AutoSyn
           </a>
         )}

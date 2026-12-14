@@ -60,6 +60,7 @@ export const esquemaVeiculo = z.object({
   versao: opcional.refine((v) => !v || v.length <= 80, "Versão muito longa"),
   motorizacao: opcional.refine((v) => !v || v.length <= 40, "Motorização muito longa"),
   combustivel: opcional.refine((v) => !v || v.length <= 20, "Combustível inválido"),
+  tipo: opcional.refine((v) => !v || ["carro", "moto", "utilitario"].includes(v), "Tipo inválido"),
   chassi: opcional
     .transform((v) => (v ? v.toUpperCase().replace(/\s/g, "") : null))
     .refine((v) => !v || /^[A-HJ-NPR-Z0-9]{17}$/.test(v), "Chassi deve ter 17 caracteres (sem I, O, Q)"),

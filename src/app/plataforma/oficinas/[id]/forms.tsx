@@ -49,9 +49,9 @@ export function FormLicenca({ oficina, planos, plano, ate, emTeste }: {
       <div className="flex flex-wrap gap-2">
         {[{ r: "+7 dias", d: 7 }, { r: "+15 dias", d: 15 }, { r: "+30 dias", d: 30 }].map((b) => (
           <button key={b.r} type="button" onClick={() => setData(somarDias(base(), b.d))}
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">{b.r}</button>
+            className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">{b.r}</button>
         ))}
-        <button type="button" onClick={() => setData("")} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
+        <button type="button" onClick={() => setData("")} className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
           Sem vencimento
         </button>
       </div>

@@ -11,7 +11,7 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
   const e = estado.campos ?? {};
   const avisar = new Set((v.notificar_status ?? "").split(",").filter(Boolean));
   const [logo, setLogo] = useState(v.logo ?? "");
-  const [cor, setCor] = useState(v.cor_marca || "#ea580c");
+  const [cor, setCor] = useState(v.cor_marca || "#2563eb");
   const [erroLogo, setErroLogo] = useState<string | null>(null);
 
   async function escolherLogo(arquivo: File | undefined) {

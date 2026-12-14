@@ -95,11 +95,11 @@ export default async function VisaoGeral() {
                         <Etiqueta cor={ESTADOS[o.licenca_estado].cor}>{ESTADOS[o.licenca_estado].rotulo}</Etiqueta>
                         {zap && !o.bloqueada && (
                           <a href={`${zap}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
-                            className="flex min-h-10 items-center rounded-lg border border-green-300 px-3 text-sm font-semibold text-green-800 hover:bg-green-50">
+                            className="botao-3d botao-3d-claro flex min-h-10 items-center rounded-lg border border-green-300 px-3 text-sm font-semibold text-green-800 hover:bg-green-50">
                             Cobrar no WhatsApp
                           </a>
                         )}
-                        <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex min-h-10 items-center rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
+                        <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex min-h-10 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
                           Abrir
                         </Link>
                       </div>

@@ -1,0 +1,92 @@
+1
+00:00:00,300 --> 00:00:03,800
+Dono da oficina. Como acompanhar a oficina inteira pelo AutoSyn
+
+2
+00:00:08,106 --> 00:00:12,640
+Este é o Painel, a primeira tela do dono da oficina.
+
+3
+00:00:12,640 --> 00:00:18,823
+Aqui você vê, em um só lugar, tudo o que precisa de atenção hoje.
+
+4
+00:00:19,123 --> 00:00:26,960
+O bloco Agora lista o que pede ação: contas vencendo, peças para pedir, clientes que faltaram e carros atrasados.
+
+5
+00:00:26,960 --> 00:00:30,673
+Cada linha leva direto para a tela certa.
+
+6
+00:00:30,973 --> 00:00:37,573
+Logo abaixo ficam os horários agendados para hoje e os clientes que precisam de um aviso.
+
+7
+00:00:37,573 --> 00:00:42,523
+O botão Enviar já abre o WhatsApp com a mensagem pronta.
+
+8
+00:00:42,823 --> 00:00:49,425
+Os cartões mostram quantos carros estão no pátio, aguardando aprovação, em serviço e prontos para retirada.
+
+9
+00:00:49,425 --> 00:00:54,789
+O gráfico mostra o que entrou no caixa nos últimos sete dias.
+
+10
+00:00:55,089 --> 00:01:02,929
+No Pátio, cada carro aparece na etapa em que está: recebido, diagnóstico, aguardando aprovação, peças, execução, qualidade e pronto.
+
+11
+00:01:02,929 --> 00:01:07,056
+Os filtros mostram atrasados, parados e carros sem mecânico.
+
+12
+00:01:07,356 --> 00:01:18,490
+Em Indicadores você acompanha o desempenho: veículos entregues, faturamento, ticket médio, serviços mais vendidos e a produtividade de cada mecânico, sempre comparando com o período anterior.
+
+13
+00:01:18,790 --> 00:01:26,209
+O Financeiro reúne contas a pagar, valores a receber dos clientes, fluxo de caixa e comissões da equipe.
+
+14
+00:01:26,209 --> 00:01:29,507
+Para lançar uma conta, use Nova despesa.
+
+15
+00:01:29,807 --> 00:01:33,521
+No Estoque ficam as peças com quantidade e mínimo.
+
+16
+00:01:33,521 --> 00:01:41,774
+As que estão abaixo do mínimo são destacadas, e o Pedido ao fornecedor monta a lista de compra automaticamente.
+
+17
+00:01:42,074 --> 00:01:51,958
+Em Ajustes você configura a oficina: tabela de serviços e peças, fornecedores, equipe, dados e logo, agenda online, modelos de check-list e privacidade.
+
+18
+00:01:52,258 --> 00:02:00,509
+Na Equipe você convida as pessoas pelo e-mail e escolhe o perfil de cada uma: atendente no balcão ou mecânico.
+
+19
+00:02:00,509 --> 00:02:03,809
+Cada perfil vê só o que precisa.
+
+20
+00:02:04,109 --> 00:02:09,890
+Em Dados da oficina você coloca a logo e a cor da sua marca.
+
+21
+00:02:09,890 --> 00:02:16,909
+Elas aparecem nos links que o cliente recebe, como o orçamento e o acompanhamento do carro.
+
+22
+00:02:17,209 --> 00:02:22,799
+Com isso o dono acompanha a oficina inteira, do computador ou do celular.
+
+23
+00:02:22,799 --> 00:02:30,109
+Nos próximos vídeos você vê o dia a dia do balcão, do mecânico e do cliente.
+

@@ -41,7 +41,7 @@ describe("resumo diário", () => {
       excecoes: ["Nº 9 · entrega com tarefa pendente (Ana)"],
       recebidoOntem: 2350.5,
     };
-    const { assunto, texto } = textoResumo(r, "https://fol-low.vercel.app/");
+    const { assunto, texto } = textoResumo(r, "https://autosyn.vercel.app/");
     expect(assunto).toBe("Resumo do dia · Auto Sol · 1 atrasado, 2 orçamentos parados, 1 horário hoje");
     expect(texto).toContain("quarta-feira, 09/12");
     expect(texto).toContain("Carros atrasados (1)\n• Nº 12 — Fiat Uno · ABC1D23 (previsão 08/12 17:00)");

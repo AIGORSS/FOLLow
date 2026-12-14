@@ -33,11 +33,11 @@ export function PreferenciasAparencia({ escuroFixo = false }: { escuroFixo?: boo
   const texto = useSyncExternalStore(assinar, () => lerTexto(ler(CHAVE_TEXTO)), () => "normal" as Texto);
 
   // Na barra lateral (fundo escuro fixo) as cores são claras; no menu do celular seguem o tema.
-  const caixa = escuroFixo ? "border-[#334155] bg-[#1e293b]" : "border-slate-200 bg-slate-100";
+  const caixa = escuroFixo ? "border-[#374151] bg-[#1f2937]" : "border-slate-200 bg-slate-100";
   const botao = escuroFixo
-    ? "text-[#cbd5e1] aria-checked:bg-[#334155] aria-checked:text-white"
+    ? "text-[#d1d5db] aria-checked:bg-[#374151] aria-checked:text-white"
     : "text-slate-600 aria-checked:bg-white aria-checked:text-slate-900 aria-checked:shadow-sm";
-  const rotulo = escuroFixo ? "text-[#94a3b8]" : "text-slate-500";
+  const rotulo = escuroFixo ? "text-[#9ca3af]" : "text-slate-500";
 
   return (
     <div className="flex flex-col gap-2">
@@ -56,14 +56,14 @@ export function PreferenciasAparencia({ escuroFixo = false }: { escuroFixo?: boo
           </button>
         ))}
       </div>
-      <label className={`flex min-h-9 cursor-pointer items-center justify-between gap-2 text-xs font-medium ${escuroFixo ? "text-[#cbd5e1]" : "text-slate-700"}`}>
+      <label className={`flex min-h-9 cursor-pointer items-center justify-between gap-2 text-xs font-medium ${escuroFixo ? "text-[#d1d5db]" : "text-slate-700"}`}>
         Texto maior
         <input
           type="checkbox"
           role="switch"
           checked={texto === "grande"}
           onChange={(e) => gravar(CHAVE_TEXTO, e.target.checked ? "grande" : null)}
-          className="h-5 w-5 accent-[#ea580c]"
+          className="h-5 w-5 accent-[#2563eb]"
         />
       </label>
     </div>

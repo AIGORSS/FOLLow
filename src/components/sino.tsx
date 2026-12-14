@@ -95,7 +95,7 @@ export function Sino({ escuro = false, chavePush = null }: { escuro?: boolean; c
         onClick={alternar}
         aria-expanded={aberto}
         aria-label={naoLidos ? `Avisos: ${naoLidos} novo(s)` : "Avisos"}
-        className={`relative flex h-11 w-11 items-center justify-center rounded-full ${escuro ? "text-[#cbd5e1] hover:bg-[#1e293b] hover:text-white" : "text-slate-600 hover:bg-slate-100"}`}
+        className={`relative flex h-11 w-11 items-center justify-center rounded-full ${escuro ? "text-[#d1d5db] hover:bg-[#1f2937] hover:text-white" : "text-slate-600 hover:bg-slate-100"}`}
       >
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" />

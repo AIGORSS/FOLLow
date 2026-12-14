@@ -33,6 +33,13 @@ export type Cliente = {
   anonimizado_em?: string | null;
 };
 
+export type TipoVeiculo = "carro" | "moto" | "utilitario";
+export const TIPOS_VEICULO: { valor: TipoVeiculo; rotulo: string }[] = [
+  { valor: "carro", rotulo: "Carro" },
+  { valor: "moto", rotulo: "Moto" },
+  { valor: "utilitario", rotulo: "Utilitário" },
+];
+
 export type Veiculo = {
   id: string;
   oficina_id: string;
@@ -45,6 +52,7 @@ export type Veiculo = {
   versao?: string | null;
   motorizacao?: string | null;
   combustivel?: string | null;
+  tipo?: TipoVeiculo | null;
   chassi: string | null;
   km_atual: number | null;
   observacoes: string | null;
@@ -122,10 +130,15 @@ export type ItemChecklist = {
   /** Item com medição (ex.: sulco do pneu em mm) e o valor medido. */
   medida?: Medida;
   valor?: number | null;
+  /** Respostas escolhidas no modelo (sem isso, o sistema deduz pelo nome e categoria). */
+  opcoes?: OpcoesItem;
 };
 
 /** Medição de um item: unidade e limites que marcam Problema (abaixo de min) e Atenção (abaixo de atencao). */
 export type Medida = { unidade: string; min?: number; atencao?: number };
+
+/** Respostas de um item: todas, só Presente/Ausente (acessórios) ou sem "Ausente" (fluidos, luzes). */
+export type OpcoesItem = "todas" | "presenca" | "sem_ausente";
 
 export type TipoAvaria = "risco" | "amassado" | "trinca" | "quebrado" | "faltando" | "observacao" | "outro";
 
@@ -139,7 +152,10 @@ export const NOMES_AVARIA: Record<TipoAvaria, string> = {
   outro: "Outro dano",
 };
 
-export type Avaria = { id?: string; x: number; y: number; tipo: TipoAvaria; descricao: string; preexistente?: boolean };
+/** Vista do desenho do carro em que a avaria foi marcada (sem vista = de cima). */
+export type VistaCarro = "cima" | "frente" | "traseira" | "esquerda" | "direita";
+
+export type Avaria = { id?: string; x: number; y: number; tipo: TipoAvaria; descricao: string; preexistente?: boolean; vista?: VistaCarro };
 
 /** Pertence do cliente deixado no veículo; "devolvido" é marcado no check-list de saída. */
 export type Pertence = { id: string; descricao: string; devolvido?: boolean | null };
@@ -177,14 +193,24 @@ export type Checklist = {
   enviado_assinatura_em?: string | null;
   assinado_por: string | null;
   finalizado_em: string | null;
+  finalizado_por?: string | null;
+  /** Primeira alteração feita pela equipe (início do preenchimento). */
+  iniciado_em?: string | null;
+  iniciado_por?: string | null;
+  /** Assinatura de quem fez o check-list pela oficina (data URL PNG). */
+  assinatura_oficina_dados?: string | null;
+  assinatura_oficina_nome?: string | null;
+  /** Comentário do cliente ao assinar pelo link. */
+  comentario_cliente?: string | null;
   updated_at?: string;
 };
 
 export type ModeloChecklist = {
   id: string;
   nome: string;
-  itens: { categoria: string; item: string; medida?: Medida }[];
+  itens: { categoria: string; item: string; medida?: Medida; opcoes?: OpcoesItem }[];
   padrao: boolean;
+  tipo_veiculo?: TipoVeiculo | null;
 };
 
 /** URLs temporárias usadas na visualização (fotos e assinatura). */

@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { buscarDadosPlaca, excluirVeiculo, salvarVeiculo } from "./actions";
-import type { EstadoForm, Veiculo } from "@/lib/tipos";
+import { TIPOS_VEICULO, type EstadoForm, type Veiculo } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
 import { COMBUSTIVEIS, combustivelDe, motorizacaoDe } from "@/lib/veiculo-modelo";
 import { Alerta, AreaTexto, Botao, Campo, Selecao } from "@/components/ui";
@@ -19,6 +19,7 @@ const inicial = (v?: Veiculo, clienteId?: string): Record<string, string> => ({
   cor: v?.cor ?? "",
   motorizacao: v?.motorizacao ?? "",
   combustivel: v?.combustivel ?? "",
+  tipo: v?.tipo ?? "carro",
   chassi: v?.chassi ?? "",
   km_atual: v?.km_atual?.toString() ?? "",
   observacoes: v?.observacoes ?? "",
@@ -120,6 +121,9 @@ export function FormVeiculo({
         />
         <datalist id="fipe-anos">{(infoVersao?.anos ?? []).map((a) => <option key={a} value={a} />)}</datalist>
         <Campo rotulo="Cor" name="cor" defaultValue={v.cor} erro={e.cor} />
+        <Selecao rotulo="Tipo" name="tipo" defaultValue={v.tipo} erro={e.tipo}>
+          {TIPOS_VEICULO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+        </Selecao>
         <Selecao rotulo="Combustível" name="combustivel" defaultValue={v.combustivel} erro={e.combustivel}
           onChange={(ev) => { ev.currentTarget.dataset.auto = ""; }}>
           <option value="">—</option>

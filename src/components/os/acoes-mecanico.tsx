@@ -122,7 +122,7 @@ export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimen
     <div className="flex flex-col gap-2">
       {erro && <Alerta>{erro}</Alerta>}
       <div className="grid grid-cols-3 gap-2">
-        <label className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-600 ${grande} ${enviando ? "opacity-60" : ""}`}>
+        <label className={`botao-3d botao-3d-claro inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-600 ${grande} ${enviando ? "opacity-60" : ""}`}>
           {enviando ? "Enviando…" : <><Icone nome="camera" className="h-5 w-5" />Foto</>}
           <input
             type="file"

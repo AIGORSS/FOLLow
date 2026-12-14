@@ -57,7 +57,7 @@ export function PedidoHorario({ link, agenda }: { link: string; agenda: AgendaPu
           e pode acompanhar ou desistir do pedido pelo link abaixo.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Link href={`/ag/${estado.token}`} className="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
+          <Link href={`/ag/${estado.token}`} className="inline-flex min-h-12 flex-1 items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
             Acompanhar meu pedido
           </Link>
           {whatsOficina && (

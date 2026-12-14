@@ -83,7 +83,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
           </p>
           <div className="flex flex-wrap items-start gap-3">
             <a href={`/clientes/${c.id}/dados`} download
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+              className="botao-3d botao-3d-claro inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
               Baixar dados do cliente
             </a>
             {perfil.papel === "admin" && !anonimizado && <AnonimizarCliente id={c.id} />}

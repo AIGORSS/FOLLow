@@ -21,6 +21,9 @@ describe("avisos do sininho", () => {
     expect(peca.tipo).toBe("peca");
     expect(peca.href).toContain("aba=servico");
     expect(avisoComentario({ ...base, texto: "Ana assinou o check-list de entrada pelo link enviado ao celular." }).tipo).toBe("assinatura");
+    const comentado = avisoComentario({ ...base, texto: "Ana assinou o check-list de entrada pelo link enviado ao celular. Comentário do cliente: “O risco já existia”" });
+    expect(comentado.titulo).toBe("Check-list assinado com comentário");
+    expect(comentado.texto).toContain("Ana: “O risco já existia”");
     const c = avisoComentario({ ...base, texto: "Barulho continua" });
     expect(c.titulo).toBe("Comentário de João");
     expect(c.texto.length).toBeLessThan(160);

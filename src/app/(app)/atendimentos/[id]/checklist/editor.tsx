@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  POSICOES_FOTO, SITUACOES, agruparPorCategoria, novoId, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
+  POSICOES_FOTO, VISTAS, agruparPorCategoria, avisoKm, idCategoria, novoId, pendenciasChecklist, pendentesParaTudoOk, posicoesFaltando, regiaoAvaria, resumoItens, rotuloSituacao,
+  situacoesDoItem, vistaDe,
   situacaoPorMedida, textoMarcaDagua, type DadosChecklist,
 } from "@/lib/checklist";
 import { comprimirImagem } from "@/lib/imagem";
 import {
-  NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type Checklist, type ItemChecklist, type Pertence, type SituacaoItem, type TipoAvaria,
+  NIVEIS_COMBUSTIVEL, NOMES_AVARIA, type Avaria, type Checklist, type ItemChecklist, type Pertence, type SituacaoItem, type TipoAvaria, type VistaCarro,
 } from "@/lib/tipos";
 import { Alerta, Botao } from "@/components/ui";
 import { MapaCarro } from "@/components/checklist/mapa-carro";
+import { SilhuetaVista } from "@/components/checklist/vistas-carro";
 import { CampoAssinatura, type AssinaturaHandle } from "@/components/checklist/assinatura";
 import { BotaoDitado, juntarTexto } from "@/components/checklist/ditado";
 import { ComparacaoChecklists } from "@/components/checklist/comparacao";
@@ -53,14 +55,60 @@ const ATIVO: Record<Exclude<SituacaoItem, null>, string> = {
 
 const campo = "min-h-10 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-marca-500";
 
-function Secao({ id, titulo, children, extra }: { id?: string; titulo: string; children: React.ReactNode; extra?: React.ReactNode }) {
+/** Cor parada (antes de escolher), ícone e borda da linha de cada situação. */
+const PARADO: Record<Exclude<SituacaoItem, null>, string> = {
+  ok: "border-green-200 text-green-700",
+  atencao: "border-amber-200 text-amber-700",
+  avaria: "border-red-200 text-red-700",
+  ausente: "border-slate-300 text-slate-600",
+};
+const ICONE_SITUACAO: Record<Exclude<SituacaoItem, null>, string> = { ok: "✓", atencao: "!", avaria: "✕", ausente: "–" };
+const BORDA_LINHA: Record<Exclude<SituacaoItem, null>, string> = {
+  ok: "border-l-green-500", atencao: "border-l-amber-500", avaria: "border-l-red-500", ausente: "border-l-slate-400",
+};
+
+/** Ângulo de cada foto guiada: a silhueta mostra como enquadrar. */
+const SILHUETA_FOTO: Partial<Record<string, VistaCarro>> = {
+  frente: "frente", traseira: "traseira", lateral_esquerda: "esquerda", lateral_direita: "direita",
+};
+
+/** Grade dos botões conforme o número de respostas do item (2, 3 ou 4). */
+const GRADE_BOTOES: Record<number, string> = { 2: "grid-cols-2 sm:w-52", 3: "grid-cols-3 sm:w-64", 4: "grid-cols-4 sm:w-80" };
+
+/** Respostas do item; se já tiver uma fora das opções (check-list antigo), ela continua visível. */
+function botoesDe(i: ItemChecklist) {
+  const lista = situacoesDoItem(i);
+  if (!i.situacao || lista.some((b) => b.valor === i.situacao)) return lista;
+  const todas = situacoesDoItem({ ...i, opcoes: "todas" });
+  return todas.filter((b) => b.valor === i.situacao || lista.some((l) => l.valor === b.valor));
+}
+
+type Recolher = { aberta: boolean; alternar: () => void; resumo?: React.ReactNode };
+
+function Secao({ id, titulo, children, extra, recolher }: {
+  id?: string; titulo: string; children: React.ReactNode; extra?: React.ReactNode; recolher?: Recolher;
+}) {
+  const aberta = recolher ? recolher.aberta : true;
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="font-semibold">{titulo}</h2>
-        {extra}
+    <section id={id} className="scroll-mt-44 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 md:scroll-mt-32">
+      <div className={cx("flex items-center justify-between gap-2", aberta && "mb-3")}>
+        {recolher ? (
+          <button
+            type="button" onClick={recolher.alternar} aria-expanded={aberta} aria-controls={id ? `${id}-corpo` : undefined}
+            className="-my-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+          >
+            <span aria-hidden className={cx("text-slate-400 transition-transform", aberta && "rotate-90")}>›</span>
+            <span className="min-w-0">
+              <span className="block font-semibold">{titulo}</span>
+              {!aberta && recolher.resumo && <span className="block text-xs text-slate-500">{recolher.resumo}</span>}
+            </span>
+          </button>
+        ) : (
+          <h2 className="font-semibold">{titulo}</h2>
+        )}
+        {(aberta || !recolher) && extra}
       </div>
-      {children}
+      <div id={id ? `${id}-corpo` : undefined} hidden={!aberta}>{children}</div>
     </section>
   );
 }
@@ -69,7 +117,7 @@ type Referencia = { km: number | null; combustivel: number | null; itens: ItemCh
 
 export function EditorChecklist({
   checklist, fotosIniciais, fotosEntrada = [], clienteNome, placa, atendimentoId, entrada = null, avariasAnteriores = [],
-  linkInicial = null, kmAnterior = null,
+  linkInicial = null, kmAnterior = null, responsavelNome = "",
 }: {
   checklist: Checklist;
   fotosIniciais: Foto[];
@@ -86,6 +134,8 @@ export function EditorChecklist({
   linkInicial?: string | null;
   /** Último km conhecido do veículo (ajuda a escolher o valor lido do painel). */
   kmAnterior?: number | null;
+  /** Quem está fazendo o check-list (nome sugerido para a assinatura da oficina). */
+  responsavelNome?: string;
 }) {
   const saida = checklist.tipo === "saida";
   const [dados, setDados] = useState<DadosChecklist>({
@@ -104,6 +154,7 @@ export function EditorChecklist({
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; orcamentoId?: string } | null>(null);
   const [avariaSelecionada, setAvariaSelecionada] = useState<number | null>(null);
+  const [vista, setVista] = useState<VistaCarro>("cima");
   const [novoPertence, setNovoPertence] = useState("");
   const [orcando, setOrcando] = useState<number | null>(null);
   const [assinadoPor, setAssinadoPor] = useState(clienteNome);
@@ -111,8 +162,20 @@ export function EditorChecklist({
   const [link, setLink] = useState<{ url: string; telefone: string | null } | null>(linkInicial ? { url: linkInicial, telefone: null } : null);
   const [gerandoLink, setGerandoLink] = useState(false);
   const router = useRouter();
+  // Categorias de itens: só a primeira com pendência começa aberta; as outras mostram o resumo.
+  const [abertas, setAbertas] = useState<Record<string, boolean>>(() => {
+    const grupos = agruparPorCategoria(checklist.itens);
+    const primeira = grupos.find(([, l]) => l.some((i) => !i.situacao))?.[0];
+    return { video: false, ...Object.fromEntries(grupos.map(([c]) => [idCategoria(c), c === primeira])) };
+  });
   const assinatura = useRef<AssinaturaHandle>(null);
+  const assinaturaOficina = useRef<AssinaturaHandle>(null);
+  const [nomeOficina, setNomeOficina] = useState(checklist.assinatura_oficina_nome ?? responsavelNome);
+  const jaAssinadoOficina = Boolean(checklist.assinatura_oficina_dados);
   const primeiraRender = useRef(true);
+  // Início do preenchimento: marcado no aparelho na primeira alteração (vale também sem internet).
+  const inicio = useRef<string | null>(checklist.iniciado_em ?? null);
+  const comInicio = (d: DadosChecklist): DadosChecklist => ({ ...d, iniciado_em: inicio.current });
 
   const online = useSyncExternalStore(assinarConexao, estaOnline, () => true);
   const versaoLocal = useRef(0);
@@ -139,7 +202,7 @@ export function EditorChecklist({
     if (sincronizando.current || !navigator.onLine) return;
     sincronizando.current = true;
     try {
-      if (await lerRascunho(checklist.id).catch(() => undefined)) await salvarAgora(dados, versaoLocal.current);
+      if (await lerRascunho(checklist.id).catch(() => undefined)) await salvarAgora(comInicio(dados), versaoLocal.current);
       for (const envio of await listarEnvios(checklist.id).catch(() => [])) {
         const idLocal = `pendente:${envio.id}`;
         try {
@@ -162,10 +225,11 @@ export function EditorChecklist({
   useEffect(() => {
     if (primeiraRender.current) { primeiraRender.current = false; return; }
     const versao = ++versaoLocal.current;
+    inicio.current ??= new Date().toISOString();
     setStatus("pendente");
     const t = setTimeout(async () => {
-      await guardarRascunho({ checklistId: checklist.id, dados, salvoEm: Date.now() }).catch(() => {});
-      await salvarAgora(dados, versao);
+      await guardarRascunho({ checklistId: checklist.id, dados: comInicio(dados), salvoEm: Date.now() }).catch(() => {});
+      await salvarAgora(comInicio(dados), versao);
     }, 1200);
     return () => clearTimeout(t);
   }, [dados, checklist.id]);
@@ -178,7 +242,9 @@ export function EditorChecklist({
         const rascunho = await lerRascunho(checklist.id);
         const doServidor = checklist.updated_at ? Date.parse(checklist.updated_at) : 0;
         if (!cancelado && rascunho && rascunho.salvoEm > doServidor) {
-          setDados(rascunho.dados as DadosChecklist);
+          const recuperado = rascunho.dados as DadosChecklist;
+          inicio.current ??= recuperado.iniciado_em ?? null;
+          setDados(recuperado);
           setAviso({ texto: "Recuperamos alterações feitas sem internet neste aparelho. Elas são enviadas automaticamente." });
         } else if (rascunho) {
           await apagarRascunho(checklist.id);
@@ -213,6 +279,57 @@ export function EditorChecklist({
   const alterar = (parcial: Partial<DadosChecklist>) => setDados((d) => ({ ...d, ...parcial }));
   const alterarItem = (indice: number, parcial: Partial<DadosChecklist["itens"][number]>) =>
     setDados((d) => ({ ...d, itens: d.itens.map((i, k) => (k === indice ? { ...i, ...parcial } : i)) }));
+
+  /** Abre a seção (se recolhida) e rola até ela. */
+  function irPara(secao: string) {
+    setAbertas((a) => (secao in a ? { ...a, [secao]: true } : a));
+    setTimeout(() => document.getElementById(secao)?.scrollIntoView({ behavior: "smooth", block: "start" }), 40);
+  }
+
+  /** Categoria completa: recolhe e abre a próxima com pendência (ou leva às avarias). */
+  function concluirCategoria(categoria: string, itens: DadosChecklist["itens"]) {
+    const grupos = agruparPorCategoria(itens);
+    const k = grupos.findIndex(([c]) => c === categoria);
+    const proxima = [...grupos.slice(k + 1), ...grupos.slice(0, k)].find(([, l]) => l.some((i) => !i.situacao))?.[0];
+    setAbertas((a) => ({ ...a, [idCategoria(categoria)]: false, ...(proxima ? { [idCategoria(proxima)]: true } : {}) }));
+    setTimeout(() => document.getElementById(proxima ? idCategoria(proxima) : "avarias")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+
+  /** Marca a situação de um item; se fechou a categoria com OK/Ausente, segue para a próxima. */
+  function marcar(indice: number, situacao: SituacaoItem) {
+    const categoria = dados.itens[indice].categoria;
+    const faltam = (l: DadosChecklist["itens"]) => l.filter((i) => i.categoria === categoria && !i.situacao).length;
+    const novos = dados.itens.map((i, k) => (k === indice ? { ...i, situacao } : i));
+    alterarItem(indice, { situacao });
+    if (faltam(dados.itens) > 0 && faltam(novos) === 0 && (situacao === "ok" || situacao === "ausente")) concluirCategoria(categoria, novos);
+  }
+
+  /** Marca OK (ou Presente) nos itens sem resposta; medições com limite ficam para medir. */
+  const marcarOk = (itens: DadosChecklist["itens"], filtro: (i: DadosChecklist["itens"][number]) => boolean) => {
+    const alvo = new Set(pendentesParaTudoOk(itens).filter((k) => filtro(itens[k])));
+    return { novos: itens.map((i, k) => (alvo.has(k) ? { ...i, situacao: "ok" as const } : i)), quantos: alvo.size };
+  };
+
+  function restantesOk(categoria: string) {
+    const { novos } = marcarOk(dados.itens, (i) => i.categoria === categoria);
+    setDados((d) => ({ ...d, itens: novos }));
+    if (novos.every((i) => i.categoria !== categoria || i.situacao)) concluirCategoria(categoria, novos);
+  }
+
+  function tudoOk() {
+    const { novos, quantos } = marcarOk(dados.itens, () => true);
+    if (!quantos || !confirm(`Marcar ${quantos} item(ns) ainda sem resposta como OK (acessórios como Presente)?`)) return;
+    setDados((d) => ({ ...d, itens: novos }));
+    setAbertas((a) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, k.startsWith("cat-") ? false : v])));
+    const proxima = pendenciasChecklist({ km: dados.km, fotosFaltando: faltandoPosicoes.length, itens: novos })[0]?.secao;
+    setTimeout(() => irPara(proxima ?? "avarias"), 60);
+  }
+  /** Seleciona a avaria e mostra a vista em que ela foi marcada. */
+  function selecionarAvaria(k: number) {
+    setAvariaSelecionada(k);
+    const a = dados.avarias[k];
+    if (a) setVista(vistaDe(a));
+  }
   const alterarAvaria = (indice: number, parcial: Partial<Avaria>) =>
     setDados((d) => ({ ...d, avarias: d.avarias.map((a, k) => (k === indice ? { ...a, ...parcial } : a)) }));
   const alterarPertence = (id: string, parcial: Partial<DadosChecklist["pertences"][number]>) =>
@@ -310,7 +427,7 @@ export function EditorChecklist({
     setOrcando(indice);
     try {
       // Garante que a marcação e a observação estejam salvas antes de copiar para o orçamento.
-      const salvo = await salvarChecklist(checklist.id, dados);
+      const salvo = await salvarChecklist(checklist.id, comInicio(dados));
       if (salvo.erro) return setErro(salvo.erro);
       const r = await adicionarAoOrcamento(checklist.id, indice);
       if (r.erro) return setErro(r.erro);
@@ -324,13 +441,31 @@ export function EditorChecklist({
   const pendentes = fotos.filter((f) => f.pendente).length;
   const faltandoPosicoes = saida ? [] : posicoesFaltando(fotos.map((f) => f.referencia));
 
+  /** Assinatura do responsável da oficina, se desenhada (opcional). */
+  async function lerAssinaturaOficina(): Promise<{ nome: string; dados: string } | null | "erro"> {
+    const quadro = assinaturaOficina.current;
+    if (!quadro || quadro.vazia()) return null;
+    if (nomeOficina.trim().length < 2) { setErro("Informe o nome do responsável da oficina."); return "erro"; }
+    const blob = await quadro.paraBlob();
+    if (!blob) return null;
+    const dados = await new Promise<string>((ok, falha) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result));
+      r.onerror = () => falha(r.error);
+      r.readAsDataURL(blob);
+    });
+    return { nome: nomeOficina.trim(), dados };
+  }
+
   async function enviarParaAssinar() {
     setErro(null);
     if (!online) return setErro("Sem internet. Conecte-se para gerar o link de assinatura.");
     if (enviandoFotos > 0 || pendentes > 0) return setErro("Aguarde o envio das fotos terminar.");
     setGerandoLink(true);
     try {
-      const r = await gerarLinkAssinatura(checklist.id, dados);
+      const oficina = await lerAssinaturaOficina();
+      if (oficina === "erro") return;
+      const r = await gerarLinkAssinatura(checklist.id, comInicio(dados), oficina);
       if (r.erro || !r.url) return setErro(r.erro ?? "Não foi possível gerar o link.");
       setLink({ url: r.url, telefone: r.telefone ?? null });
       setStatus("salvo");
@@ -343,7 +478,7 @@ export function EditorChecklist({
     setDados((d) => ({
       ...d,
       avarias: [...d.avarias, ...avariasAnteriores.map((a) => ({
-        id: novoId(), x: a.x, y: a.y, tipo: a.tipo, descricao: a.descricao, preexistente: true,
+        id: novoId(), x: a.x, y: a.y, tipo: a.tipo, descricao: a.descricao, preexistente: true, ...(a.vista ? { vista: a.vista } : {}),
       }))].slice(0, 60),
     }));
   }
@@ -353,6 +488,11 @@ export function EditorChecklist({
     if (!online) return setErro("Sem internet. O check-list está salvo no aparelho; finalize quando a conexão voltar.");
     if (dados.km == null) {
       setErro("Informe a quilometragem antes de finalizar.");
+      document.getElementById("entrada")?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    const alertaKm = avisoKm(dados.km, kmAnterior);
+    if (alertaKm && !confirm(`Quilometragem: ${alertaKm}\n\nFinalizar mesmo assim?`)) {
       document.getElementById("entrada")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
@@ -374,29 +514,71 @@ export function EditorChecklist({
       const path = `${checklist.oficina_id}/${checklist.id}/assinatura-${Date.now()}.png`;
       const { error } = await createClient().storage.from("checklists").upload(path, blob, { contentType: "image/png" });
       if (error) return setErro(`Falha ao enviar a assinatura: ${error.message}`);
-      const r = await finalizarChecklist(checklist.id, dados, { assinado_por: assinadoPor, assinatura_path: path });
+      const oficina = await lerAssinaturaOficina();
+      if (oficina === "erro") return;
+      const r = await finalizarChecklist(checklist.id, comInicio(dados), { assinado_por: assinadoPor, assinatura_path: path }, oficina);
       if (r?.erro) setErro(r.erro);
     });
   }
 
   const resumo = resumoItens(dados.itens);
   const textoStatus = {
-    salvo: "Salvo", pendente: "Alterações não salvas", salvando: "Salvando…", erro: "Erro ao salvar",
-    offline: "Salvo no aparelho",
+    salvo: "Salvo", pendente: "Salvando…", salvando: "Salvando…", erro: "Erro ao salvar",
+    offline: "No aparelho",
   }[status];
   const video = fotosDe("video:volta").at(-1);
   const avulsas = fotos.filter((f) => !f.referencia);
   const obrigatorias = POSICOES_FOTO.filter((p) => p.obrigatoria);
+  const grupos = agruparPorCategoria(dados.itens);
+  const pendencias = pendenciasChecklist({ km: dados.km, fotosFaltando: faltandoPosicoes.length, itens: dados.itens });
+  const paraTudoOk = pendentesParaTudoOk(dados.itens).length;
+  const totalFotos = fotos.filter((f) => !f.referencia?.startsWith("video:")).length;
+  const passos = resumo.total + 1 + (saida ? 0 : obrigatorias.length);
+  const feitos = resumo.total - resumo.pendente + (dados.km != null ? 1 : 0) + (saida ? 0 : obrigatorias.length - faltandoPosicoes.length);
+  const progresso = Math.round((feitos / Math.max(1, passos)) * 100);
+  const alertaKm = avisoKm(dados.km, kmAnterior);
+  const atalhos: { id: string; rotulo: string; feito: boolean; contagem?: string }[] = [
+    { id: "entrada", rotulo: saida ? "Saída" : "Entrada", feito: dados.km != null },
+    ...(saida ? [] : [{ id: "fotos-veiculo", rotulo: "Fotos", feito: faltandoPosicoes.length === 0, contagem: `${obrigatorias.length - faltandoPosicoes.length}/${obrigatorias.length}` }]),
+    ...grupos.map(([c, l]) => {
+      const f = l.filter((i) => i.situacao).length;
+      return { id: idCategoria(c), rotulo: c, feito: f === l.length, contagem: `${f}/${l.length}` };
+    }),
+    { id: "avarias", rotulo: "Avarias", feito: false, contagem: dados.avarias.length ? String(dados.avarias.length) : undefined },
+    { id: "pertences", rotulo: "Pertences", feito: false, contagem: dados.pertences.length ? String(dados.pertences.length) : undefined },
+    { id: "assinatura", rotulo: "Assinatura", feito: false },
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="sticky top-[57px] z-10 -mx-4 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/95 px-4 py-2 text-sm backdrop-blur md:top-0 md:mx-0 md:rounded-lg md:border">
-        <span className="text-slate-600">
-          {resumo.total - resumo.pendente}/{resumo.total} itens · {dados.avarias.length} avarias · {fotos.filter((f) => !f.referencia?.startsWith("video:")).length} fotos
-        </span>
-        <span aria-live="polite" className={cx("font-medium", status === "erro" ? "text-red-700" : status === "salvo" ? "text-green-700" : "text-slate-500")}>
-          {enviandoFotos > 0 ? `Enviando ${enviandoFotos} arquivo(s)…` : textoStatus}
-        </span>
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6">
+    <div className="flex min-w-0 flex-col gap-4 pb-24 md:pb-0">
+      <div className="sticky top-[57px] z-10 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 pb-2 pt-2 backdrop-blur md:top-0 md:mx-0 md:rounded-lg md:border">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="font-semibold tabular-nums">
+            {resumo.total - resumo.pendente}/{resumo.total} itens
+            <span className="font-normal text-slate-500"> · {dados.avarias.length} {dados.avarias.length === 1 ? "avaria" : "avarias"} · {totalFotos} {totalFotos === 1 ? "foto" : "fotos"}</span>
+          </span>
+          <span aria-live="polite" className={cx("shrink-0 font-medium", status === "erro" ? "text-red-700" : status === "salvo" ? "text-green-700" : "text-slate-500")}>
+            {enviandoFotos > 0 ? `Enviando ${enviandoFotos}…` : textoStatus}
+          </span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Progresso do check-list" aria-valuenow={progresso} aria-valuemin={0} aria-valuemax={100}>
+          <div className={cx("h-full rounded-full transition-[width] duration-300", progresso === 100 ? "bg-green-600" : "bg-marca-600")} style={{ width: `${progresso}%` }} />
+        </div>
+        <nav aria-label="Seções do check-list" className="-mx-4 mt-2 flex gap-1.5 xl:hidden overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:px-0">
+          {atalhos.map((t) => (
+            <button
+              key={t.id} type="button" onClick={() => irPara(t.id)}
+              className={cx(
+                "inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium",
+                t.feito ? "border-green-200 bg-green-50 text-green-800" : "border-slate-300 bg-white text-slate-700",
+              )}
+            >
+              {t.feito ? <span aria-hidden>✓</span> : t.contagem && <span className="tabular-nums text-slate-500">{t.contagem}</span>}
+              {t.rotulo}
+            </button>
+          ))}
+        </nav>
       </div>
       {(!online || pendentes > 0) && (
         <div role="status" className="-mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -431,8 +613,10 @@ export function EditorChecklist({
                 const d = e.target.value.replace(/\D/g, "");
                 alterar({ km: d ? Math.min(Number(d), 9_999_999) : null });
               }}
-              className="min-h-11 rounded-lg border border-slate-300 px-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-marca-500"
+              aria-describedby={alertaKm ? "km-aviso" : undefined}
+              className={cx("min-h-11 rounded-lg border px-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-marca-500 sm:max-w-xs", alertaKm ? "border-amber-500" : "border-slate-300")}
             />
+            {alertaKm && <p id="km-aviso" role="status" className="text-sm font-medium text-amber-700">⚠ {alertaKm}</p>}
             <BotaoLerDaFoto
               rotulo="Ler km pela foto do painel"
               caracteres="0123456789KMkm.: "
@@ -468,7 +652,7 @@ export function EditorChecklist({
         id="fotos-veiculo"
         titulo="Fotos do veículo"
         extra={!saida && (
-          <span className={cx("text-xs font-semibold", faltandoPosicoes.length ? "text-marca-700" : "text-green-700")}>
+          <span className={cx("text-xs font-semibold", faltandoPosicoes.length ? "text-amber-700" : "text-green-700")}>
             {obrigatorias.length - faltandoPosicoes.length}/{obrigatorias.length} obrigatórias
           </span>
         )}
@@ -501,8 +685,15 @@ export function EditorChecklist({
                     "flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed p-2 text-center text-xs font-semibold",
                     p.obrigatoria && !saida ? "border-marca-500 text-marca-700" : "border-slate-300 text-slate-600",
                   )}>
-                    <Icone nome="camera" className="h-7 w-7" />
-                    {p.rotulo}{p.obrigatoria && !saida && " *"}
+                    {SILHUETA_FOTO[p.id] ? (
+                      <span className="relative flex w-full flex-1 items-center justify-center">
+                        <SilhuetaVista vista={SILHUETA_FOTO[p.id]!} className="max-h-16 w-[85%]" />
+                        <Icone nome="camera" className="absolute bottom-0 right-0 h-5 w-5" />
+                      </span>
+                    ) : (
+                      <Icone nome="camera" className="h-7 w-7" />
+                    )}
+                    <span>{p.rotulo}{p.obrigatoria && !saida && " *"}</span>
                     <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`Foto: ${p.rotulo}`}
                       onChange={(e) => { enviarFotos(e.target.files, `slot:${p.id}`); e.target.value = ""; }} />
                   </label>
@@ -513,7 +704,10 @@ export function EditorChecklist({
         </div>
       </Secao>
 
-      <Secao id="video" titulo="Vídeo da volta no carro" extra={<span className="text-xs text-slate-500">opcional · até 1 min</span>}>
+      <Secao
+        id="video" titulo="Vídeo da volta no carro" extra={<span className="text-xs text-slate-500">opcional · até 1 min</span>}
+        recolher={{ aberta: abertas.video || !!video, alternar: () => setAbertas((a) => ({ ...a, video: !(a.video || !!video) })), resumo: video ? "✓ Vídeo registrado" : "Opcional: filme a volta no carro" }}
+      >
         {video ? (
           <div className="flex flex-col gap-2">
             <video src={video.url} controls playsInline preload="metadata" aria-label="Vídeo da volta no carro"
@@ -537,25 +731,34 @@ export function EditorChecklist({
         )}
       </Secao>
 
-      {agruparPorCategoria(dados.itens).map(([categoria, itens]) => {
-        const feitos = itens.filter((i) => i.situacao).length;
+      {grupos.map(([categoria, itens]) => {
+        const feitosCat = itens.filter((i) => i.situacao).length;
+        const idCat = idCategoria(categoria);
+        const problemas = itens.filter((i) => i.situacao === "atencao" || i.situacao === "avaria").length;
         return (
           <Secao
             key={categoria}
+            id={idCat}
             titulo={categoria}
+            recolher={{
+              aberta: !!abertas[idCat],
+              alternar: () => setAbertas((a) => ({ ...a, [idCat]: !a[idCat] })),
+              resumo: feitosCat === itens.length
+                ? `✓ ${itens.length} verificados${problemas ? ` · ${problemas} com atenção ou problema` : ""}`
+                : `${feitosCat} de ${itens.length} verificados`,
+            }}
             extra={
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500">{feitos}/{itens.length}</span>
-                <button
-                  type="button"
-                  onClick={() => setDados((d) => ({
-                    ...d,
-                    itens: d.itens.map((i) => (i.categoria === categoria && !i.situacao ? { ...i, situacao: "ok" } : i)),
-                  }))}
-                  className="rounded-md border border-green-600 px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-50"
-                >
-                  Restantes OK
-                </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="text-xs tabular-nums text-slate-500">{feitosCat}/{itens.length}</span>
+                {feitosCat < itens.length && (
+                  <button
+                    type="button"
+                    onClick={() => restantesOk(categoria)}
+                    className="botao-3d botao-3d-claro inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-green-200 bg-white px-2.5 text-xs font-semibold text-green-700 hover:bg-green-50"
+                  >
+                    <span aria-hidden>✓</span> Resto OK
+                  </button>
+                )}
               </div>
             }
           >
@@ -564,7 +767,7 @@ export function EditorChecklist({
                 const ref = `item:${i.indice}`;
                 const comProblema = i.situacao === "avaria" || i.situacao === "atencao";
                 return (
-                  <li key={i.indice} className="py-2.5">
+                  <li key={i.indice} className={cx("-mx-4 border-l-4 py-2.5 pl-3 pr-4 sm:-mx-5 sm:pl-4 sm:pr-5", i.situacao ? BORDA_LINHA[i.situacao] : "border-l-transparent")}>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm font-medium">
                         {i.item}
@@ -573,23 +776,24 @@ export function EditorChecklist({
                           if (!saida || !e || !e.situacao) return null;
                           return (
                             <span className={cx("block text-xs font-normal", e.situacao === "ok" ? "text-slate-500" : "text-amber-700")}>
-                              Na entrada: {rotuloSituacao(e.situacao)}{e.valor != null ? ` · ${e.valor.toLocaleString("pt-BR")} ${e.medida?.unidade ?? ""}` : ""}{e.obs ? ` — ${e.obs}` : ""}
+                              Na entrada: {rotuloSituacao(e.situacao, e)}{e.valor != null ? ` · ${e.valor.toLocaleString("pt-BR")} ${e.medida?.unidade ?? ""}` : ""}{e.obs ? ` — ${e.obs}` : ""}
                             </span>
                           );
                         })()}
                       </span>
-                      <div className="grid grid-cols-4 gap-1.5 sm:w-80" role="group" aria-label={i.item}>
-                        {SITUACOES.map((b) => (
+                      <div className={cx("grid gap-1.5", GRADE_BOTOES[botoesDe(i).length])} role="group" aria-label={i.item}>
+                        {botoesDe(i).map((b) => (
                           <button
                             key={b.valor}
                             type="button"
                             aria-pressed={i.situacao === b.valor}
-                            onClick={() => alterarItem(i.indice, { situacao: i.situacao === b.valor ? null : b.valor })}
+                            onClick={() => marcar(i.indice, i.situacao === b.valor ? null : b.valor)}
                             className={cx(
-                              "min-h-10 rounded-lg border px-1 text-xs font-semibold sm:text-sm",
-                              i.situacao === b.valor ? ATIVO[b.valor] : "border-slate-300 bg-white text-slate-600",
+                              "botao-3d inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold sm:text-sm",
+                              i.situacao === b.valor ? `botao-3d-primario ${ATIVO[b.valor]}` : `botao-3d-claro bg-white ${PARADO[b.valor]}`,
                             )}
                           >
+                            <span aria-hidden className="text-sm leading-none">{ICONE_SITUACAO[b.valor]}</span>
                             {b.rotulo}
                           </button>
                         ))}
@@ -607,7 +811,8 @@ export function EditorChecklist({
                               const t = e.target.value.replace(",", ".").replace(/[^\d.]/g, "");
                               const valor = t === "" ? null : Number(t);
                               if (valor != null && !Number.isFinite(valor)) return;
-                              const auto = situacaoPorMedida(valor, i.medida);
+                              // Sem limites (ex.: calibragem): medir já conta como verificado.
+                              const auto = situacaoPorMedida(valor, i.medida) ?? (valor != null && !i.situacao ? "ok" : null);
                               alterarItem(i.indice, { valor, ...(auto ? { situacao: auto } : {}) });
                             }}
                             className="min-h-10 w-24 rounded-lg border border-slate-300 px-3 text-base font-semibold sm:text-sm"
@@ -644,7 +849,7 @@ export function EditorChecklist({
                             type="button"
                             onClick={() => orcar(i.indice)}
                             disabled={orcando !== null}
-                            className="min-h-10 rounded-lg border border-marca-600 px-3 text-xs font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-50"
+                            className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-marca-600 px-3 text-xs font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-50"
                           >
                             {orcando === i.indice ? "Incluindo…" : "+ Adicionar ao orçamento"}
                           </button>
@@ -663,7 +868,7 @@ export function EditorChecklist({
         );
       })}
 
-      <Secao titulo="Avarias na lataria">
+      <Secao id="avarias" titulo="Avarias na lataria">
         <p className="mb-3 text-sm text-slate-600">
           {saida
             ? "Marque só o que for novo. Os círculos cinza tracejados são as avarias registradas na entrada."
@@ -673,21 +878,44 @@ export function EditorChecklist({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
             <span>Na última visita este veículo tinha {avariasAnteriores.length} avaria(s) registrada(s).</span>
             <button type="button" onClick={copiarAnteriores}
-              className="min-h-10 rounded-lg border border-amber-600 bg-white px-3 text-xs font-semibold text-amber-800">
+              className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-amber-600 bg-white px-3 text-xs font-semibold text-amber-800">
               Copiar como pré-existentes
             </button>
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <MapaCarro
-            avarias={dados.avarias}
-            referencia={saida ? entrada?.avarias ?? [] : []}
-            destaque={avariaSelecionada}
-            onMarcar={(x, y) => {
-              setDados((d) => ({ ...d, avarias: [...d.avarias, { id: novoId(), x, y, tipo: "risco", descricao: "" }] }));
-              setAvariaSelecionada(dados.avarias.length);
-            }}
-          />
+          <div>
+            <div role="tablist" aria-label="Vista do carro" className="-mx-1 mb-3 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+              {VISTAS.map((v) => {
+                const n = dados.avarias.filter((a) => vistaDe(a) === v.id).length;
+                return (
+                  <button
+                    key={v.id} type="button" role="tab" aria-selected={vista === v.id} onClick={() => setVista(v.id)}
+                    className={cx(
+                      "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold",
+                      vista === v.id ? "border-marca-600 bg-marca-600 text-white" : "border-slate-300 bg-white text-slate-700",
+                    )}
+                  >
+                    {v.rotulo}
+                    {n > 0 && <span className={cx("rounded-full px-1.5 text-[10px]", vista === v.id ? "bg-white/25" : "bg-slate-100")}>{n}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <MapaCarro
+              vista={vista}
+              avarias={dados.avarias}
+              referencia={saida ? entrada?.avarias ?? [] : []}
+              destaque={avariaSelecionada}
+              onMarcar={(x, y) => {
+                setDados((d) => ({ ...d, avarias: [...d.avarias, { id: novoId(), x, y, tipo: "risco", descricao: "", ...(vista !== "cima" ? { vista } : {}) }] }));
+                setAvariaSelecionada(dados.avarias.length);
+              }}
+            />
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Use as vistas para marcar amassados em portas, para-choques e laterais com precisão.
+            </p>
+          </div>
           <ol className="flex flex-col gap-3">
             {dados.avarias.length === 0 && <li className="text-sm text-slate-500">Nenhuma avaria marcada.</li>}
             {dados.avarias.map((a, k) => {
@@ -700,7 +928,7 @@ export function EditorChecklist({
                     <select
                       aria-label={`Tipo da avaria ${k + 1}`}
                       value={a.tipo}
-                      onFocus={() => setAvariaSelecionada(k)}
+                      onFocus={() => selecionarAvaria(k)}
                       onChange={(e) => alterarAvaria(k, { tipo: e.target.value as TipoAvaria })}
                       className="min-h-10 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm"
                     >
@@ -715,14 +943,16 @@ export function EditorChecklist({
                       Remover
                     </button>
                   </div>
-                  <p className="mt-1 pl-7 text-xs text-slate-500">{regiaoAvaria(a.x, a.y)}</p>
+                  <button type="button" onClick={() => selecionarAvaria(k)} className="mt-1 pl-7 text-left text-xs text-slate-500 hover:underline">
+                    {regiaoAvaria(a.x, a.y, a.vista)}{vistaDe(a) !== vista ? ` · ver na vista ${VISTAS.find((v) => v.id === vistaDe(a))?.rotulo.toLowerCase()}` : ""}
+                  </button>
                   <div className="mt-2 flex gap-1.5">
                     <input
                       aria-label={`Descrição da avaria ${k + 1}`}
                       placeholder={a.tipo === "faltando" ? "Qual peça está faltando?" : a.tipo === "observacao" ? "O que observou (ex.: adesivo, película)" : "Descrição (opcional)"}
                       value={a.descricao}
                       maxLength={200}
-                      onFocus={() => setAvariaSelecionada(k)}
+                      onFocus={() => selecionarAvaria(k)}
                       onChange={(e) => alterarAvaria(k, { descricao: e.target.value })}
                       className={campo}
                     />
@@ -739,7 +969,7 @@ export function EditorChecklist({
         </div>
       </Secao>
 
-      <Secao titulo={saida ? "Conferência de pertences" : "Pertences do cliente"}>
+      <Secao id="pertences" titulo={saida ? "Conferência de pertences" : "Pertences do cliente"}>
         {saida ? (
           dados.pertences.length === 0 ? (
             <p className="text-sm text-slate-500">Nenhum pertence registrado na entrada.</p>
@@ -808,7 +1038,7 @@ export function EditorChecklist({
               />
               <BotaoDitado rotulo="novo pertence" onTexto={(t) => setNovoPertence((v) => juntarTexto(v, t, 120))} />
               <button type="button" onClick={incluirPertence} disabled={!novoPertence.trim()}
-                className="min-h-10 shrink-0 rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white disabled:opacity-50">
+                className="min-h-10 shrink-0 botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white disabled:opacity-50">
                 Adicionar
               </button>
             </div>
@@ -848,13 +1078,30 @@ export function EditorChecklist({
         </div>
       </Secao>
 
-      <Secao id="assinatura" titulo="Assinatura do cliente">
+      <Secao id="assinatura" titulo="Assinaturas">
         <p className="mb-3 text-sm text-slate-600">
           {saida
             ? "Mostre o check-list ao cliente. Ao assinar, ele confirma que recebeu o veículo no estado registrado."
             : "Mostre o check-list ao cliente. Ao assinar, ele concorda com o estado do veículo registrado."}
           {" "}Depois de assinado, o check-list não pode mais ser alterado.
         </p>
+        <details className="mb-4 rounded-lg border border-slate-200 bg-white p-3" open={jaAssinadoOficina || undefined}>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+            Responsável pela oficina <span className="font-normal text-slate-500">(opcional{jaAssinadoOficina ? " · já assinado" : ""})</span>
+          </summary>
+          <p className="mb-2 mt-2 text-xs text-slate-600">
+            Quem conferiu o veículo assina junto com o cliente. Se for mandar o link, assine antes de enviar.
+          </p>
+          {jaAssinadoOficina && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={checklist.assinatura_oficina_dados!} alt="Assinatura já registrada do responsável" className="mb-2 h-16 rounded border border-slate-200 bg-white object-contain" />
+          )}
+          <label htmlFor="nome_oficina" className="mb-1 block text-sm font-medium text-slate-700">Nome do responsável</label>
+          <input id="nome_oficina" value={nomeOficina} onChange={(e) => setNomeOficina(e.target.value)} maxLength={120}
+            className="mb-2 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm" />
+          <CampoAssinatura ref={assinaturaOficina} />
+          {jaAssinadoOficina && <p className="mt-1 text-xs text-slate-500">Assine de novo só se quiser trocar a assinatura acima.</p>}
+        </details>
         <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
           {link ? (
             <div className="flex flex-col gap-2">
@@ -872,7 +1119,7 @@ export function EditorChecklist({
                   );
                 })()}
                 <button type="button" onClick={() => navigator.clipboard?.writeText(link.url)}
-                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">
+                  className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">
                   Copiar link
                 </button>
                 <button type="button" onClick={enviarParaAssinar} disabled={gerandoLink}
@@ -893,21 +1140,121 @@ export function EditorChecklist({
           )}
         </div>
         <div className="mb-3 flex flex-col gap-1.5">
-          <label htmlFor="assinado_por" className="text-sm font-medium text-slate-700">Nome de quem assina</label>
+          <label htmlFor="assinado_por" className="text-sm font-medium text-slate-700">Cliente: nome de quem assina</label>
           <input id="assinado_por" value={assinadoPor} onChange={(e) => setAssinadoPor(e.target.value)}
             className="min-h-11 rounded-lg border border-slate-300 px-3 text-base sm:text-sm" />
         </div>
         <CampoAssinatura ref={assinatura} />
         {resumo.pendente > 0 && (
-          <p className="mt-3 text-sm text-marca-700">Atenção: {resumo.pendente} item(ns) não verificados.</p>
+          <p className="mt-3 text-sm text-amber-700">Atenção: {resumo.pendente} item(ns) não verificados.</p>
         )}
         {faltandoPosicoes.length > 0 && (
-          <p className="mt-1 text-sm text-marca-700">Faltam fotos: {faltandoPosicoes.map((p) => p.rotulo).join(", ")}.</p>
+          <p className="mt-1 text-sm text-amber-700">Faltam fotos: {faltandoPosicoes.map((p) => p.rotulo).join(", ")}.</p>
         )}
         <Botao type="button" onClick={finalizar} disabled={finalizando} className="mt-4 w-full">
           {finalizando ? "Finalizando…" : "Finalizar check-list"}
         </Botao>
       </Secao>
+
+      {/* Rodapé fixo: o que falta (tocável) e o próximo passo. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_24px_-14px_rgb(15_23_42/0.35)] backdrop-blur md:sticky md:rounded-xl md:border md:pb-2 xl:hidden">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            {pendencias.length ? (
+              <>
+                <p className="text-xs font-semibold text-amber-700">Falta{pendencias.length > 1 ? "m" : ""}</p>
+                <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+                  {paraTudoOk > 0 && (
+                    <button type="button" onClick={tudoOk}
+                      className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-green-300 bg-green-50 px-2.5 text-xs font-semibold text-green-800">
+                      <span aria-hidden>✓</span> Tudo OK no que falta ({paraTudoOk})
+                    </button>
+                  )}
+                  {pendencias.map((p) => (
+                    <button key={p.secao} type="button" onClick={() => irPara(p.secao)}
+                      className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-800">
+                      {p.texto}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm font-semibold text-green-700">✓ Tudo verificado</p>
+            )}
+          </div>
+          <Botao type="button" className="shrink-0" onClick={() => irPara(pendencias[0]?.secao ?? "assinatura")}>
+            {pendencias.length ? "Próximo" : "Assinar"}
+          </Botao>
+        </div>
+      </div>
+    </div>
+
+    {/* Computador: resumo fixo ao lado dos itens. */}
+    <aside aria-label="Resumo do check-list" className="hidden xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="text-sm font-semibold text-slate-800">Progresso</p>
+          <p className="text-2xl font-bold tabular-nums text-marca-700">{progresso}%</p>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+          <div className={cx("h-full rounded-full transition-[width] duration-300", progresso === 100 ? "bg-green-600" : "bg-marca-600")} style={{ width: `${progresso}%` }} />
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          {[
+            { r: "OK", n: resumo.ok, c: "text-green-700 bg-green-50" },
+            { r: "Atenção", n: resumo.atencao, c: "text-amber-700 bg-amber-50" },
+            { r: "Problema", n: resumo.avaria, c: "text-red-700 bg-red-50" },
+            { r: "Faltam", n: resumo.pendente, c: "text-slate-700 bg-slate-100" },
+          ].map((x) => (
+            <div key={x.r} className={cx("rounded-lg px-2.5 py-1.5", x.c)}>
+              <dt className="text-xs font-medium">{x.r}</dt>
+              <dd className="text-lg font-bold tabular-nums">{x.n}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-xs text-slate-600">
+          {saida ? "" : `Fotos obrigatórias ${obrigatorias.length - faltandoPosicoes.length}/${obrigatorias.length} · `}
+          {totalFotos} {totalFotos === 1 ? "foto" : "fotos"} · {dados.avarias.length} {dados.avarias.length === 1 ? "avaria" : "avarias"}
+        </p>
+      </div>
+
+      <nav aria-label="Seções do check-list" className="rounded-xl border border-slate-200 bg-white p-2">
+        {atalhos.map((t) => (
+          <button key={t.id} type="button" onClick={() => irPara(t.id)}
+            className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50">
+            <span className={cx("truncate", t.feito ? "text-green-800" : "text-slate-700")}>{t.feito && <span aria-hidden>✓ </span>}{t.rotulo}</span>
+            {t.contagem && <span className="shrink-0 text-xs tabular-nums text-slate-500">{t.contagem}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        {pendencias.length ? (
+          <>
+            <p className="mb-1.5 text-xs font-semibold text-amber-700">Falta{pendencias.length > 1 ? "m" : ""}</p>
+            <div className="flex flex-wrap gap-1">
+              {pendencias.map((p) => (
+                <button key={p.secao} type="button" onClick={() => irPara(p.secao)}
+                  className="inline-flex min-h-8 items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-800">
+                  {p.texto}
+                </button>
+              ))}
+            </div>
+            {paraTudoOk > 0 && (
+              <button type="button" onClick={tudoOk}
+                className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border border-green-300 bg-green-50 px-2.5 text-sm font-semibold text-green-800">
+                <span aria-hidden>✓</span> Tudo OK no que falta ({paraTudoOk})
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="text-sm font-semibold text-green-700">✓ Tudo verificado</p>
+        )}
+        <Botao type="button" className="mt-3 w-full" onClick={() => irPara(pendencias[0]?.secao ?? "assinatura")}>
+          {pendencias.length ? "Ir para o próximo" : "Ir para as assinaturas"}
+        </Botao>
+      </div>
+    </aside>
     </div>
   );
 }

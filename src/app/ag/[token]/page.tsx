@@ -70,7 +70,7 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
 
       {ativo && !passou && <RespostaAgendamento token={token} confirmado={a.status === "confirmado"} pedido={a.status === "solicitado"} />}
       {!ativo && oficina.agenda && (
-        <a href={`/agendar/${oficina.agenda}`} className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
+        <a href={`/agendar/${oficina.agenda}`} className="mt-2 inline-flex min-h-12 w-full items-center justify-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 font-semibold text-white hover:bg-marca-700">
           Escolher outro horário
         </a>
       )}
