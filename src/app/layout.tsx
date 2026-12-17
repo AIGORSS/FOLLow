@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SCRIPT_APARENCIA } from "@/lib/aparencia";
-import { CarroAnimado } from "@/components/carregando";
+import { LogoAnimado } from "@/components/carregando";
 
 export const metadata: Metadata = {
   title: { default: "AutoSyn", template: "%s · AutoSyn" },
@@ -23,9 +23,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_APARENCIA }} />
       </head>
       <body className="min-h-full">
-        {/* Abertura: o carrinho cobre a página até ela terminar de carregar (o script põe data-pronto no <html>). */}
+        {/* Abertura: a logo animada cobre a página até ela terminar de carregar (o script põe data-pronto no <html>). */}
         <div className="abertura" aria-hidden>
-          <CarroAnimado className="w-40 sm:w-48" />
+          <LogoAnimado className="logo-animado-grande" />
           <p className="text-sm font-medium">Carregando…</p>
         </div>
         <noscript>
