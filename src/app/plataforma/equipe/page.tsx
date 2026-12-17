@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
-import { Alerta, Cartao, Etiqueta } from "@/components/ui";
+import { Alerta, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { FormAdmin, RemoverAdmin } from "../gestao-forms";
 
 export const metadata: Metadata = { title: "Plataforma · equipe e auditoria" };
@@ -55,7 +55,7 @@ export default async function PaginaEquipe({ searchParams }: { searchParams: Pro
       </div>
 
       <section className="flex flex-col gap-3 lg:col-span-3">
-        <h2 className="text-lg font-bold">Auditoria</h2>
+        <CabecalhoPainel titulo="Auditoria" icone="nota" tom="grafite" className="mb-0" />
         <p className="-mt-2 text-sm text-slate-600">Tudo o que foi feito neste painel, por quem e quando.</p>
         <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar por tipo">
           <Link href="/plataforma/equipe" className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${!p.acao ? "border-marca-600 bg-marca-50 text-marca-700" : "border-slate-300 bg-white"}`}>Tudo</Link>

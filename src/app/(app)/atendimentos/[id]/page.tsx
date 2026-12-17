@@ -230,7 +230,7 @@ export default async function DetalheAtendimento({
       </Cartao>
       {atendimento.relato_cliente && (
         <Cartao className="mb-4">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">O que o cliente relatou</h2>
+          <CabecalhoPainel titulo="O que o cliente relatou" icone="conversa" tom="marca" className="mb-2" />
           <p className="whitespace-pre-line text-sm">{atendimento.relato_cliente}</p>
         </Cartao>
       )}
@@ -239,7 +239,7 @@ export default async function DetalheAtendimento({
       ) : !finalizado ? (
         <Cartao className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between${checklistAlerta ? " border-l-4 border-l-amber-400" : ""}`}>
           <div>
-            <h2 className="font-semibold">Check-list de entrada</h2>
+            <CabecalhoPainel titulo="Check-list de entrada" icone="check" tom="marca" className="mb-0" />
             {checklist.enviado_assinatura_em ? (
               <p className="text-sm text-amber-900">
                 <strong>Aguardando confirmação do cliente.</strong> Enviado pelo link em {dataHora(checklist.enviado_assinatura_em)}
@@ -498,13 +498,13 @@ export default async function DetalheAtendimento({
       )}
       {checklistSaida?.finalizado_em && midiaSaida && (
         <div className="mb-6">
-          <h2 className="mb-3 text-lg font-semibold">Check-list de saída</h2>
+          <CabecalhoPainel titulo="Check-list de saída" icone="check" tom="verde" className="mb-3" />
           <VisualizacaoChecklist dados={{ ...checklistSaida, responsavel: responsavelDe(checklistSaida) }} midia={midiaSaida} />
         </div>
       )}
       {checklist && finalizado && midia && (
         <div id="checklist-entrada" className="mb-6 scroll-mt-24">
-          <h2 className="mb-3 text-lg font-semibold">Check-list de entrada</h2>
+          <CabecalhoPainel titulo="Check-list de entrada" icone="check" tom="marca" className="mb-3" />
           <VisualizacaoChecklist dados={{ ...checklist, responsavel: responsavelDe(checklist) }} midia={midia} />
         </div>
       )}

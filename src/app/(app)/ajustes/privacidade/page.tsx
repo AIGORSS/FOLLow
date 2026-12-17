@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { exigirPerfil } from "@/lib/sessao";
 import { origemAtual } from "@/lib/origem";
 import { PRAZOS_PADRAO } from "@/lib/privacidade";
-import { Cabecalho, Cartao } from "@/components/ui";
+import { Cabecalho, Cartao, CabecalhoPainel } from "@/components/ui";
 import { FormPrivacidade, RemoverFotosVencidas } from "./form";
 
 export const metadata: Metadata = { title: "Privacidade (LGPD)" };
@@ -35,7 +35,7 @@ export default async function PaginaPrivacidade() {
         </Cartao>
 
         <Cartao className="flex flex-col gap-2">
-          <h2 className="font-semibold">Política de privacidade</h2>
+          <CabecalhoPainel titulo="Política de privacidade" icone="nota" tom="marca" className="mb-0" />
           <p className="text-sm text-slate-600">
             Página pública, montada com os dados e prazos acima. Ela aparece no rodapé do check-list, do orçamento e do acompanhamento.
           </p>
@@ -43,7 +43,7 @@ export default async function PaginaPrivacidade() {
         </Cartao>
 
         <Cartao className="flex flex-col gap-2">
-          <h2 className="font-semibold">Fotos e vídeos vencidos</h2>
+          <CabecalhoPainel titulo="Fotos e vídeos vencidos" icone="camera" tom="ambar" className="mb-0" />
           <p className="text-sm text-slate-600">
             O sistema remove sozinho, todo dia, as fotos e vídeos dos atendimentos entregues há mais que o prazo (quando a rotina
             diária do servidor está configurada). Atendimentos com &quot;Manter fotos&quot; marcado ficam de fora. A assinatura do
@@ -53,14 +53,14 @@ export default async function PaginaPrivacidade() {
         </Cartao>
 
         <Cartao className="flex flex-col gap-2 text-sm text-slate-700">
-          <h2 className="font-semibold text-slate-900">O que já é feito automaticamente</h2>
+          <CabecalhoPainel titulo="O que já é feito automaticamente" icone="check" tom="verde" className="mb-0" />
           <ul className="list-disc space-y-1 pl-5">
             <li>Os links do cliente deixam de abrir depois da validade. No atendimento, &quot;Trocar link&quot; gera um novo a qualquer momento.</li>
             <li>Clientes sem atendimento há mais que o prazo são anonimizados: somem nome, contatos e observações; ficam os números para os relatórios.</li>
             <li>Na ficha do cliente: baixar os dados dele (pedido de acesso) e anonimizar (pedido de exclusão).</li>
             <li>Promoções só para quem aceitou, com a data do consentimento na ficha do cliente.</li>
           </ul>
-          <h2 className="mt-2 font-semibold text-slate-900">Se houver vazamento de dados</h2>
+          <CabecalhoPainel titulo="Se houver vazamento de dados" icone="alerta" tom="vermelho" className="mt-2 mb-0" />
           <p>
             Avise a ANPD e os clientes afetados em até 3 dias úteis (Resolução ANPD 15/2024), dizendo o que vazou, o risco e o que
             foi feito. Troque as senhas da equipe e fale com o suporte do AutoSyn.

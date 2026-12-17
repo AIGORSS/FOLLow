@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { MODULOS, dataBR } from "@/lib/licenca";
-import { Alerta, Cartao, Etiqueta } from "@/components/ui";
+import { Alerta, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import type { Cupom, Plano } from "../tipos";
 import { EditarCupom, FormCupom, FormVitrine } from "../gestao-forms";
 import { EditarPlano, NovoPlano } from "./form-plano";
@@ -71,7 +71,7 @@ export default async function PaginaPlanos() {
 
       <section className="mt-4 grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <h2 className="text-lg font-bold">Cupons de desconto</h2>
+          <CabecalhoPainel titulo="Cupons de desconto" icone="festa" tom="violeta" className="mb-0" />
           <p className="mt-1 text-sm text-slate-600">Aplique na página da oficina. O desconto vale pelos meses do cupom e depois volta ao preço normal.</p>
           <Cartao className="mt-3"><h3 className="mb-3 font-bold">Novo cupom</h3><FormCupom /></Cartao>
         </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
 import { ESTADOS, dataBR, faixaSaude, ultimoAcessoTexto, type EstadoLicenca } from "@/lib/licenca";
-import { Alerta, Cartao, Etiqueta } from "@/components/ui";
+import { Alerta, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import type { OficinaLista } from "../tipos";
 
 export const metadata: Metadata = { title: "Plataforma · uso" };
@@ -40,7 +40,7 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="text-lg font-bold">Funil do teste grátis</h2>
+          <CabecalhoPainel titulo="Funil do teste grátis" icone="grafico" tom="marca" className="mb-0" />
           <nav className="flex gap-1.5" aria-label="Período">
             {PERIODOS.map((d) => (
               <Link key={d} href={`/plataforma/uso?dias=${d}`} aria-current={d === dias ? "page" : undefined}
@@ -86,7 +86,7 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold">Saúde das oficinas</h2>
+        <CabecalhoPainel titulo="Saúde das oficinas" icone="alvo" tom="verde" className="mb-0" />
         <p className="-mt-2 text-sm text-slate-600">Nota de 0 a 100: frequência de acesso, atendimentos na semana e equipe usando. As piores primeiro.</p>
         <ul className="grid gap-2 md:grid-cols-2">
           {oficinas.map((o) => {

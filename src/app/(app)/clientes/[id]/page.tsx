@@ -52,7 +52,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
         </div>
       )}
       <section className="mb-6">
-        <h2 className="mb-3 font-semibold">Veículos</h2>
+        <CabecalhoPainel titulo="Veículos" icone="caixa" tom="grafite" className="mb-3" />
         {lista.length === 0 ? (
           <Vazio titulo="Nenhum veículo cadastrado" />
         ) : (

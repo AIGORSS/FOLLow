@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { obterSessao } from "@/lib/sessao";
-import { Alerta, Cartao } from "@/components/ui";
+import { Alerta, Cartao, CabecalhoPainel } from "@/components/ui";
 import { FormRegras, type Regras } from "./form-regras";
 import { FormCobrancaConfig } from "../gestao-forms";
 import type { Config } from "../tipos";
@@ -21,13 +21,13 @@ export default async function PaginaRegras() {
       {regras && <Cartao><FormRegras regras={regras} /></Cartao>}
       {regras && (
         <Cartao>
-          <h2 className="font-bold">Cobrança, recibo e indicação</h2>
+          <CabecalhoPainel titulo="Cobrança, recibo e indicação" icone="dinheiro" tom="marca" className="mb-0" />
           <p className="mb-4 mt-1 text-sm text-slate-600">Descontos para quem paga vários meses de uma vez, sua chave Pix, os dados do recibo e o bônus de indicação.</p>
           <FormCobrancaConfig config={regras as unknown as Config} />
         </Cartao>
       )}
       <Cartao>
-        <h2 className="font-bold">Como funciona</h2>
+        <CabecalhoPainel titulo="Como funciona" icone="nota" tom="grafite" className="mb-0" />
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
           <li>Ao liberar uma oficina, ela começa o teste grátis no plano padrão.</li>
           <li>Faltando os dias de aviso, o dono da oficina vê uma faixa no app e recebe notificação.</li>

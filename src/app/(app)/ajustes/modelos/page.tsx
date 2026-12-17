@@ -5,7 +5,7 @@ import { exigirPerfil } from "@/lib/sessao";
 import type { ModeloChecklist } from "@/lib/tipos";
 import { MODELOS_PRONTOS } from "@/lib/checklist";
 import { TIPOS_VEICULO } from "@/lib/tipos";
-import { BotaoLink, Cabecalho, Etiqueta } from "@/components/ui";
+import { BotaoLink, Cabecalho, Etiqueta, CabecalhoPainel } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Modelos de check-list" };
 
@@ -38,7 +38,7 @@ export default async function PaginaModelos() {
         ))}
       </ul>
 
-      <h2 className="mb-2 mt-8 font-semibold">Modelos prontos</h2>
+      <CabecalhoPainel titulo="Modelos prontos" icone="nota" tom="violeta" className="mb-2 mt-8" />
       <p className="mb-3 text-sm text-slate-600">
         Comece de um modelo por tipo de serviço. Itens com medição (ex.: sulco do pneu em mm) marcam
         Atenção ou Problema sozinhos conforme o valor digitado.

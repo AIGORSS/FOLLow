@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { obterSessao } from "@/lib/sessao";
-import { Alerta, Cartao, Etiqueta, Vazio } from "@/components/ui";
+import { Alerta, Cartao, Etiqueta, Vazio, CabecalhoPainel } from "@/components/ui";
 import { EditarAviso, FormAviso } from "../gestao-forms";
 import type { Aviso, Plano } from "../tipos";
 
@@ -25,10 +25,10 @@ export default async function PaginaAvisos() {
           <p className="mt-1 text-sm text-slate-600">Aparecem no topo do app até a pessoa fechar. Use para novidades, manutenção programada ou recados importantes.</p>
         </div>
         {error && <Alerta>{error.message}</Alerta>}
-        <Cartao><h2 className="mb-3 font-bold">Novo aviso</h2><FormAviso planos={planos} /></Cartao>
+        <Cartao><CabecalhoPainel titulo="Novo aviso" icone="nota" tom="marca" className="mb-3" /><FormAviso planos={planos} /></Cartao>
       </div>
       <section className="flex flex-col gap-3 lg:col-span-3">
-        <h2 className="text-lg font-bold">Publicados</h2>
+        <CabecalhoPainel titulo="Publicados" icone="conversa" tom="violeta" className="mb-0" />
         {avisos.length === 0 ? <Vazio titulo="Nenhum aviso ainda" /> : (
           <ul className="flex flex-col gap-2">
             {avisos.map((a) => (
