@@ -98,10 +98,12 @@ export default async function DetalheAtendimento({
   const responsavelDe = (c: { iniciado_por?: string | null; finalizado_por?: string | null }) =>
     nomes.get(c.iniciado_por ?? c.finalizado_por ?? "") ?? null;
   const checklistSaida = ckSaida as Checklist | null;
-  const [eventos, midia, midiaSaida] = await Promise.all([
+  // Uma ida ao banco só para o que depende do atendimento já carregado.
+  const [eventos, midia, midiaSaida, { fotos: fotosVeiculo }] = await Promise.all([
     carregarEventos(supabase, id, nomes),
     checklist && finalizado ? carregarMidia(supabase, checklist.id, checklist.assinatura_path, checklist.assinatura_dados ?? null) : Promise.resolve(null),
     checklistSaida?.finalizado_em ? carregarMidia(supabase, checklistSaida.id, checklistSaida.assinatura_path, checklistSaida.assinatura_dados ?? null) : Promise.resolve(null),
+    carregarFotosVeiculos(supabase, atendimento.veiculos ? [atendimento.veiculos] : []),
   ]);
   const pagamentos = (listaPagamentos ?? []) as Pagamento[];
   const totalAprovado = orcamentos
@@ -127,7 +129,6 @@ export default async function DetalheAtendimento({
 
   const v = atendimento.veiculos;
   const c = atendimento.clientes;
-  const { fotos: fotosVeiculo } = await carregarFotosVeiculos(supabase, v ? [v] : []);
   const link = `${await origemAtual()}/c/${atendimento.token_publico}`;
   const tel = somenteDigitos(c?.telefone ?? "");
   const mensagem = `Olá, ${c?.nome?.split(" ")[0] ?? ""}! Aqui é da ${atendimento.oficinas?.nome ?? "oficina"}. ` +

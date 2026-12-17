@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "regions": [
+    "gru1"
+  ],
   "schedules": {
     "limpeza-storage": {
       "schedule": "17 6 * * *",
