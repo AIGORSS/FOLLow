@@ -11,6 +11,7 @@ import { AnonimizarCliente } from "../privacidade-cliente";
 import { CartaoVeiculo } from "@/components/veiculo/cartao-veiculo";
 import { BuscarFotosModelos } from "@/components/veiculo/foto-modelo";
 import { carregarFotosVeiculos } from "@/lib/veiculo-foto";
+import { pendenciasTomador } from "@/lib/fiscal";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -29,6 +30,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
   const anonimizado = Boolean(c.anonimizado_em);
   const editavel = podeEditarCadastros(perfil.papel) && !anonimizado;
   const whats = linkWhatsApp(c.telefone);
+  const pendFiscal = c.tipo_pessoa === "PJ" && !anonimizado ? pendenciasTomador(c) : null;
 
   return (
     <>
@@ -68,6 +70,18 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
         )}
         {editavel && buscar.size > 0 && <BuscarFotosModelos modelos={[...buscar.values()]} />}
       </section>
+
+      {pendFiscal && (
+        <div className="mb-6">
+          {pendFiscal.length === 0 ? (
+            <Alerta tipo="sucesso">Dados para nota fiscal completos: a empresa pode ser tomadora da NFS-e e destinatária da NF-e.</Alerta>
+          ) : (
+            <Alerta tipo="info">
+              Para emitir nota fiscal para esta empresa, complete no cadastro abaixo: {pendFiscal.join(", ")}.
+            </Alerta>
+          )}
+        </div>
+      )}
 
       <Cartao>
         <CabecalhoPainel titulo="Cadastro" icone="nota" tom="marca" />

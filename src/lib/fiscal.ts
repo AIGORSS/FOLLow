@@ -179,3 +179,47 @@ export function pendenciasPeca(peca: PecaFiscal): string[] {
   if (peca.origem == null) p.push("Origem");
   return p;
 }
+
+/** Indicador da IE do destinatário (indIEDest da NF-e). */
+export type IndicadorIe = "contribuinte" | "isento" | "nao_contribuinte";
+export const INDICADORES_IE: { valor: IndicadorIe; rotulo: string; dica: string }[] = [
+  { valor: "contribuinte", rotulo: "Contribuinte do ICMS (tem IE)", dica: "Empresa com inscrição estadual ativa." },
+  { valor: "isento", rotulo: "Isento de inscrição estadual", dica: "Contribuinte dispensado de IE." },
+  { valor: "nao_contribuinte", rotulo: "Não contribuinte", dica: "Prestador de serviço, condomínio, órgão público sem IE." },
+];
+
+export type TomadorFiscal = {
+  tipo_pessoa: "PF" | "PJ";
+  nome: string | null;
+  documento: string | null;
+  cep?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  bairro?: string | null;
+  municipio?: string | null;
+  uf?: string | null;
+  codigo_ibge?: string | null;
+  indicador_ie?: IndicadorIe | null;
+  inscricao_estadual?: string | null;
+};
+
+/** O que falta no cadastro do cliente PJ para sair como tomador/destinatário das notas. PF não exige nada além do que o balcão já pede. */
+export function pendenciasTomador(c: TomadorFiscal): string[] {
+  if (c.tipo_pessoa !== "PJ") return [];
+  const p: string[] = [];
+  if (!c.documento || !validarCNPJ(c.documento)) p.push("CNPJ");
+  if (!c.nome?.trim()) p.push("Razão social");
+  const enderecoOk = c.cep && c.logradouro && c.numero && c.bairro && c.municipio && c.uf && c.codigo_ibge && validarIbge(c.codigo_ibge, c.uf);
+  if (!enderecoOk) p.push("Endereço completo (com número e código IBGE do município)");
+  if (!c.indicador_ie) p.push("Situação da inscrição estadual");
+  else if (c.indicador_ie === "contribuinte" && (!c.inscricao_estadual || c.inscricao_estadual === "ISENTO")) p.push("Inscrição estadual");
+  return p;
+}
+
+/** Endereço em uma linha, a partir dos campos separados. */
+export function montarEndereco(e: { logradouro?: string | null; numero?: string | null; complemento?: string | null; bairro?: string | null; municipio?: string | null; uf?: string | null }): string | null {
+  if (!e.logradouro) return null;
+  const rua = [e.logradouro, e.numero].filter(Boolean).join(", ");
+  const cidade = [e.municipio, e.uf].filter(Boolean).join("/");
+  return [rua, e.complemento, e.bairro, cidade].filter(Boolean).join(" - ") || null;
+}

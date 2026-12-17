@@ -923,6 +923,20 @@ update public.pecas set ncm = '87083090', origem = 0, unidade = 'UN', cest = '01
 select pg_temp.igual((select count(*) from public.pecas where ncm = '87083090' and origem = 0), 1, 'peça recebe NCM e origem');
 select pg_temp.esperar_erro(format($$update public.pecas set ncm = '8708' where id = %L$$, :'p_oleo'), 'check');
 select pg_temp.esperar_erro(format($$update public.pecas set origem = 9 where id = %L$$, :'p_oleo'), 'check');
+-- Cliente PJ: dados para nota fiscal
+insert into public.clientes (oficina_id, tipo_pessoa, nome, documento, nome_fantasia, indicador_ie, inscricao_estadual, inscricao_municipal, email_nota, cep, logradouro, numero, bairro, municipio, uf, codigo_ibge)
+  values (public.oficina_atual(), 'PJ', 'Transportes Teste Ltda', '11222333000181', 'Transteste', 'contribuinte', '110042490114', '12345', 'fin@transteste.com', '01001000', 'Praça da Sé', '100', 'Sé', 'São Paulo', 'SP', '3550308')
+  returning id as cli_pj \gset
+select pg_temp.igual((select count(*) from public.clientes where id = :'cli_pj' and indicador_ie = 'contribuinte' and codigo_ibge = '3550308'), 1, 'cliente PJ grava dados fiscais e endereço estruturado');
+select pg_temp.esperar_erro(format($$update public.clientes set codigo_ibge = '3304557' where id = %L$$, :'cli_pj'), 'clientes_ibge_uf');
+select pg_temp.esperar_erro(format($$update public.clientes set inscricao_estadual = null where id = %L$$, :'cli_pj'), 'clientes_ie_contribuinte');
+select pg_temp.esperar_erro(format($$update public.clientes set inscricao_estadual = 'ISENTO' where id = %L$$, :'cli_pj'), 'clientes_ie_contribuinte');
+select pg_temp.esperar_erro(format($$update public.clientes set indicador_ie = 'talvez' where id = %L$$, :'cli_pj'), 'check');
+select pg_temp.esperar_erro(format($$update public.clientes set inscricao_estadual = '12.345' where id = %L$$, :'cli_pj'), 'check');
+select pg_temp.esperar_erro(format($$update public.clientes set email_nota = 'sem-arroba' where id = %L$$, :'cli_pj'), 'check');
+update public.clientes set indicador_ie = 'isento', inscricao_estadual = 'ISENTO' where id = :'cli_pj';
+select pg_temp.igual((select count(*) from public.clientes where id = :'cli_pj' and indicador_ie = 'isento'), 1, 'cliente isento de IE aceita ISENTO');
+delete from public.clientes where id = :'cli_pj';
 select pg_temp.esperar_erro(format($$update public.pecas set gtin = '123' where id = %L$$, :'p_oleo'), 'check');
 select pg_temp.esperar_erro(format($$update public.pecas set unidade = 'un' where id = %L$$, :'p_oleo'), 'check');
 reset role;
@@ -1216,8 +1230,8 @@ delete from storage.objects where name like '%/lgpd-_.jpg';
 select pg_temp.igual((select count(*) from public.atendimentos_midia_vencida(:'ofa') v where v.atendimento_id = :'at3'), 0, 'atendimento marcado sai da lista');
 
 -- Anonimizar cliente: só o administrador, sem atendimento aberto; registros do serviço ficam
-insert into public.clientes (oficina_id, nome, telefone, email, observacoes, aceita_marketing)
-  values (:'ofa', 'Titular LGPD', '11987654321', 'titular@x.com', 'gosta de café', true) returning id as cli_lgpd \gset
+insert into public.clientes (oficina_id, nome, telefone, email, observacoes, aceita_marketing, logradouro, numero, bairro, municipio, uf, codigo_ibge, email_nota)
+  values (:'ofa', 'Titular LGPD', '11987654321', 'titular@x.com', 'gosta de café', true, 'Rua A', '10', 'Centro', 'São Paulo', 'SP', '3550308', 'nota@x.com') returning id as cli_lgpd \gset
 insert into public.agendamentos (oficina_id, cliente_id, nome, telefone, servico, inicio) values (:'ofa', :'cli_lgpd', 'Titular LGPD', '11987654321', 'Revisão', now() + interval '3 days');
 select cliente_id as cli_aberto from public.atendimentos where id = :'at_aberto' \gset
 set role authenticated;
@@ -1229,6 +1243,7 @@ select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.esperar_erro(format($$select public.anonimizar_cliente(%L)$$, :'cli_aberto'), 'em aberto');
 select public.anonimizar_cliente(:'cli_lgpd');
 select pg_temp.igual((select count(*) from public.clientes where id = :'cli_lgpd' and nome = 'Cliente anonimizado' and telefone is null and email is null and observacoes is null and not aceita_marketing and anonimizado_em is not null), 1, 'cliente anonimizado perde nome, contato e observações');
+select pg_temp.igual((select count(*) from public.clientes where id = :'cli_lgpd' and logradouro is null and numero is null and bairro is null and municipio is null and uf is null and codigo_ibge is null and email_nota is null), 1, 'anonimização apaga o endereço estruturado e o e-mail da nota');
 select pg_temp.igual((select count(*) from public.agendamentos where cliente_id = :'cli_lgpd' and nome = 'Cliente anonimizado' and telefone is null), 1, 'agendamentos do cliente também são anonimizados');
 select pg_temp.esperar_erro(format($$select public.anonimizar_cliente(%L)$$, :'cli_lgpd'), 'já anonimizado');
 select pg_temp.esperar_erro(format($$update public.clientes set nome = 'Volta' where id = %L$$, :'cli_lgpd'), 'anonimizado não pode');

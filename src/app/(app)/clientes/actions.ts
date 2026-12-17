@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { esquemaCliente, errosDoZod, lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
 import type { EstadoForm } from "@/lib/tipos";
+import { montarEndereco } from "@/lib/fiscal";
 
 const ERROS = {
   duplicado: "Já existe um cliente com este CPF/CNPJ.",
@@ -20,9 +21,21 @@ export async function salvarCliente(id: string | null, _: EstadoForm, formData: 
   if (!r.success) return errosDoZod(r.error, valores);
   const aceita_marketing = formData.get("aceita_marketing") === "on";
   valores.aceita_marketing = aceita_marketing ? "on" : "";
+  // Campos fiscais só valem para PJ; o endereço em uma linha acompanha os campos separados.
+  const pj = r.data.tipo_pessoa === "PJ";
+  const dados = {
+    ...r.data,
+    endereco: montarEndereco(r.data) ?? r.data.endereco,
+    nome_fantasia: pj ? r.data.nome_fantasia : null,
+    indicador_ie: pj ? r.data.indicador_ie : null,
+    inscricao_estadual: pj ? r.data.inscricao_estadual : null,
+    inscricao_municipal: pj ? r.data.inscricao_municipal : null,
+    email_nota: pj ? r.data.email_nota : null,
+    aceita_marketing,
+  };
 
   if (id) {
-    const { error } = await supabase.from("clientes").update({ ...r.data, aceita_marketing }).eq("id", id);
+    const { error } = await supabase.from("clientes").update(dados).eq("id", id);
     if (error) return { erro: mensagemErroBanco(error, ERROS), valores };
     revalidatePath("/clientes", "layout");
     return { sucesso: "Cliente atualizado.", valores };
@@ -30,7 +43,7 @@ export async function salvarCliente(id: string | null, _: EstadoForm, formData: 
 
   const { data, error } = await supabase
     .from("clientes")
-    .insert({ ...r.data, aceita_marketing, oficina_id: perfil.oficina_id })
+    .insert({ ...dados, oficina_id: perfil.oficina_id })
     .select("id")
     .single();
   if (error) return { erro: mensagemErroBanco(error, ERROS), valores };
