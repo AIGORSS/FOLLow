@@ -12,11 +12,11 @@ import { carregarAvisos } from "@/lib/notificacoes-dados";
 import { origemAtual } from "@/lib/origem";
 import { diaCurto, hojeBrasilia, intervalo, serieDiaria } from "@/lib/relatorios";
 import { diaDe, horaDe, limitesDoDia, naoChegou, precisaLembrete, somarDias, type StatusAgendamento } from "@/lib/agenda";
-import { itensPedido, type PecaEstoque } from "@/lib/estoque";
+import { abaixoDoMinimo, itensPedido, type PecaEstoque } from "@/lib/estoque";
 import { carregarPecasParaOs } from "@/lib/estoque-dados";
 import { carregarPosVenda } from "@/lib/pos-venda-dados";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
-import { CabecalhoPainel, Cartao } from "@/components/ui";
+import { CabecalhoPainel, Cartao, Indicador } from "@/components/ui";
 import { Icone } from "@/components/icone";
 import { semCaixaAlta } from "@/lib/texto";
 import { AvisoPendente } from "@/components/os/avisos";
@@ -162,6 +162,15 @@ export default async function Painel() {
   const pecasRepor = repor.length;
   const faltamParaOs = repor.filter((i) => i.paraOs > Math.max(0, i.saldo)).length;
 
+  // Cards de resumo: ticket do mês, orçamentos sem resposta há mais de 2 dias, peças abaixo do mínimo.
+  const { data: indMes } = editor
+    ? await supabase.rpc("indicadores", { p_inicio: inicioDoMes(hojeDia), p_fim: hojeDia })
+    : { data: null };
+  const mes = indMes as { ticket_medio: number | null; entregues: number; com_previsao: number; no_prazo: number } | null;
+  const parados = ((orcamentos?.data ?? []) as { atendimento_id: string; enviado_em: string | null }[])
+    .filter((o) => o.enviado_em && agora - new Date(o.enviado_em).getTime() > 2 * 86_400_000);
+  const pecasBaixas = ((estoque?.data ?? []) as PecaEstoque[]).filter(abaixoDoMinimo).length;
+
   // Só o dono: meta do mês e roteiro de configuração.
   const admin = perfil.papel === "admin";
   const dono = admin
@@ -271,6 +280,22 @@ export default async function Painel() {
       />
 
       {passos && <PrimeirosPassos passos={passos} />}
+
+      {editor && (
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <Indicador rotulo="Ticket médio do mês" icone="dinheiro" tom="violeta" href="/relatorios?periodo=mes"
+            valor={mes?.ticket_medio ? moeda(Number(mes.ticket_medio)) : "—"}
+            dica={`${mes?.entregues ?? 0} ${mes?.entregues === 1 ? "veículo entregue" : "veículos entregues"}`} />
+          <Indicador rotulo="Entregues no prazo" icone="relogio" tom="verde" href="/relatorios?periodo=mes"
+            valor={mes?.com_previsao ? `${Math.round((mes.no_prazo / mes.com_previsao) * 100)}%` : "—"}
+            dica={mes?.com_previsao ? `${mes.no_prazo} de ${mes.com_previsao} com previsão, neste mês` : "Nenhuma entrega com previsão neste mês"} />
+          <Indicador rotulo="Orçamentos parados" icone="nota" tom="ambar" destaque={parados.length > 0}
+            href={parados.length === 1 ? `/atendimentos/${parados[0].atendimento_id}?aba=orcamento` : "/atendimentos"}
+            valor={parados.length} dica="sem resposta há mais de 2 dias" />
+          <Indicador rotulo="Peças abaixo do mínimo" icone="peca" tom="vermelho" destaque={pecasBaixas > 0}
+            href="/estoque?f=baixo" valor={pecasBaixas} dica={pecasBaixas ? "toque para ver e pedir" : "estoque em dia"} />
+        </div>
+      )}
 
       {editor && (
         // 1º o que pede ação agora; depois números; por último o dinheiro do período.
