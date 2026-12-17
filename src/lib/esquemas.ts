@@ -3,6 +3,7 @@ import {
   normalizarPlaca, somenteDigitos, validarCNPJ, validarCPF, validarPlaca,
 } from "@/lib/validacao";
 import type { EstadoForm } from "@/lib/tipos";
+import { INDICADORES_IE, UFS, validarIbge } from "@/lib/fiscal";
 
 /** Texto opcional: ausente ou em branco vira null. */
 const opcional = z
@@ -20,8 +21,32 @@ export const esquemaCliente = z
     cep: opcional.transform((v) => (v ? somenteDigitos(v) : null)),
     endereco: opcional,
     observacoes: opcional,
+    logradouro: opcional.refine((v) => !v || v.length <= 150, "Até 150 caracteres"),
+    numero: opcional.refine((v) => !v || v.length <= 20, "Até 20 caracteres"),
+    complemento: opcional.refine((v) => !v || v.length <= 60, "Até 60 caracteres"),
+    bairro: opcional.refine((v) => !v || v.length <= 60, "Até 60 caracteres"),
+    municipio: opcional.refine((v) => !v || v.length <= 60, "Até 60 caracteres"),
+    uf: opcional.refine((v) => !v || v in UFS, "UF inválida"),
+    codigo_ibge: opcional.transform((v) => (v ? somenteDigitos(v) : null)),
+    nome_fantasia: opcional.refine((v) => !v || v.length <= 120, "Até 120 caracteres"),
+    indicador_ie: opcional.refine((v) => !v || INDICADORES_IE.some((i) => i.valor === v), "Escolha uma opção"),
+    inscricao_estadual: opcional.transform((v) => (v ? (/^isento$/i.test(v) ? "ISENTO" : somenteDigitos(v)) : null)),
+    inscricao_municipal: opcional.transform((v) => (v ? v.replace(/\s/g, "") : null)),
+    email_nota: opcional.refine((v) => !v || z.email().safeParse(v).success, "E-mail inválido"),
   })
   .superRefine((d, ctx) => {
+    if (d.codigo_ibge && !validarIbge(d.codigo_ibge, d.uf)) {
+      ctx.addIssue({ code: "custom", path: ["codigo_ibge"], message: d.uf ? `Código IBGE não é de ${d.uf}` : "Código IBGE deve ter 7 dígitos" });
+    }
+    if (d.inscricao_estadual && d.inscricao_estadual !== "ISENTO" && !/^\d{2,14}$/.test(d.inscricao_estadual)) {
+      ctx.addIssue({ code: "custom", path: ["inscricao_estadual"], message: "Só números (até 14) ou ISENTO" });
+    }
+    if (d.indicador_ie === "contribuinte" && (!d.inscricao_estadual || d.inscricao_estadual === "ISENTO")) {
+      ctx.addIssue({ code: "custom", path: ["inscricao_estadual"], message: "Contribuinte do ICMS precisa da inscrição estadual" });
+    }
+    if (d.inscricao_municipal && !/^[0-9A-Za-z./-]{1,20}$/.test(d.inscricao_municipal)) {
+      ctx.addIssue({ code: "custom", path: ["inscricao_municipal"], message: "Inscrição municipal inválida" });
+    }
     if (d.documento) {
       const ok = d.tipo_pessoa === "PF" ? validarCPF(d.documento) : validarCNPJ(d.documento);
       if (!ok) ctx.addIssue({ code: "custom", path: ["documento"], message: d.tipo_pessoa === "PF" ? "CPF inválido" : "CNPJ inválido" });

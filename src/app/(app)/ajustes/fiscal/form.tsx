@@ -3,6 +3,7 @@ import { useActionState, useRef, useState } from "react";
 import { salvarFiscal } from "../actions";
 import { Alerta, Campo, Selecao } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { useBuscaCep } from "@/components/usar-busca-cep";
 import { CFOP_SUGERIDOS, CST_ICMS, CSOSN, PADROES_OFICINA, REGIMES, UFS, formatarNbs, usaCsosn, type RegimeTributario } from "@/lib/fiscal";
 
 function Secao({ titulo, descricao, children }: { titulo: string; descricao?: string; children: React.ReactNode }) {
@@ -23,37 +24,10 @@ export function FormFiscal({ inicial }: { inicial: Record<string, string> }) {
   const e = estado.campos ?? {};
   const form = useRef<HTMLFormElement>(null);
   const [regime, setRegime] = useState(v.regime_tributario ?? "");
-  const [buscandoCep, setBuscandoCep] = useState(false);
-  const [avisoCep, setAvisoCep] = useState<string | null>(null);
   const csosn = usaCsosn((regime || null) as RegimeTributario | null);
   const opcoesCst = csosn ? CSOSN : CST_ICMS;
 
-  function preencher(nome: string, valor: string) {
-    const el = form.current?.elements.namedItem(nome);
-    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = valor;
-  }
-
-  async function buscarCep() {
-    const cep = ((form.current?.elements.namedItem("cep") as HTMLInputElement | null)?.value ?? "").replace(/\D/g, "");
-    setAvisoCep(null);
-    if (cep.length !== 8) { setAvisoCep("Digite os 8 números do CEP."); return; }
-    setBuscandoCep(true);
-    try {
-      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
-      const d = await r.json() as { erro?: boolean; logradouro?: string; bairro?: string; localidade?: string; uf?: string; ibge?: string };
-      if (!r.ok || d.erro) { setAvisoCep("CEP não encontrado. Preencha o endereço à mão."); return; }
-      if (d.logradouro) preencher("logradouro", d.logradouro);
-      if (d.bairro) preencher("bairro", d.bairro);
-      if (d.localidade) preencher("municipio", d.localidade);
-      if (d.uf) preencher("uf", d.uf);
-      if (d.ibge) preencher("codigo_ibge", d.ibge);
-      setAvisoCep("Endereço preenchido pelo CEP. Confira e complete o número.");
-    } catch {
-      setAvisoCep("Não foi possível consultar o CEP agora. Preencha à mão.");
-    } finally {
-      setBuscandoCep(false);
-    }
-  }
+  const { buscar: buscarCep, buscando: buscandoCep, aviso: avisoCep, preencher } = useBuscaCep(form);
 
   function sugerirServico() {
     preencher("nfse_item_lc116", PADROES_OFICINA.nfse_item_lc116);

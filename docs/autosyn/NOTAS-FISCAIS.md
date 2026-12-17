@@ -41,10 +41,26 @@ não emite nota.
 
 Regras e pendências: `src/lib/fiscal.ts` (testes em `src/lib/fiscal.test.ts`).
 
+### Cliente: tomador da NFS-e e destinatário da NF-e
+Migração `20270104000000_clientes_fiscal.sql`. Colunas novas em `clientes`, todas opcionais:
+
+- endereço estruturado (PF e PJ): `logradouro`, `numero`, `complemento`, `bairro`,
+  `municipio`, `uf`, `codigo_ibge` (constraint `clientes_ibge_uf` confere o IBGE com a UF);
+- só PJ: `nome_fantasia`, `indicador_ie` (`contribuinte`, `isento`, `nao_contribuinte`,
+  o indIEDest 1/2/9 da NF-e), `inscricao_estadual` (números ou ISENTO; contribuinte exige
+  número, constraint `clientes_ie_contribuinte`), `inscricao_municipal` e `email_nota`.
+
+O formulário do cliente tem o botão *Buscar CEP* (ViaCEP, o mesmo de Dados fiscais).
+A coluna antiga `endereco` continua e é recomposta a partir dos campos quando o cadastro é
+salvo. Cadastros antigos não mudam sozinhos: ao abrir, o endereço antigo aparece no
+logradouro para conferir e completar. A ficha do cliente PJ mostra o que falta para a nota
+(`pendenciasTomador`). A anonimização (LGPD) também apaga os campos novos.
+
 ## Próximas etapas
 
-1. Cliente como tomador/destinatário: endereço estruturado e IE do cliente PJ.
-2. Escolher o provedor e cadastrar a oficina nele (certificado A1 enviado direto ao provedor).
-3. Emissão no atendimento: botões *Emitir nota de serviço* e *Emitir nota de peças*,
+1. Escolher o provedor e cadastrar a oficina nele. A oficina envia o certificado A1 numa
+   tela do AutoSyn, que repassa o arquivo e a senha direto à API do provedor sem gravar;
+   guardamos só validade e CNPJ para avisar o vencimento.
+2. Emissão no atendimento: botões *Emitir nota de serviço* e *Emitir nota de peças*,
    tabela de notas com situação, PDF/XML, cancelamento e carta de correção.
-4. Campos da reforma tributária (IBS/CBS) conforme o provedor passar a exigir.
+3. Campos da reforma tributária (IBS/CBS) conforme o provedor passar a exigir.

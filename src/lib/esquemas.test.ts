@@ -30,4 +30,14 @@ describe("esquemaCliente", () => {
     expect(esquemaCliente.safeParse({ tipo_pessoa: "PJ", nome: "Empresa", documento: "52998224725" }).success).toBe(false);
     expect(esquemaCliente.safeParse({ tipo_pessoa: "PJ", nome: "Empresa", documento: "11.222.333/0001-81" }).success).toBe(true);
   });
+  it("dados fiscais do PJ", () => {
+    const base = { tipo_pessoa: "PJ", nome: "Empresa", documento: "11.222.333/0001-81" };
+    const ok = esquemaCliente.parse({ ...base, indicador_ie: "contribuinte", inscricao_estadual: "110.042.490.114", uf: "SP", codigo_ibge: "3550308", inscricao_municipal: "123 45" });
+    expect(ok).toMatchObject({ inscricao_estadual: "110042490114", inscricao_municipal: "12345", codigo_ibge: "3550308" });
+    expect(esquemaCliente.parse({ ...base, indicador_ie: "isento", inscricao_estadual: "isento" }).inscricao_estadual).toBe("ISENTO");
+    expect(esquemaCliente.safeParse({ ...base, indicador_ie: "contribuinte" }).success).toBe(false);
+    expect(esquemaCliente.safeParse({ ...base, uf: "RJ", codigo_ibge: "3550308" }).success).toBe(false);
+    expect(esquemaCliente.safeParse({ ...base, indicador_ie: "outro" }).success).toBe(false);
+    expect(esquemaCliente.safeParse({ ...base, email_nota: "x@" }).success).toBe(false);
+  });
 });

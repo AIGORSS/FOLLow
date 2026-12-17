@@ -31,6 +31,18 @@ export type Cliente = {
   aceita_marketing?: boolean;
   marketing_em?: string | null;
   anonimizado_em?: string | null;
+  nome_fantasia?: string | null;
+  indicador_ie?: "contribuinte" | "isento" | "nao_contribuinte" | null;
+  inscricao_estadual?: string | null;
+  inscricao_municipal?: string | null;
+  email_nota?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  complemento?: string | null;
+  bairro?: string | null;
+  municipio?: string | null;
+  uf?: string | null;
+  codigo_ibge?: string | null;
 };
 
 export type TipoVeiculo = "carro" | "moto" | "utilitario";

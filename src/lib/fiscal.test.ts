@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatarNbs, formatarNcm, normalizarNbs, pendenciasNfe, pendenciasNfse, pendenciasPeca,
+  formatarNbs, formatarNcm, montarEndereco, normalizarNbs, pendenciasNfe, pendenciasNfse, pendenciasPeca, pendenciasTomador,
   usaCsosn, validarCfop, validarGtin, validarIbge, validarNcm, type DadosFiscais,
 } from "./fiscal";
 
@@ -61,5 +61,29 @@ describe("pendências", () => {
   it("peça precisa de NCM e origem", () => {
     expect(pendenciasPeca({ ncm: null, origem: null })).toEqual(["NCM", "Origem"]);
     expect(pendenciasPeca({ ncm: "87083090", origem: 0 })).toEqual([]);
+  });
+});
+
+describe("cliente PJ como tomador", () => {
+  const pj = {
+    tipo_pessoa: "PJ" as const, nome: "Transportes Teste Ltda", documento: CNPJ,
+    cep: "01001000", logradouro: "Praça da Sé", numero: "100", bairro: "Sé", municipio: "São Paulo", uf: "SP", codigo_ibge: "3550308",
+    indicador_ie: "contribuinte" as const, inscricao_estadual: "110042490114",
+  };
+  it("PJ completo não tem pendências", () => expect(pendenciasTomador(pj)).toEqual([]));
+  it("PF não exige dados fiscais", () => expect(pendenciasTomador({ tipo_pessoa: "PF", nome: "Ana", documento: null })).toEqual([]));
+  it("aponta o que falta", () => {
+    const p = pendenciasTomador({ ...pj, documento: "11222333000100", numero: null, indicador_ie: null });
+    expect(p).toEqual(["CNPJ", "Endereço completo (com número e código IBGE do município)", "Situação da inscrição estadual"]);
+  });
+  it("contribuinte precisa da IE; não contribuinte não", () => {
+    expect(pendenciasTomador({ ...pj, inscricao_estadual: null })).toEqual(["Inscrição estadual"]);
+    expect(pendenciasTomador({ ...pj, indicador_ie: "nao_contribuinte", inscricao_estadual: null })).toEqual([]);
+  });
+  it("IBGE de outra UF é pendência", () => expect(pendenciasTomador({ ...pj, codigo_ibge: "3304557" })).toHaveLength(1));
+  it("monta o endereço em uma linha", () => {
+    expect(montarEndereco({ logradouro: "Rua A", numero: "10", complemento: "Sala 2", bairro: "Centro", municipio: "Campinas", uf: "SP" }))
+      .toBe("Rua A, 10 - Sala 2 - Centro - Campinas/SP");
+    expect(montarEndereco({ logradouro: null })).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 
   const { data: cliente } = await supabase
     .from("clientes")
-    .select("nome, tipo_pessoa, documento, telefone, email, cep, endereco, observacoes, aceita_marketing, marketing_em, anonimizado_em, created_at")
+    .select("nome, tipo_pessoa, documento, telefone, email, cep, endereco, logradouro, numero, complemento, bairro, municipio, uf, codigo_ibge, nome_fantasia, indicador_ie, inscricao_estadual, inscricao_municipal, email_nota, observacoes, aceita_marketing, marketing_em, anonimizado_em, created_at")
     .eq("id", id).maybeSingle();
   if (!cliente) return new Response("Não encontrado", { status: 404 });
 
