@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { formatarTelefone } from "@/lib/validacao";
-import { BotaoLink, Cabecalho, Etiqueta, Vazio } from "@/components/ui";
+import { BotaoLink, Cabecalho, Etiqueta, IconeLinha, Vazio } from "@/components/ui";
+import { Icone } from "@/components/icone";
 
 export const metadata: Metadata = { title: "Fornecedores" };
 
@@ -19,14 +20,16 @@ export default async function PaginaFornecedores() {
         <ul className="divide-y divide-slate-100 overflow-hidden painel">
           {itens.map((f) => (
             <li key={f.id}>
-              <Link href={`/ajustes/fornecedores/${f.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
-                <div className="min-w-0">
+              <Link href={`/ajustes/fornecedores/${f.id}`} className="linha-lista">
+                <IconeLinha icone="caixa" tom="ambar" />
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{f.nome}</p>
                   <p className="truncate text-sm text-slate-500">
                     {[f.contato, formatarTelefone(f.telefone), f.prazo_medio_dias != null ? `${f.prazo_medio_dias} dia(s)` : null].filter(Boolean).join(" · ") || "—"}
                   </p>
                 </div>
                 {!f.ativo && <Etiqueta>Inativo</Etiqueta>}
+                <Icone nome="seta" className="seta-linha" />
               </Link>
             </li>
           ))}

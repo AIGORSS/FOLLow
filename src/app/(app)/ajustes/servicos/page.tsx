@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { moeda } from "@/lib/orcamento";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
-import { BotaoLink, Cabecalho, Etiqueta, Vazio } from "@/components/ui";
+import { BotaoLink, Cabecalho, Etiqueta, IconeLinha, Vazio } from "@/components/ui";
+import { Icone } from "@/components/icone";
 import { CarregarPadrao } from "./carregar-padrao";
 
 export const metadata: Metadata = { title: "Serviços" };
@@ -34,8 +35,9 @@ export default async function PaginaServicos() {
                 <ul className="divide-y divide-slate-100 overflow-hidden painel">
                   {doGrupo.map((s) => (
                     <li key={s.id}>
-                      <Link href={`/ajustes/servicos/${s.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
-                        <div className="min-w-0">
+                      <Link href={`/ajustes/servicos/${s.id}`} className="linha-lista">
+                <IconeLinha icone="chave" tom="violeta" />
+                        <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{s.nome}</p>
                           <p className="text-sm text-slate-500">
                             {[s.subgrupo, s.tempo_minutos != null && `${s.tempo_minutos} min`].filter(Boolean).join(" · ")}
@@ -46,7 +48,8 @@ export default async function PaginaServicos() {
                           {Number(s.valor) === 0 && s.ativo && <Etiqueta cor="laranja">Sem preço</Etiqueta>}
                           <span className="font-semibold tabular-nums">{moeda(s.valor)}</span>
                         </div>
-                      </Link>
+                        <Icone nome="seta" className="seta-linha" />
+              </Link>
                     </li>
                   ))}
                 </ul>

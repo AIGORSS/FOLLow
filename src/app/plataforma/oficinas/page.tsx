@@ -97,8 +97,8 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
           </ul>
           {/* Computador: tabela */}
           <div className="hidden overflow-x-auto painel md:block">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="tabela-painel w-full text-left text-sm">
+              <thead className="border-b border-slate-200 uppercase">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Oficina</th>
                   <th className="px-4 py-3 font-semibold">Plano</th>
@@ -111,7 +111,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {lista.map((o) => (
-                  <tr key={o.oficina_id} className="hover:bg-slate-50">
+                  <tr key={o.oficina_id}>
                     <td className="px-4 py-3">
                       <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="font-semibold text-slate-900 hover:underline">{o.nome}</Link>
                       <p className="text-xs text-slate-500">{o.cidade ?? "—"}{o.responsavel_nome ? ` · ${o.responsavel_nome}` : ""}</p>

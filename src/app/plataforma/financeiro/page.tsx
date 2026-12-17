@@ -116,8 +116,8 @@ export default async function PaginaFinanceiro({ searchParams }: { searchParams:
         </div>
         {pagamentos.length === 0 ? <p className="text-sm text-slate-500">Nenhum pagamento no período.</p> : (
           <div className="overflow-x-auto painel">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="tabela-painel w-full min-w-[640px] text-left text-sm">
+              <thead className="border-b border-slate-200 uppercase">
                 <tr><th className="px-4 py-3">Data</th><th className="px-4 py-3">Oficina</th><th className="px-4 py-3">Valor</th><th className="px-4 py-3">Forma</th><th className="px-4 py-3">Período</th><th className="px-4 py-3">Recibo</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

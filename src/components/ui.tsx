@@ -133,6 +133,24 @@ export function CabecalhoPainel({
   );
 }
 
+const TINTAS: Record<TomPainel, string> = {
+  marca: "bg-marca-50 text-marca-600",
+  verde: "bg-green-50 text-green-600",
+  ambar: "bg-amber-50 text-amber-600",
+  vermelho: "bg-red-50 text-red-600",
+  violeta: "bg-violet-50 text-violet-600",
+  grafite: "bg-slate-100 text-slate-500",
+};
+
+/** Ícone suave (quadrado arredondado tingido) para o início de linhas de lista. */
+export function IconeLinha({ icone, tom = "grafite", className }: { icone: NomeIcone; tom?: TomPainel; className?: string }) {
+  return (
+    <span aria-hidden className={cx("inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", TINTAS[tom], className)}>
+      <Icone nome={icone} className="h-5 w-5" />
+    </span>
+  );
+}
+
 export function Cabecalho({ titulo, descricao, acoes }: { titulo: string; descricao?: string; acoes?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

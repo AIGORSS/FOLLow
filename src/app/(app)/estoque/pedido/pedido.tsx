@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Botao, Cartao, Selecao } from "@/components/ui";
+import { Botao, CabecalhoPainel, Cartao, Selecao } from "@/components/ui";
 import { avisar } from "@/components/toast";
 import { mensagemPedido, quantidade } from "@/lib/estoque";
 import { lerDecimal } from "@/lib/orcamento";
@@ -34,6 +34,7 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
   return (
     <div className="flex flex-col gap-4">
       <Cartao>
+        <CabecalhoPainel titulo="Itens do pedido" icone="peca" tom="marca" contagem={marcados.size} descricao="Marque as peças e ajuste a quantidade" className="mb-2" />
         <ul className="divide-y divide-slate-100">
           {itens.map((i) => (
             <li key={i.id} className="flex items-center gap-3 py-3">
@@ -59,6 +60,7 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
       </Cartao>
 
       <Cartao className="flex flex-col gap-3">
+        <CabecalhoPainel titulo="Mensagem ao fornecedor" icone="conversa" tom="verde" className="mb-1" />
         {fornecedores.length > 0 ? (
           <Selecao rotulo="Fornecedor" name="fornecedor" value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)}>
             <option value="">Escolher no WhatsApp</option>
