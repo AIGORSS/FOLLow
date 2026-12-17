@@ -60,12 +60,13 @@ Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produ�
 - **Catálogo FIPE** (marcas, modelos e anos no cadastro do veículo): cada lista fica guardada no banco (`fipe_catalogo`) por 30 dias, compartilhada entre as oficinas. Se a FIPE recusar (limite diário), o app usa a última lista guardada. Medido: a primeira consulta levou 1,3 s (FIPE) e as seguintes 0,2 s (banco).
 - **Foto do modelo (Wikipédia):** já ficava guardada por modelo. Agora, quando a Wikipédia recusa a busca, o app anota (`tentar_de_novo_em`) e só tenta de novo depois de 3 dias, em vez de tentar a cada sessão de cada usuário.
 
-### 8. Página pública da oficina (/o) no celular
-O botão flutuante do WhatsApp cobre parte do conteúdo no fim da página. Sugestão: dar um espaço extra no rodapé ou esconder o botão quando o usuário chega ao final.
+### 8. Página pública da oficina (/o) no celular — ✅ feito
+- O rodapé de privacidade ganhou um espaço à direita no celular (`pr-16`), e o botão do WhatsApp não cobre mais o texto (conferido no iPhone 13 nas páginas /o aberta, /o aprovada e /a).
+- Na aprovação do orçamento, a barra fixa "Aprovar" some quando o quadro de confirmação (que já tem o próprio botão) aparece na tela; assim não ficam dois botões iguais juntos.
 
 ## Prioridade baixa (acabamento)
 
-9. **Rodapé público repetido**: "AutoSyn · gestão de oficina" aparece duas vezes em algumas páginas.
+9. ✅ **Rodapé público repetido**: resolvido. Na tela fica só o rodapé de privacidade (que já mostra a marca); o "Gerado pelo AutoSyn" aparece apenas na impressão, em /o, /c e /assinar.
 10. **Imagens da página de apresentação**: as capturas em `public/apresentacao/` ainda mostram o visual laranja antigo e precisam ser refeitas com a nova identidade.
 11. **Modo escuro**: depois da troca de cor, vale uma conferência geral das telas no tema escuro.
 12. **Áreas de toque do mecânico**: o link "Fotos e comentários" já foi aumentado; vale manter o padrão mínimo de 44 px em todos os botões do celular.

@@ -85,9 +85,10 @@ export function FalarComOficina({ telefone, mensagem, acima = false }: { telefon
 
 /** Rodapé das páginas do cliente: aviso curto de privacidade (LGPD) e link para a política da oficina. */
 export function AvisoPrivacidade({ identidade }: { identidade: Identidade | null }) {
-  if (!identidade?.id) return <p className="mt-8 text-center text-xs text-slate-400">AutoSyn · gestão de oficina</p>;
+  if (!identidade?.id) return <p className="mt-8 px-16 text-center text-xs text-slate-400 sm:px-0">AutoSyn · gestão de oficina</p>;
   return (
-    <footer className="mt-10 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-500 print:hidden">
+    // No celular, espaço à direita para o botão flutuante do WhatsApp não cobrir o texto no fim da página.
+    <footer className="mt-10 border-t border-slate-200 pt-4 pr-16 text-xs leading-relaxed text-slate-500 sm:pr-0 print:hidden">
       <p>{avisoCurto(identidade.nome, identidade.retencao_midia_meses ?? 12)}</p>
       <p className="mt-2">
         <a href={`/privacidade/${identidade.id}`} className="font-semibold text-slate-700 underline">Política de privacidade</a>

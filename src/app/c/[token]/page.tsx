@@ -73,7 +73,8 @@ export default async function ChecklistPublico({ params }: { params: Promise<{ t
         midia={{ fotos: d.checklist.urls?.fotos ?? [], assinatura: d.checklist.urls?.assinatura ?? null }}
       />
 
-      <footer className="mt-8 text-center text-xs text-slate-400">Gerado pelo AutoSyn · gerenciamento de oficina</footer>
+      {/* Na tela, o rodapé de privacidade já mostra a marca; este fica só na impressão. */}
+      <footer className="mt-8 hidden text-center text-xs text-slate-500 print:block">Gerado pelo AutoSyn · gerenciamento de oficina</footer>
       <FalarComOficina telefone={identidade?.telefone ?? d.oficina.telefone} mensagem={`Olá! Sobre o check-list do veículo ${formatarPlaca(v.placa)} (atendimento nº ${d.atendimento.numero}): `} />
       <AvisoPrivacidade identidade={identidade} />
     </main>
