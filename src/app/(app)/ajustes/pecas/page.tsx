@@ -43,7 +43,7 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
           className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500 sm:text-sm" />
       </form>
       {itens.length === 0 ? <Vazio titulo={soPendentes && !q ? "Todas as peças ativas têm NCM e origem" : q ? "Nenhuma peça encontrada" : "Nenhuma peça cadastrada"} /> : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden painel">
           {itens.map((p) => (
             <li key={p.id}>
               <Link href={`/ajustes/pecas/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">

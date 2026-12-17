@@ -49,7 +49,7 @@ export default async function PaginaClientes({ searchParams }: { searchParams: P
           {!q && "Cadastre o primeiro cliente para começar."}
         </Vazio>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden painel">
           {clientes.map((c) => (
             <li key={c.id} className="flex items-center gap-2 pr-3 hover:bg-slate-50">
               <Link href={`/clientes/${c.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 pl-4">

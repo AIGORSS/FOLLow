@@ -9,7 +9,7 @@ import {
   abaixoDoMinimo, NOMES_ORIGEM, NOMES_TIPO_MOVIMENTO, quantidade,
   type OrigemMovimento, type PecaEstoque, type TipoMovimento,
 } from "@/lib/estoque";
-import { Cabecalho, Cartao, Etiqueta } from "@/components/ui";
+import { Cabecalho, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { FormMovimento } from "./form";
 
@@ -53,12 +53,12 @@ export default async function PecaEstoquePagina({ params }: { params: Promise<{ 
           <p className={`mt-1 text-3xl font-bold tabular-nums ${baixo ? "text-red-700" : ""}`}>{quantidade(p.estoque_atual)}</p>
           {baixo && <Etiqueta cor="vermelho">Repor</Etiqueta>}
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="painel p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Mínimo</p>
           <p className="mt-1 text-3xl font-bold tabular-nums">{quantidade(p.estoque_minimo)}</p>
           {editor && <Link href={`/ajustes/pecas/${p.id}`} className="text-xs font-medium text-marca-700 hover:underline">Alterar</Link>}
         </div>
-        <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1">
+        <div className="col-span-2 painel p-4 sm:col-span-1">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Custo</p>
           <p className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">{moeda(p.custo)}</p>
         </div>
@@ -66,14 +66,14 @@ export default async function PecaEstoquePagina({ params }: { params: Promise<{ 
 
       {editor && (
         <Cartao className="mb-6">
-          <h2 className="mb-3 font-semibold">Registrar movimento</h2>
+          <CabecalhoPainel titulo="Registrar movimento" icone="caixa" tom="marca" />
           <FormMovimento pecaId={p.id} saldo={Number(p.estoque_atual)} custo={Number(p.custo)}
             fornecedores={(fornecedores ?? []) as { id: string; nome: string }[]} />
         </Cartao>
       )}
 
       <Cartao>
-        <h2 className="mb-3 font-semibold">Histórico</h2>
+        <CabecalhoPainel titulo="Histórico" icone="relogio" tom="grafite" />
         {movimentos.length === 0 ? (
           <p className="text-sm text-slate-500">Nenhum movimento ainda.</p>
         ) : (

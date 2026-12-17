@@ -344,7 +344,7 @@ export function EditorOrcamento({
 
       <ol className="flex flex-col gap-3">
         {dados.itens.map((item, n) => (
-          <li key={item._k} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+          <li key={item._k} className="painel p-3 sm:p-4">
             <div className="flex items-start gap-2">
               <span className={cx("mt-2.5 shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase",
                 item.tipo === "servico" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800")}>
@@ -460,7 +460,7 @@ export function EditorOrcamento({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="painel p-4">
         <dl className="flex flex-col gap-1.5 text-sm">
           <div className="flex justify-between"><dt className="text-slate-600">Serviços</dt><dd className="tabular-nums">{moeda(totais.servicos)}</dd></div>
           <div className="flex justify-between"><dt className="text-slate-600">Peças</dt><dd className="tabular-nums">{moeda(totais.pecas)}</dd></div>

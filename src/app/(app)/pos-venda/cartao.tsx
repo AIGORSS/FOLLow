@@ -22,7 +22,7 @@ export function CartaoContato({ c, detalhe }: { c: ContatoPosVenda; detalhe: str
     });
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 painel p-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold">{c.cliente}</span>

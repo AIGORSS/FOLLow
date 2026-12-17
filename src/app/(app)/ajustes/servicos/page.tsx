@@ -31,7 +31,7 @@ export default async function PaginaServicos() {
             return (
               <section key={g || "sem-grupo"}>
                 <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{g || "Sem grupo"} <span className="font-normal">({doGrupo.length})</span></h2>
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <ul className="divide-y divide-slate-100 overflow-hidden painel">
                   {doGrupo.map((s) => (
                     <li key={s.id}>
                       <Link href={`/ajustes/servicos/${s.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">

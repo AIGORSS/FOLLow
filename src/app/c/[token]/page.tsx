@@ -56,7 +56,7 @@ export default async function ChecklistPublico({ params }: { params: Promise<{ t
       </div>
 
       {d.atendimento.relato_cliente && (
-        <section className="mb-4 rounded-xl border border-slate-200 bg-white p-4 print:border-0 print:p-0">
+        <section className="mb-4 painel p-4 print:border-0 print:p-0">
           <h2 className="mb-1 font-semibold">Relato do cliente</h2>
           <p className="whitespace-pre-line text-sm">{d.atendimento.relato_cliente}</p>
         </section>

@@ -21,7 +21,7 @@ export default async function PaginaModelos() {
         descricao="Crie modelos diferentes para revisão, funilaria, motos…"
         acoes={<BotaoLink href="/ajustes/modelos/novo">Novo modelo</BotaoLink>}
       />
-      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <ul className="divide-y divide-slate-100 overflow-hidden painel">
         {modelos.map((m) => (
           <li key={m.id}>
             <Link href={`/ajustes/modelos/${m.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">

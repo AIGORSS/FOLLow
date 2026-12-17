@@ -179,7 +179,7 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
       ) : (
         <>
           {/* Computador: tabela com as informações principais e atalhos. */}
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white lg:block">
+          <div className="hidden overflow-hidden painel lg:block">
             <table className="w-full table-fixed text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>

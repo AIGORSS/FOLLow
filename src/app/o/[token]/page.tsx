@@ -99,7 +99,7 @@ export default async function OrcamentoPublicoPagina({ params }: { params: Promi
       )}
 
       {d.atendimento.relato_cliente && (
-        <section className="mb-4 rounded-xl border border-slate-200 bg-white p-4 print:border-0 print:p-0">
+        <section className="mb-4 painel p-4 print:border-0 print:p-0">
           <h2 className="mb-1 font-semibold">O que você relatou</h2>
           <p className="whitespace-pre-line text-sm">{d.atendimento.relato_cliente}</p>
         </section>

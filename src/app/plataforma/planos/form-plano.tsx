@@ -71,7 +71,7 @@ export function EditarPlano({ plano }: { plano: Plano }) {
 export function NovoPlano() {
   const [aberto, setAberto] = useState(false);
   return aberto ? (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div className="painel p-4 sm:p-6">
       <h2 className="mb-3 font-bold">Novo plano</h2>
       <FormPlano aoSalvar={() => setAberto(false)} />
       <button type="button" onClick={() => setAberto(false)} className="mt-2 min-h-10 text-sm font-semibold text-slate-600">Cancelar</button>

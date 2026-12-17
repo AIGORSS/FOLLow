@@ -79,7 +79,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
           <ul className="flex flex-col gap-2 md:hidden">
             {lista.map((o) => (
               <li key={o.oficina_id}>
-                <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-marca-300">
+                <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="block painel p-4 hover:border-marca-300">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold">{o.nome}</p>
@@ -96,7 +96,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
             ))}
           </ul>
           {/* Computador: tabela */}
-          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+          <div className="hidden overflow-x-auto painel md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>

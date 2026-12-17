@@ -100,7 +100,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
         </div>
       </div>
 
-      <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="mb-6 painel p-5">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Situação atual</p>
         <h1 className="mt-1 text-2xl font-bold">{NOME_STATUS_CLIENTE[a.status]}</h1>
         <p className="mt-1 text-slate-700">{MENSAGENS[a.status]}</p>
@@ -162,7 +162,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
       )}
 
       {!["entregue", "cancelado"].includes(a.status) && (
-        <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="mb-6 painel p-5">
           <h2 className="mb-2 font-semibold">Quem vai retirar o veículo</h2>
           <AutorizarRetirada
             token={token}
@@ -182,7 +182,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
       )}
 
       {servicos.length > 0 && (
-        <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="mb-6 painel p-5">
           <h2 className="mb-2 font-semibold">Serviços aprovados · {concluidos} de {servicos.length} concluídos</h2>
           <ul className="flex flex-col gap-1.5 text-sm">
             {servicos.map((t, i) => (
@@ -196,7 +196,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
         </section>
       )}
 
-      <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="mb-6 painel p-5">
         <h2 className="mb-3 font-semibold">Histórico</h2>
         <ol className="relative ml-2 border-l-2 border-slate-200">
           {d.eventos.map((e, i) => {

@@ -76,7 +76,7 @@ export default async function AssinarChecklist({ params }: { params: Promise<{ t
             midia={{ fotos: ck.urls?.fotos ?? [], assinatura: null }}
           />
           {ck.assinatura_oficina && (
-            <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+            <section className="mt-4 painel p-4">
               <h2 className="mb-1 text-sm font-semibold text-slate-700">Conferido pela oficina</h2>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={ck.assinatura_oficina} alt={`Assinatura de ${ck.assinatura_oficina_nome ?? "responsável da oficina"}`} className="h-20 w-auto rounded bg-[#fff] p-1" />

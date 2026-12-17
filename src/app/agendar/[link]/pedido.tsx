@@ -8,7 +8,7 @@ import { BotaoEnviar } from "@/components/botao-enviar";
 import { enviarPedido, horariosLivres, type EstadoPedido } from "./actions";
 import type { AgendaPublica } from "./page";
 
-const passo = "mt-6 min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm";
+const passo = "mt-6 min-w-0 painel p-4";
 const tituloPasso = "mb-3 flex items-center gap-2 font-semibold";
 const numero = "flex h-6 w-6 items-center justify-center rounded-full bg-marca-600 text-xs font-bold text-white";
 

@@ -90,7 +90,7 @@ function Secao({ id, titulo, children, extra, recolher }: {
 }) {
   const aberta = recolher ? recolher.aberta : true;
   return (
-    <section id={id} className="scroll-mt-44 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 md:scroll-mt-32">
+    <section id={id} className="scroll-mt-44 painel p-4 sm:p-5 md:scroll-mt-32">
       <div className={cx("flex items-center justify-between gap-2", aberta && "mb-3")}>
         {recolher ? (
           <button
@@ -1191,7 +1191,7 @@ export function EditorChecklist({
 
     {/* Computador: resumo fixo ao lado dos itens. */}
     <aside aria-label="Resumo do check-list" className="hidden xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-3">
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="painel p-4">
         <div className="flex items-baseline justify-between">
           <p className="text-sm font-semibold text-slate-800">Progresso</p>
           <p className="text-2xl font-bold tabular-nums text-marca-700">{progresso}%</p>
@@ -1218,7 +1218,7 @@ export function EditorChecklist({
         </p>
       </div>
 
-      <nav aria-label="Seções do check-list" className="rounded-xl border border-slate-200 bg-white p-2">
+      <nav aria-label="Seções do check-list" className="painel p-2">
         {atalhos.map((t) => (
           <button key={t.id} type="button" onClick={() => irPara(t.id)}
             className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50">
@@ -1228,7 +1228,7 @@ export function EditorChecklist({
         ))}
       </nav>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="painel p-3">
         {pendencias.length ? (
           <>
             <p className="mb-1.5 text-xs font-semibold text-amber-700">Falta{pendencias.length > 1 ? "m" : ""}</p>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { exigirPerfil } from "@/lib/sessao";
 import { NOMES_PAPEIS, type Convite, type Perfil } from "@/lib/tipos";
-import { Botao, Cabecalho, Cartao, Etiqueta } from "@/components/ui";
+import { Botao, Cabecalho, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { cancelarConvite } from "./actions";
 import { FormConvite, FormMembro } from "./forms";
 
@@ -24,7 +24,7 @@ export default async function PaginaEquipe() {
 
       {admin && (
         <Cartao className="mb-6">
-          <h2 className="mb-4 font-semibold">Convidar pessoa</h2>
+          <CabecalhoPainel titulo="Convidar pessoa" icone="conversa" tom="marca" />
           <FormConvite />
           {!!convites?.length && (
             <div className="mt-6 border-t border-slate-100 pt-4">

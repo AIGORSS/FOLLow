@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Icone, type NomeIcone } from "@/components/icone";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -89,7 +90,47 @@ export function AreaTexto({ rotulo, erro, dica, className, id, name, ...props }:
 }
 
 export function Cartao({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cx("rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm", className)} {...props} />;
+  return <div className={cx("painel p-4 sm:p-6", className)} {...props} />;
+}
+
+export type TomPainel = "marca" | "verde" | "ambar" | "vermelho" | "violeta" | "grafite";
+
+/** Cabeçalho dos painéis: ícone em chip colorido, título, contador em selo e atalho à direita. */
+export function CabecalhoPainel({
+  titulo, icone, tom = "marca", contagem, descricao, acao, acoes, className,
+}: {
+  titulo: string;
+  icone?: NomeIcone;
+  tom?: TomPainel;
+  contagem?: number;
+  descricao?: ReactNode;
+  acao?: { href: string; rotulo: string; discreta?: boolean };
+  /** Botões à direita (no lugar do atalho). */
+  acoes?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx("mb-4 flex flex-wrap items-center gap-3", className)}>
+      {icone && <span aria-hidden className={`chip-painel chip-${tom}`}><Icone nome={icone} className="h-[18px] w-[18px]" /></span>}
+      <div className="min-w-0 flex-1">
+        <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold leading-tight tracking-tight">
+          {titulo}
+          {contagem != null && contagem > 0 && (
+            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700">{contagem}</span>
+          )}
+        </h2>
+        {descricao && <p className="mt-0.5 text-xs text-slate-500">{descricao}</p>}
+      </div>
+      {acoes && <div className="flex shrink-0 flex-wrap justify-end gap-2">{acoes}</div>}
+      {acao && (
+        <Link href={acao.href}
+          className={cx("inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors",
+            acao.discreta ? "text-slate-500 hover:bg-slate-100 hover:text-slate-700" : "bg-marca-50 text-marca-700 hover:bg-marca-100")}>
+          {acao.rotulo}{!acao.discreta && <Icone nome="seta" className="h-3.5 w-3.5" />}
+        </Link>
+      )}
+    </div>
+  );
 }
 
 export function Cabecalho({ titulo, descricao, acoes }: { titulo: string; descricao?: string; acoes?: ReactNode }) {

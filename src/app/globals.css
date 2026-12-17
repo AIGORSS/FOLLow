@@ -121,6 +121,7 @@ body {
     .hover\:bg-green-50:hover { background-color: rgb(20 83 45 / 0.3); }
     .hover\:bg-green-100:hover { background-color: rgb(20 83 45 / 0.5); }
     .hover\:bg-red-50:hover { background-color: rgb(127 29 29 / 0.28); }
+    .hover\:bg-marca-100:hover { background-color: rgb(30 64 175 / 0.45); }
     .hover\:bg-marca-50:hover, .aria-\[current\=page\]\:bg-marca-50[aria-current="page"] { background-color: rgb(30 64 175 / 0.25); }
     .hover\:text-marca-700:hover, .aria-\[current\=page\]\:text-marca-700[aria-current="page"], .aria-\[current\=page\]\:text-marca-600[aria-current="page"] { color: #93c5fd; }
     .aria-selected\:text-marca-700[aria-selected="true"], .aria-checked\:text-marca-700[aria-checked="true"] { color: #93c5fd; }
@@ -256,3 +257,55 @@ html[data-texto="grande"] { font-size: 112.5%; }
   .cockpit-segmento, .cockpit-coluna, .cockpit-coluna-baixo, .ao-vivo::after { animation: none; }
 }
 @media print { .cockpit { background: none; color: inherit; box-shadow: none; } }
+
+/*
+ * Painéis (Cartao e listas): cantos de 16 px, borda clara, sombra suave em camadas e um
+ * brilho fino no topo. Os que são links sobem 1 px ao passar o mouse.
+ */
+@layer components {
+  .painel {
+    border-radius: 1rem;
+    border: 1px solid var(--color-slate-200);
+    background-color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -20px rgb(15 23 42 / 0.28);
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  }
+  a.painel:hover, .painel-hover:hover {
+    transform: translateY(-1px);
+    border-color: var(--color-slate-300);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 4px rgb(15 23 42 / 0.05), 0 18px 40px -20px rgb(15 23 42 / 0.35);
+  }
+  /* Chip do ícone no cabeçalho do painel */
+  .chip-painel {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: 0.75rem; color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 14px -6px var(--chip-sombra, rgb(37 99 235 / 0.7));
+  }
+  .chip-marca { background-image: linear-gradient(135deg, #60a5fa, #2563eb); --chip-sombra: rgb(37 99 235 / 0.7); }
+  .chip-verde { background-image: linear-gradient(135deg, #4ade80, #16a34a); --chip-sombra: rgb(22 163 74 / 0.6); }
+  .chip-ambar { background-image: linear-gradient(135deg, #fbbf24, #ea580c); --chip-sombra: rgb(234 88 12 / 0.6); }
+  .chip-vermelho { background-image: linear-gradient(135deg, #f87171, #dc2626); --chip-sombra: rgb(220 38 38 / 0.6); }
+  .chip-violeta { background-image: linear-gradient(135deg, #a78bfa, #7c3aed); --chip-sombra: rgb(124 58 237 / 0.6); }
+  .chip-grafite { background-image: linear-gradient(135deg, #64748b, #1e293b); --chip-sombra: rgb(15 23 42 / 0.5); }
+  /* Barra de progresso com degradê e brilho */
+  .barra-progresso {
+    background-image: linear-gradient(90deg, var(--barra-de, #60a5fa), var(--barra-ate, #2563eb));
+    box-shadow: 0 0 12px -2px var(--barra-ate, #2563eb);
+  }
+}
+@media screen {
+  :root[data-tema="escuro"] .painel {
+    background-color: #111a2b;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 14px 36px -20px rgb(0 0 0 / 0.75);
+  }
+  :root[data-tema="escuro"] a.painel:hover, :root[data-tema="escuro"] .painel-hover:hover {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.85);
+  }
+}
+@media print {
+  .painel { box-shadow: none; border-radius: 0.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel { transition: none; }
+  a.painel:hover, .painel-hover:hover { transform: none; }
+}

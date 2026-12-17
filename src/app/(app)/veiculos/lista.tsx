@@ -113,7 +113,7 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
       ) : (
         <>
           {/* Computador: tabela. */}
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white lg:block">
+          <div className="hidden overflow-hidden painel lg:block">
             <table className="w-full table-fixed text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
@@ -163,7 +163,7 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
           {/* Celular e tablet: cartões. */}
           <ul className="grid gap-2 sm:grid-cols-2 lg:hidden">
             {visiveis.map((l) => (
-              <li key={l.id} className="rounded-xl border border-slate-200 bg-white p-3">
+              <li key={l.id} className="painel p-3">
                 <Link href={`/veiculos/${l.id}`} className="flex items-center gap-3 hover:text-marca-700">
                   <LogoMarca marca={l.marca} />
                   <span className="min-w-0 flex-1">

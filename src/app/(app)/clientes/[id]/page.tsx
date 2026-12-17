@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import type { Cliente, Veiculo } from "@/lib/tipos";
 import { linkWhatsApp } from "@/lib/validacao";
-import { Alerta, BotaoLink, Cabecalho, Cartao, Vazio } from "@/components/ui";
+import { Alerta, BotaoLink, Cabecalho, Cartao, Vazio, CabecalhoPainel } from "@/components/ui";
 import { FormCliente } from "../form-cliente";
 import { ExcluirCliente } from "../excluir";
 import { AnonimizarCliente } from "../privacidade-cliente";
@@ -59,7 +59,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
           <ul className="grid gap-3 sm:grid-cols-2">
             {lista.map((v) => (
               <li key={v.id}>
-                <Link href={`/veiculos/${v.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-500">
+                <Link href={`/veiculos/${v.id}`} className="block painel p-4 hover:border-marca-500">
                   <CartaoVeiculo veiculo={v} foto={fotos.get(v.id)} compacto />
                 </Link>
               </li>
@@ -70,13 +70,13 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
       </section>
 
       <Cartao>
-        <h2 className="mb-4 font-semibold">Cadastro</h2>
+        <CabecalhoPainel titulo="Cadastro" icone="nota" tom="marca" />
         <FormCliente cliente={c} somenteLeitura={!editavel} />
       </Cartao>
 
       {podeEditarCadastros(perfil.papel) && (
         <Cartao className="mt-6 flex flex-col gap-3">
-          <h2 className="font-semibold">Dados pessoais (LGPD)</h2>
+          <CabecalhoPainel titulo="Dados pessoais (LGPD)" icone="pasta" tom="grafite" className="mb-0" />
           <p className="text-sm text-slate-600">
             Se o cliente pedir: baixe tudo o que a oficina guarda sobre ele (acesso e portabilidade) ou, só o administrador,
             anonimize o cadastro (exclusão). Os registros do serviço ficam pelo prazo da lei.
