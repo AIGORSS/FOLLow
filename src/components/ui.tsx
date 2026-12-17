@@ -110,7 +110,7 @@ export function CabecalhoPainel({
   className?: string;
 }) {
   return (
-    <div className={cx("mb-4 flex flex-wrap items-start gap-3", className)}>
+    <div className={cx("mb-4 flex flex-wrap items-center gap-3", className)}>
       {icone && <span aria-hidden className={`chip-painel chip-${tom}`}><Icone nome={icone} className="h-[18px] w-[18px]" /></span>}
       <div className="min-w-0 flex-1">
         <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold leading-tight tracking-tight">
