@@ -39,11 +39,14 @@ No ambiente de testes, as atualizações automáticas da tela (Realtime) falhara
 
 ## Prioridade média
 
-### 5. Desempenho do banco (avisos do Supabase)
-- **4 políticas de acesso** recalculam o usuário a cada linha (`perfis_select`, `perfis_update`, `eventos_update`, `eventos_delete`). Trocar `auth.uid()` por `(select auth.uid())` deixa as consultas bem mais rápidas com volume.
-- **8 tabelas com políticas permissivas duplicadas** (checklist_modelos, cotacoes, fornecedores, orcamento_itens, orcamentos, os_tarefas, pecas, servicos_catalogo): juntar em uma política por ação.
-- **54 chaves estrangeiras sem índice**: criar índices nas mais consultadas (atendimento_id, oficina_id, cliente_id, veiculo_id).
-- **3 índices sem uso**: avaliar e remover.
+### 5. Desempenho do banco (avisos do Supabase) — ✅ feito
+Migração `20270106000000_desempenho_banco.sql`, já aplicada em produção. As regras de acesso continuam as mesmas; o que mudou é como o banco as avalia:
+- As 4 políticas (`perfis_select`, `perfis_update`, `eventos_update`, `eventos_delete`) agora usam `(select auth.uid())`, avaliado uma vez por consulta.
+- Nas 8 tabelas com políticas duplicadas, a política "for all" de edição virou três (insert/update/delete) com as mesmas condições. Cada leitura passa a avaliar uma política só.
+- Criados 56 índices nas chaves estrangeiras, o que acelera as junções, os filtros por oficina e as exclusões em cascata.
+- Os índices de próxima revisão e de garantia ficaram: o pós-venda usa os dois, e eles só aparecem como "sem uso" porque ainda há poucos atendimentos.
+
+O Advisor de desempenho não mostra mais nenhum aviso. Sobram apenas os informes de "índice ainda não usado", esperados para índices recém-criados.
 
 ### 6. Tempo de carregamento das telas
 A média ficou perto de 3 s no modo de desenvolvimento (em produção é menor). As telas mais pesadas são o Painel, o Financeiro e o Atendimento. Sugestões:
