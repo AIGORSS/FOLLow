@@ -14,6 +14,10 @@ export type Perfil = {
   papel: Papel;
   ativo: boolean;
   comissao_pct?: number;
+  pode_ver_financeiro?: boolean;
+  pode_ver_indicadores?: boolean;
+  pode_editar_precos?: boolean;
+  pode_excluir_lancamentos?: boolean;
 };
 
 export type Cliente = {

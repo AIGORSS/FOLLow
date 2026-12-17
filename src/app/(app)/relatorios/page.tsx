@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { exigirPermissao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { duracaoMinutos, tempoMedioMinutos, textoDuracao } from "@/lib/checklist";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
@@ -34,8 +33,7 @@ type Indicadores = {
 const dataBr = (dia: string) => dia.split("-").reverse().join("/");
 
 export default async function Relatorios({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
-  const { supabase, perfil } = await exigirPerfil();
-  if (!podeEditarCadastros(perfil.papel)) redirect("/");
+  const { supabase } = await exigirPermissao("indicadores");
   const { periodo } = await searchParams;
   const p = intervalo(periodo, hojeBrasilia());
   const ant = periodoAnterior(p);

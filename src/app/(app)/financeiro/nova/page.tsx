@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { exigirPermissao } from "@/lib/sessao";
 import { hojeBrasilia } from "@/lib/relatorios";
 import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
 import { FormDespesa } from "./form";
@@ -8,8 +7,7 @@ import { FormDespesa } from "./form";
 export const metadata: Metadata = { title: "Nova despesa" };
 
 export default async function NovaDespesa() {
-  const { supabase, perfil } = await exigirPerfil();
-  if (!podeEditarCadastros(perfil.papel)) redirect("/");
+  const { supabase } = await exigirPermissao("financeiro");
   const { data: fornecedores } = await supabase.from("fornecedores").select("id, nome").order("nome");
   return (
     <>

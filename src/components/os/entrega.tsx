@@ -33,8 +33,8 @@ export function DadosOS({
 }
 
 export function Pagamentos({
-  atendimentoId, pagamentos, totalAprovado, encerrado,
-}: { atendimentoId: string; pagamentos: Pagamento[]; totalAprovado: number; encerrado: boolean }) {
+  atendimentoId, pagamentos, totalAprovado, podeExcluir,
+}: { atendimentoId: string; pagamentos: Pagamento[]; totalAprovado: number; podeExcluir: boolean }) {
   const router = useRouter();
   const [estado, acao] = useFormLimpo(registrarPagamento.bind(null, atendimentoId));
   const [forma, setForma] = useState<FormaPagamento | "">("");
@@ -66,13 +66,13 @@ export function Pagamentos({
               <span className="flex items-center gap-3">
                 <span className="font-semibold tabular-nums">{moeda(Number(p.valor))}</span>
                 <a href={`/recibo/${atendimentoId}?pagamento=${p.id}`} target="_blank" rel="noreferrer" className="text-xs font-medium text-marca-700 underline">Recibo</a>
-                {!encerrado && (
+                {podeExcluir && (
                   <button
                     type="button"
                     disabled={pendente}
                     className="text-xs font-medium text-red-700 underline"
                     onClick={() => {
-                      if (!confirm("Excluir este pagamento?")) return;
+                      if (!confirm("Excluir este pagamento? A exclusão fica registrada.")) return;
                       iniciar(async () => {
                         const r = await excluirPagamento(p.id);
                         setErro(r.erro ?? null);

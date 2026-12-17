@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COOKIE_SUPORTE, type SuporteAtual } from "@/lib/suporte";
 import type { Papel, Perfil } from "@/lib/tipos";
+import { permissoesDe, type Permissao } from "@/lib/permissoes";
 
 /** Usuário logado + perfil (pode não ter perfil ainda). Memoizado por requisição. */
 export const obterSessao = cache(async () => {
@@ -33,7 +34,7 @@ export const obterSessao = cache(async () => {
 
   const { data: perfil } = await supabase
     .from("perfis")
-    .select("id, oficina_id, nome, email, papel, ativo, oficinas(nome)")
+    .select("id, oficina_id, nome, email, papel, ativo, pode_ver_financeiro, pode_ver_indicadores, pode_editar_precos, pode_excluir_lancamentos, oficinas(nome)")
     .eq("id", userId)
     .maybeSingle();
 
@@ -53,6 +54,14 @@ export async function exigirPerfil() {
   // Sem oficina visível = oficina ainda em análise (ou recusada): a tela de boas-vindas explica.
   if (!sessao.perfil || !sessao.perfil.ativo || !sessao.perfil.oficinas) redirect("/bem-vindo");
   return { ...sessao, perfil: sessao.perfil };
+}
+
+/** Exige a permissão (administrador sempre tem); sem ela, volta para o Painel. */
+export async function exigirPermissao(permissao: Permissao) {
+  const sessao = await exigirPerfil();
+  const permissoes = permissoesDe(sessao.perfil);
+  if (!permissoes[permissao]) redirect("/");
+  return { ...sessao, permissoes };
 }
 
 export const podeEditarCadastros = (papel: Papel) =>

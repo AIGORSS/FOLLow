@@ -5,14 +5,16 @@ import { redirect } from "next/navigation";
 import { esquemaDespesa, linhasDespesa } from "@/lib/financeiro";
 import { lerForm } from "@/lib/esquemas";
 import { hojeBrasilia } from "@/lib/relatorios";
-import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
+import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
+import { permissoesDe, type Permissao } from "@/lib/permissoes";
 import type { EstadoForm } from "@/lib/tipos";
 
 const FORMAS = ["dinheiro", "pix", "debito", "credito", "boleto", "outro"];
 
-async function exigirBalcao() {
+async function exigirBalcao(permissao: Permissao = "financeiro") {
   const sessao = await exigirPerfil();
-  if (!podeEditarCadastros(sessao.perfil.papel)) throw new Error("Você não tem permissão para esta ação.");
+  const p = permissoesDe(sessao.perfil);
+  if (!p.financeiro || !p[permissao]) throw new Error("Você não tem permissão para esta ação.");
   return sessao;
 }
 
@@ -58,7 +60,7 @@ export async function reabrirDespesa(id: string): Promise<{ erro?: string }> {
 }
 
 export async function excluirDespesa(id: string): Promise<{ erro?: string }> {
-  const { supabase } = await exigirBalcao();
+  const { supabase } = await exigirBalcao("excluir");
   const { error } = await supabase.from("despesas").delete().eq("id", id);
   if (error) return { erro: mensagemErroBanco(error) };
   atualizar();

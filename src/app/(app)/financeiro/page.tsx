@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { exigirPermissao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
 import { diaCurto, hojeBrasilia, intervalo, periodoAnterior, serieDiaria, variacao } from "@/lib/relatorios";
@@ -24,14 +23,17 @@ type Aberto = {
   clientes: { nome: string } | null; veiculos: { placa: string } | null;
   orcamentos: { status: string; total_aprovado: number | null }[]; pagamentos: { valor: number }[];
 };
+type Excluido = {
+  id: string; tipo: "despesa" | "pagamento"; descricao: string; valor: number; data_lancamento: string | null;
+  atendimento_id: string | null; excluido_em: string; perfis: { nome: string } | null;
+};
 type Comissao = { mecanico_id: string; nome: string; comissao_pct: number; servicos: number; base: number; valor: number };
 
 /** Dia em Brasília (AAAA-MM-DD) de um instante. */
 const diaBrasilia = (iso: string) => new Date(Date.parse(iso) - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 export default async function Financeiro({ searchParams }: { searchParams: Promise<{ periodo?: string; salvo?: string }> }) {
-  const { supabase, perfil } = await exigirPerfil();
-  if (!podeEditarCadastros(perfil.papel)) redirect("/");
+  const { supabase, perfil, permissoes } = await exigirPermissao("financeiro");
   const admin = perfil.papel === "admin";
   const { periodo, salvo } = await searchParams;
   const hoje = hojeBrasilia();
@@ -43,7 +45,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const ateAnt = new Date(Date.parse(`${ant.fim}T03:00:00Z`) + 86400000).toISOString();
   const campos = "id, descricao, categoria, valor, vencimento, pago_em, forma, observacao, fornecedores(nome)";
 
-  const [{ data: recebidos }, { data: pagas }, { data: abertas }, { data: atendimentos }, comissoes, { data: recebidosAnt }, { data: pagasAnt }] = await Promise.all([
+  const [{ data: recebidos }, { data: pagas }, { data: abertas }, { data: atendimentos }, comissoes, { data: recebidosAnt }, { data: pagasAnt }, { data: excluidos }] = await Promise.all([
     supabase.from("pagamentos").select("id, valor, forma, recebido_em, atendimento_id, atendimentos(numero)")
       .gte("recebido_em", de).lt("recebido_em", ate).order("recebido_em", { ascending: false }).limit(2000),
     supabase.from("despesas").select(campos).gte("pago_em", p.inicio).lte("pago_em", p.fim).order("pago_em", { ascending: false }).limit(2000),
@@ -55,6 +57,10 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     admin ? supabase.rpc("comissoes", { p_inicio: p.inicio, p_fim: p.fim }) : Promise.resolve({ data: null }),
     supabase.from("pagamentos").select("valor").gte("recebido_em", deAnt).lt("recebido_em", ateAnt).limit(5000),
     supabase.from("despesas").select("valor").gte("pago_em", ant.inicio).lte("pago_em", ant.fim).limit(5000),
+    admin
+      ? supabase.from("lancamentos_excluidos").select("id, tipo, descricao, valor, data_lancamento, atendimento_id, excluido_em, perfis(nome)")
+          .order("excluido_em", { ascending: false }).limit(20)
+      : Promise.resolve({ data: null }),
   ]);
 
   const entradas = (recebidos ?? []) as unknown as Recebimento[];
@@ -119,7 +125,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           {contas.length === 0 ? (
             <p className="text-sm text-slate-500">Nenhuma conta em aberto. <Link href="/financeiro/nova" className="font-medium text-marca-700 underline">Cadastrar despesa</Link></p>
           ) : (
-            <ul className="divide-y divide-slate-100">{contas.map((d) => <LinhaConta key={d.id} d={d} situacao={situacaoDespesa(d, hoje)} />)}</ul>
+            <ul className="divide-y divide-slate-100">{contas.map((d) => <LinhaConta key={d.id} d={d} situacao={situacaoDespesa(d, hoje)} podeExcluir={permissoes.excluir} />)}</ul>
           )}
         </Cartao>
       </section>
@@ -224,10 +230,39 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           {saidas.length === 0 ? (
             <p className="text-sm text-slate-500">Nenhuma despesa paga no período.</p>
           ) : (
-            <ul className="divide-y divide-slate-100">{saidas.map((d) => <LinhaConta key={d.id} d={d} situacao="paga" />)}</ul>
+            <ul className="divide-y divide-slate-100">{saidas.map((d) => <LinhaConta key={d.id} d={d} situacao="paga" podeExcluir={permissoes.excluir} />)}</ul>
           )}
         </Cartao>
       </section>
+
+      {admin && !!excluidos?.length && (
+        <section id="excluidos" className="mt-8 scroll-mt-20">
+          <CabecalhoPainel titulo="Lançamentos excluídos" icone="alerta" tom="vermelho" contagem={excluidos.length} className="mb-3"
+            descricao={<>Despesas e pagamentos apagados por alguém da equipe (últimos 20). Quem pode excluir é definido em{" "}
+              <Link href="/equipe" className="font-medium text-marca-700 underline">Equipe</Link>.</>} />
+          <Cartao>
+            <ul className="divide-y divide-slate-100">
+              {(excluidos as unknown as Excluido[]).map((x) => (
+                <li key={x.id} className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {x.atendimento_id
+                        ? <Link href={`/atendimentos/${x.atendimento_id}`} className="hover:underline">{x.descricao}</Link>
+                        : x.descricao}
+                    </p>
+                    <p className="text-slate-500">
+                      {x.tipo === "despesa" ? "Despesa" : "Pagamento recebido"}
+                      {x.data_lancamento && ` de ${dataBR(x.data_lancamento)}`}
+                      {` · excluído por ${x.perfis?.nome ?? "pessoa removida"} em ${new Date(x.excluido_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}`}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums text-red-700 line-through decoration-1">{moeda(Number(x.valor))}</span>
+                </li>
+              ))}
+            </ul>
+          </Cartao>
+        </section>
+      )}
     </>
   );
 }

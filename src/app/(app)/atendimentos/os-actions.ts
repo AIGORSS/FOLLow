@@ -9,6 +9,7 @@ import { localParaIso } from "@/lib/os";
 import { agendarEmails } from "@/lib/notificacoes-email";
 import { agendarPush } from "@/lib/push";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
+import { permissoesDe } from "@/lib/permissoes";
 import type { EstadoForm, ItemChecklist, ModeloChecklist, Pertence, StatusAtendimento } from "@/lib/tipos";
 
 type Resultado = { erro?: string };
@@ -238,7 +239,8 @@ export async function registrarPagamento(atendimentoId: string, _: EstadoForm, f
 }
 
 export async function excluirPagamento(pagamentoId: string): Promise<Resultado> {
-  const { supabase } = await exigirEditor();
+  const { supabase, perfil } = await exigirEditor();
+  if (!permissoesDe(perfil).excluir) return { erro: "Você não tem permissão para excluir lançamentos. Peça ao administrador." };
   const { data, error } = await supabase.from("pagamentos").delete().eq("id", pagamentoId).select("atendimento_id");
   if (error) return { erro: mensagemErroBanco(error) };
   if (data?.[0]) await revalidar(data[0].atendimento_id);

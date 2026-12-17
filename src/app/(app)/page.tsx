@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { permissoesDe } from "@/lib/permissoes";
 import { atrasado } from "@/lib/os";
 import { moeda } from "@/lib/orcamento";
 import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
@@ -46,6 +47,7 @@ export default async function Painel() {
   // O mecânico começa pelas próprias OS.
   if (perfil.papel === "mecanico") redirect("/minhas");
   const editor = podeEditarCadastros(perfil.papel);
+  const perm = permissoesDe(perfil);
   const agora = new Date().getTime();
 
   const { data: abertos } = await supabase
@@ -153,7 +155,7 @@ export default async function Painel() {
     [contarPv("pendencia"), "serviço a lembrar", "serviços a lembrar"],
     [contarPv("garantia"), "garantia vencendo", "garantias vencendo"],
   ].filter(([n]) => Number(n) > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
-  const { data: contasHoje } = editor
+  const { data: contasHoje } = editor && perm.financeiro
     ? await supabase.from("despesas").select("valor").is("pago_em", null).lte("vencimento", hojeDia).limit(500)
     : { data: null };
   const contasVencendo = (contasHoje ?? []).length;
@@ -163,7 +165,7 @@ export default async function Painel() {
   const faltamParaOs = repor.filter((i) => i.paraOs > Math.max(0, i.saldo)).length;
 
   // Cards de resumo: ticket do mês, orçamentos sem resposta há mais de 2 dias, peças abaixo do mínimo.
-  const { data: indMes } = editor
+  const { data: indMes } = editor && perm.indicadores
     ? await supabase.rpc("indicadores", { p_inicio: inicioDoMes(hojeDia), p_fim: hojeDia })
     : { data: null };
   const mes = indMes as { ticket_medio: number | null; entregues: number; com_previsao: number; no_prazo: number } | null;
@@ -188,6 +190,7 @@ export default async function Painel() {
   const meta = dadosOficina?.meta_faturamento_mensal ? Number(dadosOficina.meta_faturamento_mensal) : null;
   const recebidoMes = ((dono?.[1].data ?? []) as { valor: number }[]).reduce((s, p) => s + Number(p.valor), 0);
   const progresso = meta ? progressoMeta(recebidoMes, meta, hojeDia) : null;
+  const colunaDinheiro = !!(progresso && meta) || perm.financeiro;
   const passos = dono
     ? primeirosPassos({
         temContato: !!(dadosOficina?.telefone && dadosOficina?.endereco),
@@ -282,13 +285,15 @@ export default async function Painel() {
       {passos && <PrimeirosPassos passos={passos} />}
 
       {editor && (
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className={`mb-6 grid grid-cols-2 gap-3 sm:gap-4 ${perm.indicadores ? "xl:grid-cols-4" : ""}`}>
+          {perm.indicadores && <>
           <Indicador rotulo="Ticket médio do mês" icone="dinheiro" tom="violeta" href="/relatorios?periodo=mes"
             valor={mes?.ticket_medio ? moeda(Number(mes.ticket_medio)) : "—"}
             dica={`${mes?.entregues ?? 0} ${mes?.entregues === 1 ? "veículo entregue" : "veículos entregues"}`} />
           <Indicador rotulo="Entregues no prazo" icone="relogio" tom="verde" href="/relatorios?periodo=mes"
             valor={mes?.com_previsao ? `${Math.round((mes.no_prazo / mes.com_previsao) * 100)}%` : "—"}
             dica={mes?.com_previsao ? `${mes.no_prazo} de ${mes.com_previsao} com previsão, neste mês` : "Nenhuma entrega com previsão neste mês"} />
+          </>}
           <Indicador rotulo="Orçamentos parados" icone="nota" tom="ambar" destaque={parados.length > 0}
             href={parados.length === 1 ? `/atendimentos/${parados[0].atendimento_id}?aba=orcamento` : "/atendimentos"}
             valor={parados.length} dica="sem resposta há mais de 2 dias" />
@@ -300,7 +305,7 @@ export default async function Painel() {
       {editor && (
         // 1º o que pede ação agora; depois números; por último o dinheiro do período.
         // Em monitor largo (2xl) as três partes ficam lado a lado, sem rolar para ver o dinheiro.
-        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr] 2xl:grid-cols-[5fr_4fr_4fr]">
+        <div className={`grid items-start gap-6 lg:grid-cols-[3fr_2fr] ${colunaDinheiro ? "2xl:grid-cols-[5fr_4fr_4fr]" : "2xl:grid-cols-[5fr_4fr]"}`}>
           <PrecisaAtencao itens={atencao} pendencias={pendencias} />
           <div className="flex flex-col gap-6">
             <Cartao>
@@ -350,6 +355,7 @@ export default async function Painel() {
             )}
           </div>
 
+        {colunaDinheiro && (
         <div className="grid items-start gap-6 lg:col-span-2 lg:grid-cols-2 2xl:col-span-1 2xl:grid-cols-1">
           {progresso && meta && (
             <Cartao>
@@ -391,8 +397,10 @@ export default async function Painel() {
             </Cartao>
           )}
 
+          {perm.financeiro && (
           <Cartao>
-            <CabecalhoPainel titulo="Recebido nos últimos 7 dias" icone="grafico" tom="violeta" acao={{ href: "/relatorios", rotulo: "Indicadores" }} />
+            <CabecalhoPainel titulo="Recebido nos últimos 7 dias" icone="grafico" tom="violeta"
+              acao={perm.indicadores ? { href: "/relatorios", rotulo: "Indicadores" } : { href: "/financeiro", rotulo: "Financeiro" }} />
             <p className="mb-3 text-3xl font-bold tracking-tight tabular-nums">{moeda(totalSemana)}</p>
             <ColunasToque
               titulo="Recebido por dia nos últimos 7 dias"
@@ -403,7 +411,9 @@ export default async function Painel() {
               vazio="Nenhum recebimento nos últimos 7 dias."
             />
           </Cartao>
+          )}
         </div>
+        )}
         </div>
       )}
     </>
