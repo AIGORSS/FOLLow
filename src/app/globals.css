@@ -25,21 +25,29 @@ body {
 }
 
 /* ---- Carregamento: carrinho andando (components/carregando.tsx) ---- */
-.carro-estrada { stroke: var(--color-slate-300); animation: carro-estrada 0.5s linear infinite; }
-.carro-vento line { stroke: var(--color-slate-300); animation: carro-vento 0.9s ease-out infinite; }
-.carro-corpo { animation: carro-balancar 0.45s ease-in-out infinite; }
-.carro-vidro { fill: #bae6fd; }
-:root[data-tema="escuro"] .carro-vidro { fill: #475569; }
-.carro-caixa { fill: var(--color-slate-50); }
-.carro-roda { transform-box: fill-box; transform-origin: center; animation: carro-roda 0.5s linear infinite; }
-@keyframes carro-estrada { to { stroke-dashoffset: 16; } }
-@keyframes carro-roda { to { transform: rotate(360deg); } }
-@keyframes carro-balancar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
-@keyframes carro-vento {
-  0% { transform: translateX(0); opacity: 0; }
-  30% { opacity: 1; }
-  100% { transform: translateX(-10px); opacity: 0; }
+.logo-animado { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.logo-animado-simbolo { position: relative; width: 4rem; height: 4rem; }
+.logo-animado-simbolo svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 8px 18px rgb(37 99 235 / 0.35)); }
+.logo-animado-grande .logo-animado-simbolo { width: 5rem; height: 5rem; }
+.logo-animado-fundo { transform-box: fill-box; transform-origin: center; animation: logo-respirar 2.4s ease-in-out infinite; }
+.logo-animado-a { stroke-dasharray: 1 2; animation: logo-desenhar-a 2.4s cubic-bezier(.6,0,.3,1) infinite; }
+.logo-animado-seta { stroke-dasharray: 1 2; animation: logo-desenhar-seta 2.4s cubic-bezier(.6,0,.3,1) infinite; }
+.logo-animado-onda { position: absolute; inset: 0; border-radius: 24%; background: #2563eb; animation: logo-onda 2.4s ease-out infinite; }
+.logo-animado-nome { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: var(--color-slate-900); }
+.logo-animado-grande .logo-animado-nome { font-size: 1.6rem; }
+.logo-animado-barra {
+  position: relative; overflow: hidden; width: 5.5rem; height: 3px; border-radius: 9999px; background: var(--color-slate-200);
 }
+.logo-animado-barra::after {
+  content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #2563eb, transparent);
+  animation: logo-barra 1.2s ease-in-out infinite;
+}
+@keyframes logo-desenhar-a { 0% { stroke-dashoffset: 1.05; } 40%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1.05; } }
+@keyframes logo-desenhar-seta { 0%, 30% { stroke-dashoffset: 1.05; } 60%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1.05; } }
+@keyframes logo-respirar { 0%, 100% { transform: scale(1); } 60% { transform: scale(1.04); } }
+@keyframes logo-onda { 0%, 55% { transform: scale(1); opacity: 0; } 60% { opacity: 0.35; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes logo-barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* Só aparece se a espera passar de um instante (evita piscar em telas rápidas). */
 .carregando-surgir { animation: surgir 0.2s ease-out 0.15s both; }
@@ -57,7 +65,8 @@ body {
 @media print { .abertura { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .carro-animado * { animation: none !important; }
+  .logo-animado *, .logo-animado *::after { animation: none !important; }
+  .logo-animado-a, .logo-animado-seta { stroke-dasharray: none; }
 }
 
 /*
