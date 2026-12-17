@@ -99,7 +99,7 @@ export function ListaTarefas({
                 {editor && !encerrado && t.tipo === "servico" && (
                   <select
                     aria-label={`Responsável por ${t.descricao}`}
-                    className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm"
+                    className="min-h-11 campo-moderno px-2 text-sm"
                     value={t.mecanico_id ?? ""}
                     disabled={ocupado}
                     onChange={(e) => executar(t.id, () => atribuirTarefa(t.id, e.target.value || null), "Responsável atualizado.")}

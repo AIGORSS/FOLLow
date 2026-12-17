@@ -4,7 +4,7 @@ import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { ESTADOS, dataBR, mensagemCobranca, nomeCiclo, prazoTexto, type EstadoLicenca } from "@/lib/licenca";
 import { linkWhatsApp } from "@/lib/validacao";
-import { Alerta, Cartao, Etiqueta, Vazio } from "@/components/ui";
+import { Alerta, Cartao, Etiqueta, Vazio, CabecalhoPainel } from "@/components/ui";
 import { BotaoCobrar } from "../gestao-forms";
 import type { Config } from "../tipos";
 
@@ -82,7 +82,7 @@ export default async function PaginaCobrancas() {
       )}
       {cobradas.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold">Cobradas nos últimos 3 dias</h2>
+          <CabecalhoPainel titulo="Cobradas nos últimos 3 dias" icone="dinheiro" tom="ambar" className="mb-0" />
           <p className="text-sm text-slate-600">Aguardando pagamento. Registre o pagamento na página da oficina.</p>
           <ul className="mt-3 flex flex-col gap-2">{cobradas.map((c) => <li key={c.oficina_id}><Item c={c} /></li>)}</ul>
         </section>

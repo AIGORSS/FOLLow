@@ -22,7 +22,7 @@ function Campo({ nome, valor }: { nome: string; valor: string }) {
     <div className="mt-2">
       <p className="text-xs font-semibold text-slate-600">{nome}</p>
       <div className="mt-1 flex gap-2">
-        <input readOnly value={valor} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+        <input readOnly value={valor} className="min-w-0 flex-1 campo-moderno px-2 py-2 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
         <button
           type="button"
           className="botao-3d botao-3d-claro min-h-10 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-50"

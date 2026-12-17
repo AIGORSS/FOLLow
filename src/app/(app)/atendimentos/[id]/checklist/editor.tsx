@@ -930,7 +930,7 @@ export function EditorChecklist({
                       value={a.tipo}
                       onFocus={() => selecionarAvaria(k)}
                       onChange={(e) => alterarAvaria(k, { tipo: e.target.value as TipoAvaria })}
-                      className="min-h-10 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm"
+                      className="min-h-10 flex-1 campo-moderno px-2 text-sm"
                     >
                       {(Object.keys(NOMES_AVARIA) as TipoAvaria[]).map((t) => <option key={t} value={t}>{NOMES_AVARIA[t]}</option>)}
                     </select>
@@ -1119,7 +1119,7 @@ export function EditorChecklist({
                   );
                 })()}
                 <button type="button" onClick={() => navigator.clipboard?.writeText(link.url)}
-                  className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">
+                  className="botao-3d botao-3d-claro min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold">
                   Copiar link
                 </button>
                 <button type="button" onClick={enviarParaAssinar} disabled={gerandoLink}

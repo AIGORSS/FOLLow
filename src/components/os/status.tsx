@@ -48,7 +48,7 @@ export function MudarStatus({
     // Botão "Mudar etapa" no cabeçalho do atendimento: abre a lista de destinos com comentário opcional.
     return (
       <details ref={ref} id="mudar-etapa" className="relative" onToggle={manterNaTela}>
-        <summary className="botao-3d botao-3d-claro inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
+        <summary className="botao-3d botao-3d-claro inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
           {pendente ? "Salvando…" : <>Mudar etapa <span aria-hidden>▾</span></>}
         </summary>
         <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
@@ -108,7 +108,7 @@ export function MudarStatus({
       <div className="flex flex-col gap-2 sm:flex-row">
         <select
           aria-label="Novo status"
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm sm:w-64"
+          className="min-h-11 campo-moderno px-3 text-sm sm:w-64"
           value={destino}
           onChange={(e) => setDestino(e.target.value as StatusAtendimento)}
         >

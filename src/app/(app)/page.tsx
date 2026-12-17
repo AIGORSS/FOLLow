@@ -280,7 +280,7 @@ export default async function Painel() {
             <Cartao>
               <CabecalhoPainel titulo="Agenda de hoje" icone="calendario" tom="marca" contagem={agendaHoje.length} acao={{ href: "/agenda", rotulo: "Abrir agenda" }} />
               {agendaHoje.length === 0 ? (
-                <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+                <div className="flex flex-col items-start gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
                   Nenhum horário marcado para hoje.
                   <Link href="/agenda/novo" className="font-semibold text-marca-700 hover:underline">+ Marcar horário</Link>
                 </div>
@@ -303,7 +303,7 @@ export default async function Painel() {
                         ) : a.status === "faltou" ? (
                           <span className="shrink-0 text-sm font-semibold text-red-700">Faltou</span>
                         ) : (
-                          <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="botao-3d botao-3d-claro inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:border-marca-500 hover:text-marca-700">
+                          <Link href={`/atendimentos/novo?agendamento=${a.id}`} className="botao-3d botao-3d-claro inline-flex min-h-9 shrink-0 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold hover:border-marca-500 hover:text-marca-700">
                             Chegou
                           </Link>
                         )}

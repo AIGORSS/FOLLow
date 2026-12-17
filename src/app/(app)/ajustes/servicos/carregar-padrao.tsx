@@ -11,7 +11,7 @@ export function CarregarPadrao({ vazio }: { vazio: boolean }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <p className="text-slate-600">
         {vazio ? "Comece pelo catálogo padrão: " : "Faltou algum serviço comum? "}
         {CATALOGO_PADRAO.length} serviços em grupos (Suspensão, Freios, Motor…), sem preço. Os que você já tem não mudam.

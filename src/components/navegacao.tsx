@@ -168,7 +168,7 @@ export function NavInferior({
               ))}
             </div>
             {plataforma && (
-              <Link href="/plataforma" className="botao-3d botao-3d-claro mt-2 flex min-h-11 items-center justify-center rounded-xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
+              <Link href="/plataforma" className="botao-3d botao-3d-claro mt-2 flex min-h-11 items-center justify-center rounded-2xl border border-dashed border-marca-600 text-sm font-semibold text-marca-700 hover:bg-marca-50">
                 Gerenciar plataforma
               </Link>
             )}

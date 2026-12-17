@@ -5,7 +5,8 @@ import { exigirPerfil } from "@/lib/sessao";
 import type { ModeloChecklist } from "@/lib/tipos";
 import { MODELOS_PRONTOS } from "@/lib/checklist";
 import { TIPOS_VEICULO } from "@/lib/tipos";
-import { BotaoLink, Cabecalho, Etiqueta } from "@/components/ui";
+import { BotaoLink, Cabecalho, CabecalhoPainel, Etiqueta, IconeLinha } from "@/components/ui";
+import { Icone } from "@/components/icone";
 
 export const metadata: Metadata = { title: "Modelos de check-list" };
 
@@ -24,7 +25,8 @@ export default async function PaginaModelos() {
       <ul className="divide-y divide-slate-100 overflow-hidden painel">
         {modelos.map((m) => (
           <li key={m.id}>
-            <Link href={`/ajustes/modelos/${m.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+            <Link href={`/ajustes/modelos/${m.id}`} className="linha-lista">
+                <IconeLinha icone="check" tom="verde" />
               <div>
                 <p className="font-medium">{m.nome}</p>
                 <p className="text-sm text-slate-500">
@@ -33,20 +35,21 @@ export default async function PaginaModelos() {
                 </p>
               </div>
               {m.padrao && <Etiqueta cor="laranja">Padrão</Etiqueta>}
-            </Link>
+              <Icone nome="seta" className="seta-linha" />
+              </Link>
           </li>
         ))}
       </ul>
 
-      <h2 className="mb-2 mt-8 font-semibold">Modelos prontos</h2>
+      <CabecalhoPainel titulo="Modelos prontos" icone="nota" tom="violeta" className="mb-2 mt-8" />
       <p className="mb-3 text-sm text-slate-600">
         Comece de um modelo por tipo de serviço. Itens com medição (ex.: sulco do pneu em mm) marcam
         Atenção ou Problema sozinhos conforme o valor digitado.
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="min-w-0 flex-1 flex flex-wrap gap-2">
         {MODELOS_PRONTOS.filter((p) => !modelos.some((m) => m.nome.toLowerCase() === p.nome.toLowerCase())).map((p) => (
           <Link key={p.id} href={`/ajustes/modelos/novo?pronto=${p.id}`}
-            className="botao-3d botao-3d-claro inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
+            className="botao-3d botao-3d-claro inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold hover:bg-slate-100">
             + {p.nome}
           </Link>
         ))}

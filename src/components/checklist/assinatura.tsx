@@ -134,11 +134,11 @@ function AssinaturaTelaCheia({ onPronto, onFechar }: { onPronto: (c: HTMLCanvasE
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         <button type="button" onClick={onFechar}
-          className="botao-3d botao-3d-claro min-h-12 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700">
+          className="botao-3d botao-3d-claro min-h-12 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700">
           Cancelar
         </button>
         <button type="button" onClick={limpar}
-          className="botao-3d botao-3d-claro min-h-12 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700">
+          className="botao-3d botao-3d-claro min-h-12 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700">
           Limpar
         </button>
         <button type="button" disabled={vazia} onClick={() => onPronto(canvas.current!)}
@@ -183,11 +183,11 @@ export function CampoAssinatura({ ref }: { ref: Ref<AssinaturaHandle> }) {
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => setTelaCheia(true)}
-          className="botao-3d botao-3d-claro inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800">
+          className="botao-3d botao-3d-claro inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800">
           <span aria-hidden>⤢</span> Assinar em tela cheia
         </button>
         <button type="button" onClick={limpar} disabled={vazia}
-          className="botao-3d botao-3d-claro inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50">
+          className="botao-3d botao-3d-claro inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50">
           Limpar
         </button>
       </div>

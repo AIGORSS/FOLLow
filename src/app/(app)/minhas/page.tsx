@@ -6,7 +6,7 @@ import { carregarDecisoes, carregarPessoas, carregarSugestoes, carregarTarefas }
 import { ItensNaoAutorizados, SugerirAdicional } from "@/components/os/autorizacao";
 import { STATUS_ENCERRADOS, type StatusAtendimento } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
-import { Cabecalho, Cartao, Placa, Vazio } from "@/components/ui";
+import { Cabecalho, Cartao, Placa, Vazio, CabecalhoPainel } from "@/components/ui";
 import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { ListaTarefas } from "@/components/os/tarefas";
 import { MudarStatus } from "@/components/os/status";
@@ -155,7 +155,7 @@ export default async function MinhasOS() {
 
       {disponiveis.length > 0 && (
         <>
-          <h2 className="mb-3 mt-8 text-lg font-semibold">Disponíveis (sem responsável)</h2>
+          <CabecalhoPainel titulo="Disponíveis (sem responsável)" icone="chave" tom="ambar" className="mb-3 mt-8" />
           <div className="flex flex-col gap-4">{disponiveis.map((l) => bloco(l, false))}</div>
         </>
       )}

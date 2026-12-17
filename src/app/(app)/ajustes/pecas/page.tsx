@@ -4,7 +4,8 @@ import { moeda, precoComMargem } from "@/lib/orcamento";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { limparBusca } from "@/lib/validacao";
 import { pendenciasPeca } from "@/lib/fiscal";
-import { BotaoLink, Cabecalho, Etiqueta, Vazio } from "@/components/ui";
+import { BotaoLink, Cabecalho, Etiqueta, IconeLinha, Vazio } from "@/components/ui";
+import { Icone } from "@/components/icone";
 
 export const metadata: Metadata = { title: "Peças" };
 
@@ -39,15 +40,19 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
       <form role="search" className="mb-4">
         {soPendentes && <input type="hidden" name="fiscal" value="pendente" />}
         <label htmlFor="q" className="sr-only">Buscar</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Buscar por descrição, código ou marca"
-          className="min-h-11 w-full campo-moderno px-3 text-base sm:text-sm" />
+        <span className="relative block">
+          <Icone nome="busca" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="Buscar por descrição, código ou marca"
+            className="min-h-11 w-full campo-moderno pl-9 pr-3 text-base sm:text-sm" />
+        </span>
       </form>
       {itens.length === 0 ? <Vazio titulo={soPendentes && !q ? "Todas as peças ativas têm NCM e origem" : q ? "Nenhuma peça encontrada" : "Nenhuma peça cadastrada"} /> : (
         <ul className="divide-y divide-slate-100 overflow-hidden painel">
           {itens.map((p) => (
             <li key={p.id}>
-              <Link href={`/ajustes/pecas/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
-                <div className="min-w-0">
+              <Link href={`/ajustes/pecas/${p.id}`} className="linha-lista">
+                <IconeLinha icone="peca" tom="marca" />
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{p.descricao}</p>
                   <p className="truncate text-sm text-slate-500">{[p.codigo, p.marca].filter(Boolean).join(" · ") || "—"}</p>
                 </div>
@@ -59,6 +64,7 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
                     <p className="text-xs text-slate-500 tabular-nums">custo {moeda(p.custo)}</p>
                   </div>
                 </div>
+                <Icone nome="seta" className="seta-linha" />
               </Link>
             </li>
           ))}

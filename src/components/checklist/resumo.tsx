@@ -105,7 +105,7 @@ export function ResumoChecklist({ dados, midia, href }: { dados: Dados; midia: M
         </div>
       )}
 
-      <a href={href} className="botao-3d botao-3d-claro inline-flex min-h-10 w-fit items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">
+      <a href={href} className="botao-3d botao-3d-claro inline-flex min-h-10 w-fit items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800">
         Ver check-list completo
       </a>
     </div>

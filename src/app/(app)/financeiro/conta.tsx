@@ -59,7 +59,7 @@ export function LinhaConta({ d, situacao }: { d: Despesa; situacao: SituacaoDesp
           <>
             <label className="sr-only" htmlFor={`forma-${d.id}`}>Pago com</label>
             <select id={`forma-${d.id}`} value={forma} onChange={(e) => setForma(e.target.value as FormaPagamento)}
-              className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+              className="min-h-11 campo-moderno px-2 text-sm">
               {(Object.keys(NOMES_FORMA) as FormaPagamento[]).map((f) => <option key={f} value={f}>{NOMES_FORMA[f]}</option>)}
             </select>
             <button type="button" disabled={pendente} className="min-h-11 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60"

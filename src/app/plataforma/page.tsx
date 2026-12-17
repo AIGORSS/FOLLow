@@ -6,7 +6,7 @@ import { ESTADOS, faixaSaude, mensagemCobranca, prazoTexto, ultimoAcessoTexto } 
 import { linkWhatsApp } from "@/lib/validacao";
 import { chavePublicaPush, pushConfigurado } from "@/lib/push";
 import { AvisosAparelho } from "@/components/avisos-aparelho";
-import { Alerta, Cartao, Etiqueta } from "@/components/ui";
+import { Alerta, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { ChavesPush } from "./chaves-push";
 import type { Config, OficinaLista, Resumo } from "./tipos";
 
@@ -70,7 +70,7 @@ export default async function VisaoGeral() {
       </section>
 
       <section>
-        <h2 className="text-lg font-bold">Precisam de atenção</h2>
+        <CabecalhoPainel titulo="Precisam de atenção" icone="alerta" tom="ambar" className="mb-0" />
         {atencao.length === 0 ? (
           <p className="mt-2 text-sm text-slate-600">Nenhuma oficina vencendo, vencida ou bloqueada. 👍</p>
         ) : (
@@ -114,7 +114,7 @@ export default async function VisaoGeral() {
 
       {esfriando.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold">Esfriando</h2>
+          <CabecalhoPainel titulo="Esfriando" icone="relogio" tom="grafite" className="mb-0" />
           <p className="text-sm text-slate-600">Oficinas usando pouco o app. Um contato agora evita o cancelamento.</p>
           <ul className="mt-3 grid gap-2 md:grid-cols-2">
             {esfriando.map((o) => {
@@ -137,7 +137,7 @@ export default async function VisaoGeral() {
       )}
 
       <section className="max-w-xl">
-        <h2 className="mb-2 text-lg font-bold">Notificações neste aparelho</h2>
+        <CabecalhoPainel titulo="Notificações neste aparelho" icone="celular" tom="marca" className="mb-2" />
         {pushConfigurado() ? <AvisosAparelho chavePublica={chavePublicaPush()} /> : <ChavesPush />}
         <p className="mt-2 text-xs text-slate-500">Você é avisado quando uma oficina pede acesso ou quando uma licença vence.</p>
       </section>

@@ -6,13 +6,13 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 const variantes = {
   primario: "botao-3d-primario bg-marca-600 text-white disabled:bg-marca-500/60",
-  secundario: "botao-3d-claro bg-white text-slate-800 border border-slate-300 hover:bg-slate-50",
+  secundario: "botao-3d-claro bg-white text-slate-800 border border-slate-200 hover:bg-slate-50",
   perigo: "botao-3d-claro bg-white text-red-700 border border-red-300 hover:bg-red-50",
   fantasma: "text-slate-700 hover:bg-slate-100",
 };
 type Variante = keyof typeof variantes;
 const baseBotao =
-  "botao-3d inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold min-h-11 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600";
+  "botao-3d inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold min-h-11 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600";
 
 /** Se a tela pede outra cor de fundo (ex.: verde em "Concluir"), ela vence a cor padrão da variante. */
 function classesBotao(variante: Variante, className?: string) {
@@ -35,7 +35,7 @@ export function BotaoLink({
 }
 
 const baseInput =
-  "w-full rounded-lg border bg-white px-3 py-2.5 text-base sm:text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-marca-500";
+  "campo-moderno w-full px-3 py-2.5 text-base sm:text-sm min-h-11";
 
 type CampoBase = { rotulo: string; erro?: string; dica?: string; className?: string };
 
@@ -62,7 +62,7 @@ export function Campo({ rotulo, erro, dica, className, id, name, ...props }: Cam
         name={name}
         aria-invalid={erro ? true : undefined}
         aria-describedby={erro ? `${campoId}-erro` : undefined}
-        className={cx(baseInput, erro ? "border-red-400" : "border-slate-300")}
+        className={cx(baseInput, erro ? "border-red-400" : "")}
         {...props}
       />
     </Envolver>
@@ -73,7 +73,7 @@ export function Selecao({ rotulo, erro, dica, className, id, name, children, ...
   const campoId = id ?? name ?? rotulo;
   return (
     <Envolver rotulo={rotulo} erro={erro} dica={dica} id={campoId} className={className}>
-      <select id={campoId} name={name} className={cx(baseInput, erro ? "border-red-400" : "border-slate-300")} {...props}>
+      <select id={campoId} name={name} className={cx(baseInput, erro ? "border-red-400" : "")} {...props}>
         {children}
       </select>
     </Envolver>
@@ -84,7 +84,7 @@ export function AreaTexto({ rotulo, erro, dica, className, id, name, ...props }:
   const campoId = id ?? name ?? rotulo;
   return (
     <Envolver rotulo={rotulo} erro={erro} dica={dica} id={campoId} className={className}>
-      <textarea id={campoId} name={name} rows={3} className={cx(baseInput, erro ? "border-red-400" : "border-slate-300")} {...props} />
+      <textarea id={campoId} name={name} rows={3} className={cx(baseInput, erro ? "border-red-400" : "")} {...props} />
     </Envolver>
   );
 }
@@ -133,6 +133,24 @@ export function CabecalhoPainel({
   );
 }
 
+const TINTAS: Record<TomPainel, string> = {
+  marca: "bg-marca-50 text-marca-600",
+  verde: "bg-green-50 text-green-600",
+  ambar: "bg-amber-50 text-amber-600",
+  vermelho: "bg-red-50 text-red-600",
+  violeta: "bg-violet-50 text-violet-600",
+  grafite: "bg-slate-100 text-slate-500",
+};
+
+/** Ícone suave (quadrado arredondado tingido) para o início de linhas de lista. */
+export function IconeLinha({ icone, tom = "grafite", className }: { icone: NomeIcone; tom?: TomPainel; className?: string }) {
+  return (
+    <span aria-hidden className={cx("inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", TINTAS[tom], className)}>
+      <Icone nome={icone} className="h-5 w-5" />
+    </span>
+  );
+}
+
 export function Cabecalho({ titulo, descricao, acoes }: { titulo: string; descricao?: string; acoes?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -147,11 +165,18 @@ export function Cabecalho({ titulo, descricao, acoes }: { titulo: string; descri
 
 export function Alerta({ tipo = "erro", children }: { tipo?: "erro" | "sucesso" | "info"; children: ReactNode }) {
   const cores = {
-    erro: "border-red-200 bg-red-50 text-red-800",
-    sucesso: "border-green-200 bg-green-50 text-green-800",
-    info: "border-sky-200 bg-sky-50 text-sky-900",
-  };
-  return <div role={tipo === "erro" ? "alert" : "status"} className={cx("rounded-lg border px-4 py-3 text-sm", cores[tipo])}>{children}</div>;
+    erro: { caixa: "border-red-200 bg-red-50 text-red-800", icone: "alerta" as const, chip: "text-red-600" },
+    sucesso: { caixa: "border-green-200 bg-green-50 text-green-800", icone: "check" as const, chip: "text-green-600" },
+    info: { caixa: "border-sky-200 bg-sky-50 text-sky-900", icone: "nota" as const, chip: "text-sky-600" },
+  }[tipo];
+  return (
+    <div role={tipo === "erro" ? "alert" : "status"} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm", cores.caixa)}>
+      <span aria-hidden className={cx("mt-px inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/70", cores.chip)}>
+        <Icone nome={cores.icone} className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1 self-center">{children}</div>
+    </div>
+  );
 }
 
 export function Etiqueta({ children, cor = "cinza" }: { children: ReactNode; cor?: "cinza" | "laranja" | "verde" | "vermelho" }) {

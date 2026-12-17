@@ -6,7 +6,7 @@ import { moeda } from "@/lib/orcamento";
 import { ESTADOS, FORMAS_PAGAMENTO, MODULOS, dataBR, faixaSaude, mensagemCobranca, nomeCiclo, prazoTexto, ultimoAcessoTexto, usoPct, usoTexto, type EstadoLicenca, type Saude } from "@/lib/licenca";
 import { formatarTelefone, linkWhatsApp } from "@/lib/validacao";
 import { NOMES_PAPEIS, type Papel } from "@/lib/tipos";
-import { Cartao, Etiqueta } from "@/components/ui";
+import { Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { descontosDe, type Config, type Plano } from "../../tipos";
 import { FormAplicarCupom, FormEncerrar, FormPreco, FormSuporte } from "../../gestao-forms";
 import { ExcluirPagamento, FormBloqueio, FormLicenca, FormNota, FormPagamento } from "./forms";
@@ -96,7 +96,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao className="lg:col-span-2">
-          <h2 className="font-bold">Licença</h2>
+          <CabecalhoPainel titulo="Licença" icone="chave" tom="marca" className="mb-0" />
           <p className="mt-1 text-sm text-slate-600">
             {o.plano ?? "Sem plano"} · {o.em_teste ? "teste grátis" : `${moeda(o.preco_mensal)}/mês${o.ciclo_meses > 1 ? ` (${nomeCiclo(o.ciclo_meses).toLowerCase()} ${moeda(o.valor_ciclo)})` : ""}`} ·{" "}
             {o.licenca_ate ? `válida até ${dataBR(o.licenca_ate)} (${prazoTexto(o.dias)})` : "sem vencimento"}
@@ -116,7 +116,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
 
         <div className="flex flex-col gap-4">
           <Cartao>
-            <h2 className="font-bold">Uso do plano</h2>
+            <CabecalhoPainel titulo="Uso do plano" icone="grafico" tom="violeta" className="mb-0" />
             <div className="mt-3 flex flex-col gap-3">
               <Barra rotulo="Usuários ativos" uso={o.usuarios} limite={o.max_usuarios} />
               <Barra rotulo="Atendimentos no mês" uso={o.atendimentos_mes} limite={o.max_atendimentos_mes} />
@@ -132,7 +132,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
             </ul>
           </Cartao>
           <Cartao>
-            <h2 className="mb-3 font-bold">Bloqueio</h2>
+            <CabecalhoPainel titulo="Bloqueio" icone="alerta" tom="vermelho" className="mb-3" />
             <FormBloqueio oficina={o.id} bloqueada={o.bloqueada} motivo={o.bloqueio_motivo} />
           </Cartao>
         </div>
@@ -140,7 +140,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao>
-          <h2 className="font-bold">Preço e cobrança</h2>
+          <CabecalhoPainel titulo="Preço e cobrança" icone="dinheiro" tom="verde" className="mb-0" />
           <p className="mt-1 text-sm text-slate-600">
             {ajustado
               ? <>Plano {moeda(o.preco_plano)} → <strong>{moeda(o.preco_mensal)}/mês</strong>{o.desconto_pct ? ` (−${o.desconto_pct}% até ${dataBR(o.desconto_ate)})` : ""}{o.desconto_motivo ? ` · ${o.desconto_motivo}` : ""}</>
@@ -155,7 +155,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
 
         <Cartao>
           <div className="flex items-start justify-between gap-2">
-            <h2 className="font-bold">Saúde</h2>
+            <CabecalhoPainel titulo="Saúde" icone="alvo" tom="verde" className="mb-0" />
             {o.saude && <Etiqueta cor={fx.cor}>{o.saude.nota} · {fx.rotulo}</Etiqueta>}
           </div>
           {o.saude && (
@@ -180,7 +180,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
         </Cartao>
 
         <Cartao>
-          <h2 className="font-bold">Indicação</h2>
+          <CabecalhoPainel titulo="Indicação" icone="festa" tom="violeta" className="mb-0" />
           {o.codigo_indicacao && <p className="mt-1 text-sm">Código: <span className="font-mono font-semibold">{o.codigo_indicacao}</span></p>}
           {o.indicada_por && (
             <p className="mt-2 text-sm text-slate-700">
@@ -204,7 +204,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao>
-          <h2 className="font-bold">Equipe</h2>
+          <CabecalhoPainel titulo="Equipe" icone="pessoas" tom="marca" className="mb-0" />
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {o.equipe.map((p) => (
               <li key={p.email} className={p.ativo ? "" : "text-slate-400"}>
@@ -218,7 +218,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
           )}
         </Cartao>
         <Cartao>
-          <h2 className="font-bold">Pagamentos</h2>
+          <CabecalhoPainel titulo="Pagamentos" icone="dinheiro" tom="verde" className="mb-0" />
           {o.pagamentos.length === 0 ? (
             <p className="mt-2 text-sm text-slate-500">Nenhum pagamento registrado.</p>
           ) : (
@@ -243,7 +243,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
           )}
         </Cartao>
         <Cartao>
-          <h2 className="font-bold">Histórico</h2>
+          <CabecalhoPainel titulo="Histórico" icone="relogio" tom="grafite" className="mb-0" />
           <div className="mt-3"><FormNota oficina={o.id} /></div>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
             {o.eventos.map((e, i) => (
@@ -259,14 +259,14 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
       <div className="grid gap-4 lg:grid-cols-3">
         {o.acesso === "liberada" && (
           <Cartao>
-            <h2 className="mb-3 font-bold">Suporte</h2>
+            <CabecalhoPainel titulo="Suporte" icone="conversa" tom="ambar" className="mb-3" />
             <FormSuporte oficina={o.id} />
           </Cartao>
         )}
         <Cartao>
-          <h2 className="font-bold">Dados da oficina</h2>
+          <CabecalhoPainel titulo="Dados da oficina" icone="pasta" tom="grafite" className="mb-0" />
           <p className="mt-1 text-sm text-slate-600">Baixe tudo o que a oficina tem no AutoSyn (clientes, veículos, atendimentos, orçamentos, financeiro…) num arquivo. Fica registrado no histórico.</p>
-          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="botao-3d botao-3d-claro mt-3 inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
+          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="botao-3d botao-3d-claro mt-3 inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
             Exportar dados (JSON)
           </a>
         </Cartao>

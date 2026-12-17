@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Botao, Cartao, Selecao } from "@/components/ui";
+import { Botao, CabecalhoPainel, Cartao, Selecao } from "@/components/ui";
 import { avisar } from "@/components/toast";
 import { mensagemPedido, quantidade } from "@/lib/estoque";
 import { lerDecimal } from "@/lib/orcamento";
@@ -34,6 +34,7 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
   return (
     <div className="flex flex-col gap-4">
       <Cartao>
+        <CabecalhoPainel titulo="Itens do pedido" icone="peca" tom="marca" contagem={marcados.size} descricao="Marque as peças e ajuste a quantidade" className="mb-2" />
         <ul className="divide-y divide-slate-100">
           {itens.map((i) => (
             <li key={i.id} className="flex items-center gap-3 py-3">
@@ -52,13 +53,14 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
               <label className="sr-only" htmlFor={`q-${i.id}`}>Quantidade de {i.descricao}</label>
               <input id={`q-${i.id}`} inputMode="decimal" value={qtd[i.id] ?? ""} disabled={!marcados.has(i.id)}
                 onChange={(e) => setQtd({ ...qtd, [i.id]: e.target.value })}
-                className="min-h-11 w-20 rounded-lg border border-slate-300 bg-white px-2 text-center text-base tabular-nums disabled:opacity-50" />
+                className="min-h-11 w-20 campo-moderno px-2 text-center text-base tabular-nums disabled:opacity-50" />
             </li>
           ))}
         </ul>
       </Cartao>
 
       <Cartao className="flex flex-col gap-3">
+        <CabecalhoPainel titulo="Mensagem ao fornecedor" icone="conversa" tom="verde" className="mb-1" />
         {fornecedores.length > 0 ? (
           <Selecao rotulo="Fornecedor" name="fornecedor" value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)}>
             <option value="">Escolher no WhatsApp</option>

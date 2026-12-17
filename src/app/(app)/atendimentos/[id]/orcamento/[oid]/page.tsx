@@ -7,7 +7,7 @@ import {
 import { origemAtual } from "@/lib/origem";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { formatarPlaca, somenteDigitos } from "@/lib/validacao";
-import { Alerta, BotaoLink, Cabecalho, Cartao, Etiqueta } from "@/components/ui";
+import { Alerta, BotaoLink, Cabecalho, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { VisualizacaoOrcamento } from "@/components/orcamento/visualizacao";
 import { EditorOrcamento } from "./editor";
 import { BotaoNovaVersao, BotaoNovoOrcamento, CompartilharOrcamento, RegistrarResposta } from "./acoes";
@@ -143,7 +143,7 @@ export default async function PaginaOrcamento({
       {orcamento.status === "enviado" && editor && (
         <Cartao className="mb-4 flex flex-col gap-3">
           <div>
-            <h2 className="font-semibold">Aguardando resposta do cliente</h2>
+            <CabecalhoPainel titulo="Aguardando resposta do cliente" icone="relogio" tom="ambar" className="mb-0" />
             <p className="text-sm text-slate-600">
               Enviado em {dataHora(orcamento.enviado_em!)}
               {orcamento.validade && ` · válido até ${data(orcamento.validade)}`}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
 import { moeda } from "@/lib/orcamento";
 import { FORMAS_PAGAMENTO, dataBR } from "@/lib/licenca";
-import { Alerta, Cartao } from "@/components/ui";
+import { Alerta, Cartao, CabecalhoPainel } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Plataforma · financeiro" };
 
@@ -71,7 +71,7 @@ export default async function PaginaFinanceiro({ searchParams }: { searchParams:
       {fin && (
         <div className="grid gap-4 lg:grid-cols-3">
           <Cartao className="lg:col-span-2">
-            <h2 className="font-bold">Recebido por mês</h2>
+            <CabecalhoPainel titulo="Recebido por mês" icone="grafico" tom="verde" className="mb-0" />
             <div className="mt-4 flex h-48 items-end gap-1.5" role="img" aria-label="Gráfico do valor recebido nos últimos 12 meses">
               {fin.meses.map((m) => (
                 <div key={m.mes} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${rotuloMes(m.mes)}: ${moeda(m.valor)} em ${m.pagamentos} pagamentos`}>
@@ -83,7 +83,7 @@ export default async function PaginaFinanceiro({ searchParams }: { searchParams:
             </div>
           </Cartao>
           <Cartao>
-            <h2 className="font-bold">Formas de pagamento</h2>
+            <CabecalhoPainel titulo="Formas de pagamento" icone="dinheiro" tom="marca" className="mb-0" />
             <p className="text-xs text-slate-500">Últimos 12 meses</p>
             {formas.length === 0 ? <p className="mt-3 text-sm text-slate-500">Sem recebimentos.</p> : (
               <ul className="mt-3 flex flex-col gap-3 text-sm">
@@ -102,13 +102,13 @@ export default async function PaginaFinanceiro({ searchParams }: { searchParams:
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold">Recebimentos</h2>
+            <CabecalhoPainel titulo="Recebimentos" icone="dinheiro" tom="verde" className="mb-0" />
             <p className="text-sm text-slate-600">{pagamentos.length} no período · {moeda(totalPeriodo)}</p>
           </div>
           <form className="flex flex-wrap items-end gap-2">
             <label className="text-sm">De<input type="date" name="de" defaultValue={de} className="ml-1 min-h-10 rounded-lg border border-slate-300 px-2" /></label>
             <label className="text-sm">Até<input type="date" name="ate" defaultValue={ate} className="ml-1 min-h-10 rounded-lg border border-slate-300 px-2" /></label>
-            <button className="botao-3d botao-3d-claro min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">Filtrar</button>
+            <button className="botao-3d botao-3d-claro min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold hover:bg-slate-100">Filtrar</button>
             <a href={`/plataforma/financeiro/exportar?de=${de}&ate=${ate}`} className="flex min-h-10 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-3 text-sm font-semibold text-white hover:bg-marca-700">
               Exportar planilha (CSV)
             </a>
@@ -116,8 +116,8 @@ export default async function PaginaFinanceiro({ searchParams }: { searchParams:
         </div>
         {pagamentos.length === 0 ? <p className="text-sm text-slate-500">Nenhum pagamento no período.</p> : (
           <div className="overflow-x-auto painel">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table className="tabela-painel w-full min-w-[640px] text-left text-sm">
+              <thead className="border-b border-slate-200 uppercase">
                 <tr><th className="px-4 py-3">Data</th><th className="px-4 py-3">Oficina</th><th className="px-4 py-3">Valor</th><th className="px-4 py-3">Forma</th><th className="px-4 py-3">Período</th><th className="px-4 py-3">Recibo</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

@@ -37,7 +37,7 @@ export function Avaliacao({ token, oficina }: { token: string; oficina: string }
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
             {nota >= 9 ? "O que você mais gostou? (opcional)" : "O que podemos melhorar? (opcional)"}
             <textarea value={comentario} onChange={(e) => setComentario(e.target.value)} rows={3} maxLength={1000}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-normal focus:outline-none focus:ring-2 focus:ring-marca-500" />
+              className="campo-moderno px-3 py-2 text-base font-normal" />
           </label>
           {erro && <Alerta>{erro}</Alerta>}
           <button type="button" disabled={pendente}
