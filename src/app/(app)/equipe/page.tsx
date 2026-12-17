@@ -4,6 +4,7 @@ import { NOMES_PAPEIS, type Convite, type Perfil } from "@/lib/tipos";
 import { Botao, Cabecalho, Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { cancelarConvite } from "./actions";
 import { FormConvite, FormMembro } from "./forms";
+import { PADRAO_ATENDENTE, PERMISSOES, permissoesDe } from "@/lib/permissoes";
 
 export const metadata: Metadata = { title: "Equipe" };
 
@@ -12,7 +13,7 @@ export default async function PaginaEquipe() {
   const admin = perfil.papel === "admin";
 
   const [{ data: membros }, { data: convites }] = await Promise.all([
-    supabase.from("perfis").select("id, nome, email, papel, ativo, comissao_pct").order("nome"),
+    supabase.from("perfis").select("id, nome, email, papel, ativo, comissao_pct, pode_ver_financeiro, pode_ver_indicadores, pode_editar_precos, pode_excluir_lancamentos").order("nome"),
     admin
       ? supabase.from("convites").select("id, email, nome, papel, expira_em, aceito_em").is("aceito_em", null).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -54,7 +55,7 @@ export default async function PaginaEquipe() {
       <ul className="flex flex-col gap-3">
         {((membros ?? []) as Perfil[]).map((m) => (
           <li key={m.id}>
-            <Cartao className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Cartao className={`flex flex-col gap-3 ${admin && m.papel === "atendente" && m.id !== perfil.id ? "" : "sm:flex-row sm:items-center sm:justify-between"}`}>
               <div className="min-w-0">
                 <p className="truncate font-medium">
                   {m.nome} {m.id === perfil.id && <span className="text-sm text-slate-500">(você)</span>}
@@ -64,9 +65,13 @@ export default async function PaginaEquipe() {
                   <Etiqueta cor="laranja">{NOMES_PAPEIS[m.papel]}</Etiqueta>
                   {!m.ativo && <Etiqueta cor="vermelho">Inativo</Etiqueta>}
                   {Number(m.comissao_pct) > 0 && <Etiqueta>Comissão {Number(m.comissao_pct).toLocaleString("pt-BR")}%</Etiqueta>}
+                  {m.papel === "atendente" && !admin && PERMISSOES.filter((p) => !permissoesDe(m)[p.chave]).map((p) => (
+                    <Etiqueta key={p.chave}>Sem: {p.rotulo.toLowerCase()}</Etiqueta>
+                  ))}
                 </div>
               </div>
-              {admin && m.id !== perfil.id && <FormMembro id={m.id} papel={m.papel} ativo={m.ativo} comissao={Number(m.comissao_pct ?? 0)} />}
+              {admin && m.id !== perfil.id && <FormMembro id={m.id} papel={m.papel} ativo={m.ativo} comissao={Number(m.comissao_pct ?? 0)}
+                permissoes={Object.fromEntries(PERMISSOES.map((p) => [p.coluna, m[p.coluna] ?? PADRAO_ATENDENTE[p.coluna]])) as Record<(typeof PERMISSOES)[number]["coluna"], boolean>} />}
             </Cartao>
           </li>
         ))}

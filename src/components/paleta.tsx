@@ -36,7 +36,7 @@ function atalhos(papel: Papel): Opcao[] {
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Abre com Ctrl+K (⌘K no Mac) ou "/" fora de campos de texto. Também pelo evento "abrir-paleta". */
-export function PaletaComandos({ papel }: { papel: Papel }) {
+export function PaletaComandos({ papel, ocultos = [] }: { papel: Papel; ocultos?: string[] }) {
   const router = useRouter();
   const caminho = usePathname();
   const [aberta, setAberta] = useState(false);
@@ -90,7 +90,7 @@ export function PaletaComandos({ papel }: { papel: Papel }) {
   }
 
   const termo = semAcento(q.trim());
-  const fixos = atalhos(papel).filter((o) => !termo || semAcento(`${o.titulo} ${o.termos ?? ""}`).includes(termo));
+  const fixos = atalhos(papel).filter((o) => !ocultos.some((h) => o.href === h || o.href.startsWith(`${h}/`))).filter((o) => !termo || semAcento(`${o.titulo} ${o.termos ?? ""}`).includes(termo));
   const opcoes: Opcao[] = [...resultados, ...fixos.slice(0, termo ? 6 : 20)];
   if (termo.length >= 2) {
     opcoes.push({ id: "buscar-tudo", titulo: `Ver todos os resultados para “${q.trim()}”`, href: `/buscar?q=${encodeURIComponent(q.trim())}`, grupo: "Buscar" });

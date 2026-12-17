@@ -2,11 +2,12 @@
 import { Campo, Selecao } from "@/components/ui";
 import { FormCatalogo } from "@/components/catalogo";
 import { ORIGENS, pendenciasPeca } from "@/lib/fiscal";
+import { PRECO_TRAVADO as TRAVADO } from "@/lib/permissoes";
 
 const CAMPOS_FISCAIS = ["ncm", "cest", "origem", "cfop", "cst_csosn", "unidade", "gtin"];
 
-export function FormPeca(props: { id: string | null; inicial: Record<string, string>; somenteLeitura?: boolean; margem: string }) {
-  const { margem, ...resto } = props;
+export function FormPeca(props: { id: string | null; inicial: Record<string, string>; somenteLeitura?: boolean; margem: string; travarPrecos?: boolean }) {
+  const { margem, travarPrecos, ...resto } = props;
   return (
     <FormCatalogo tabela="pecas" {...resto} campos={(v, e) => {
       const faltam = pendenciasPeca({ ncm: v.ncm || null, origem: v.origem ? Number(v.origem) : null });
@@ -16,9 +17,10 @@ export function FormPeca(props: { id: string | null; inicial: Record<string, str
           <Campo rotulo="Descrição" name="descricao" required defaultValue={v.descricao} erro={e.descricao} className="sm:col-span-2" placeholder="Ex.: Pastilha de freio dianteira" />
           <Campo rotulo="Código" name="codigo" defaultValue={v.codigo} erro={e.codigo} />
           <Campo rotulo="Marca" name="marca" defaultValue={v.marca} erro={e.marca} />
-          <Campo rotulo="Custo (R$)" name="custo" required inputMode="decimal" defaultValue={v.custo} erro={e.custo} placeholder="0,00" />
+          <Campo rotulo="Custo (R$)" name="custo" required inputMode="decimal" defaultValue={v.custo} erro={e.custo} placeholder="0,00"
+            readOnly={travarPrecos} dica={travarPrecos ? TRAVADO : undefined} />
           <Campo rotulo="Preço de venda (R$)" name="preco_venda" inputMode="decimal" defaultValue={v.preco_venda} erro={e.preco_venda}
-            dica={`Em branco: custo + margem padrão de ${margem}%`} />
+            readOnly={travarPrecos} dica={travarPrecos ? TRAVADO : `Em branco: custo + margem padrão de ${margem}%`} />
           <Campo rotulo="Estoque mínimo" name="estoque_minimo" inputMode="decimal" defaultValue={v.estoque_minimo} erro={e.estoque_minimo} />
           <details open={abrir} className="group rounded-lg border border-slate-200 sm:col-span-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-2 text-sm font-semibold">

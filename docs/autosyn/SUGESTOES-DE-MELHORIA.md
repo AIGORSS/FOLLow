@@ -16,7 +16,10 @@ A base está saudável. As sugestões abaixo são de produto, segurança e desem
 
 ## Prioridade alta
 
-### 1. Permissões configuráveis por perfil
+### 1. Permissões configuráveis por perfil ✅ feito
+Em **Equipe**, cada atendente tem 4 permissões: *Ver financeiro*, *Ver indicadores*, *Alterar preços* e *Excluir lançamentos*. As três primeiras começam ligadas (como era antes); excluir começa desligado. O banco confere as mesmas regras (`tem_permissao`), e toda despesa ou pagamento excluído aparece para o administrador em **Financeiro → Lançamentos excluídos**, com quem excluiu e quando.
+
+Texto original da sugestão:
 Hoje o perfil **Atendente** enxerga e altera Financeiro (inclusive o botão **Excluir** em despesas), Indicadores, Equipe e Ajustes. Em muitas oficinas, o dono não quer que o balcão veja faturamento e margem nem que apague lançamentos.
 - Sugestão: em Equipe, uma lista simples de permissões por pessoa (ver financeiro, excluir lançamentos, ver indicadores, mexer em ajustes e preços).
 - Mínimo imediato: esconder o botão "Excluir despesa" de quem não é administrador e registrar quem excluiu.

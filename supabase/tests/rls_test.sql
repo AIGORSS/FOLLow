@@ -603,7 +603,7 @@ select pg_temp.igual(((public.indicadores(current_date - 400, current_date - 300
 select pg_temp.esperar_erro($$select public.indicadores(current_date, current_date - 1)$$, 'Período inválido');
 select pg_temp.esperar_erro($$select public.indicadores(current_date - 500, current_date)$$, 'Período inválido');
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');
-select pg_temp.esperar_erro($$select public.indicadores(current_date - 2, current_date + 2)$$, 'Apenas administradores');
+select pg_temp.esperar_erro($$select public.indicadores(current_date - 2, current_date + 2)$$, 'não tem permissão');
 select pg_temp.como('00000000-0000-0000-0000-00000000000b');
 select pg_temp.igual(((public.indicadores(current_date - 2, current_date + 2))->>'faturamento')::numeric::bigint, 0, 'oficina B não vê o faturamento de A');
 reset role;
@@ -849,6 +849,55 @@ select pg_temp.igual((select count(*) from public.despesas), 0, 'oficina B não 
 select pg_temp.igual((select count(*) from public.comissoes(current_date - 1, current_date + 1) where base > 0), 0, 'oficina B não vê comissões de A');
 select pg_temp.esperar_erro(format($$insert into public.despesas (oficina_id, descricao, valor, vencimento) values (%L, 'X', 1, current_date)$$, :'ofa'), 'row-level security');
 reset role;
+
+-- ===================== Permissões por perfil =====================
+reset role;
+update public.perfis set papel = 'atendente' where id = '00000000-0000-0000-0000-00000000000c';
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.despesas), 1, 'atendente vê despesas por padrão');
+select pg_temp.igual((select count(*) from (select public.tem_permissao('excluir') p) x where not p), 1, 'excluir lançamentos começa desligado');
+select pg_temp.esperar_erro(format($$delete from public.despesas where id = %L$$, :'desp'), 'não tem permissão para excluir lançamentos');
+select pg_temp.esperar_erro($$update public.perfis set pode_excluir_lancamentos = true where id = auth.uid()$$, 'Só o administrador pode alterar permissões');
+update public.pecas set estoque_minimo = 5 where id = :'p_oleo';
+update public.pecas set custo = 31 where id = :'p_oleo';
+select pg_temp.igual((select count(*) from public.pecas where id = :'p_oleo' and custo = 31 and estoque_minimo = 5), 1, 'atendente muda preço por padrão');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.atendimentos (oficina_id, cliente_id, veiculo_id)
+  select public.oficina_atual(), v.cliente_id, v.id from public.veiculos v limit 1 returning id as atp \gset
+insert into public.pagamentos (oficina_id, atendimento_id, forma, valor) values (public.oficina_atual(), :'atp', 'pix', 50) returning id as pgp \gset
+update public.perfis set pode_ver_financeiro = false, pode_ver_indicadores = false, pode_editar_precos = false
+  where id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.despesas), 0, 'sem permissão de financeiro não vê despesas');
+select pg_temp.esperar_erro($$insert into public.despesas (descricao, valor, vencimento) values ('X', 1, current_date)$$, 'row-level security');
+select pg_temp.esperar_erro($$select public.indicadores(current_date - 2, current_date + 2)$$, 'não tem permissão');
+select pg_temp.esperar_erro(format($$update public.pecas set custo = 1 where id = %L$$, :'p_oleo'), 'alterar preços');
+select pg_temp.esperar_erro(format($$update public.pecas set preco_venda = 99 where id = %L$$, :'p_oleo'), 'alterar preços');
+select pg_temp.esperar_erro(format($$delete from public.pecas where id = %L$$, :'p_oleo'), 'excluir itens do catálogo');
+update public.pecas set estoque_minimo = 6 where id = :'p_oleo';
+select pg_temp.igual((select count(*) from public.pecas where id = :'p_oleo' and estoque_minimo = 6 and custo = 31), 1, 'sem permissão de preço ainda edita o resto da peça');
+select pg_temp.esperar_erro(format($$update public.servicos_catalogo set valor = 1 where oficina_id = %L$$, :'ofa'), 'alterar preços');
+select pg_temp.esperar_erro(format($$delete from public.pagamentos where id = %L$$, :'pgp'), 'não tem permissão para excluir lançamentos');
+select pg_temp.igual((select count(*) from public.lancamentos_excluidos), 0, 'atendente não vê o registro de exclusões');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.perfis set pode_excluir_lancamentos = true where id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+delete from public.pagamentos where id = :'pgp';
+select pg_temp.igual((select count(*) from public.pagamentos where id = :'pgp'), 0, 'com permissão, atendente exclui pagamento');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+delete from public.despesas where id = :'desp';
+select pg_temp.igual((select count(*) from public.lancamentos_excluidos where tipo = 'pagamento' and valor = 50 and atendimento_id = :'atp'
+  and excluido_por = '00000000-0000-0000-0000-00000000000c' and descricao like 'Pagamento da OS #% (pix)'), 1, 'exclusão do pagamento fica registrada com quem excluiu');
+select pg_temp.igual((select count(*) from public.lancamentos_excluidos where tipo = 'despesa' and descricao = 'Aluguel' and valor = 2500
+  and excluido_por = '00000000-0000-0000-0000-00000000000a'), 1, 'exclusão da despesa fica registrada');
+select pg_temp.esperar_erro($$delete from public.lancamentos_excluidos$$, 'permission denied');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.lancamentos_excluidos), 0, 'oficina B não vê exclusões de A');
+reset role;
+update public.perfis set papel = 'mecanico', pode_ver_financeiro = true, pode_ver_indicadores = true, pode_editar_precos = true, pode_excluir_lancamentos = false
+  where id = '00000000-0000-0000-0000-00000000000c';
+delete from public.atendimentos where id = :'atp';
 
 -- ===================== Check-list: assinatura remota =====================
 reset role;

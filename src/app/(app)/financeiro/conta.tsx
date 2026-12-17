@@ -17,7 +17,7 @@ const ROTULO: Record<SituacaoDespesa, { texto: string; cor: string }> = {
 };
 
 /** Linha de uma conta a pagar: pagar (escolhendo a forma), reabrir ou excluir. */
-export function LinhaConta({ d, situacao }: { d: Despesa; situacao: SituacaoDespesa }) {
+export function LinhaConta({ d, situacao, podeExcluir }: { d: Despesa; situacao: SituacaoDespesa; podeExcluir: boolean }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [pagando, setPagando] = useState(false);
@@ -74,12 +74,14 @@ export function LinhaConta({ d, situacao }: { d: Despesa; situacao: SituacaoDesp
               onClick={() => setPagando(true)}>
               Pagar
             </button>
-            <MaisAcoes rotulo={`Mais ações para ${d.descricao}`}>
-              <button type="button" disabled={pendente} className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-red-700 hover:bg-red-50"
-                onClick={() => { if (confirm(`Excluir "${d.descricao}"?`)) executar(() => excluirDespesa(d.id), "Despesa excluída."); }}>
-                Excluir
-              </button>
-            </MaisAcoes>
+            {podeExcluir && (
+              <MaisAcoes rotulo={`Mais ações para ${d.descricao}`}>
+                <button type="button" disabled={pendente} className="flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm text-red-700 hover:bg-red-50"
+                  onClick={() => { if (confirm(`Excluir "${d.descricao}"? A exclusão fica registrada.`)) executar(() => excluirDespesa(d.id), "Despesa excluída."); }}>
+                  Excluir
+                </button>
+              </MaisAcoes>
+            )}
           </>
         )}
       </div>

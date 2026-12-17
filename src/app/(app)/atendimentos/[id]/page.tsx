@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { carregarMidia } from "@/lib/midia";
 import { origemAtual } from "@/lib/origem";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
+import { permissoesDe } from "@/lib/permissoes";
 import { type Atendimento, type Checklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
 import { Alerta, BotaoLink, Cartao, Etiqueta, Placa, CabecalhoPainel } from "@/components/ui";
@@ -400,7 +401,7 @@ export default async function DetalheAtendimento({
             <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
             <Etiqueta cor={COR_SITUACAO_FINANCEIRA[situacao]}>{NOMES_SITUACAO_FINANCEIRA[situacao]}</Etiqueta>
           </div>
-          <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} encerrado={entregue && !admin} />
+          <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} podeExcluir={permissoesDe(perfil).excluir && (admin || !entregue)} />
           {admin && (situacao === "em_aberto" || situacao === "parcial") && ["pronto", "entregue"].includes(atendimento.status) && (
             <AutorizarExcecao
               atendimentoId={id}

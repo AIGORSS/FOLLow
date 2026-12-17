@@ -5,6 +5,7 @@ import { esquemaConvite, errosDoZod, lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
 import { lerDecimal } from "@/lib/orcamento";
 import type { EstadoForm } from "@/lib/tipos";
+import { PERMISSOES } from "@/lib/permissoes";
 
 async function exigirAdmin() {
   const sessao = await exigirPerfil();
@@ -49,7 +50,13 @@ export async function atualizarMembro(id: string, _: EstadoForm, formData: FormD
   const comissao = lerDecimal(String(formData.get("comissao_pct") ?? "")) ?? 0;
   if (comissao < 0 || comissao > 100) return { erro: "A comissão vai de 0 a 100%." };
 
-  const { error } = await supabase.from("perfis").update({ papel, ativo, comissao_pct: Math.round(comissao * 100) / 100 }).eq("id", id);
+  // As permissões só vêm no formulário de quem é atendente; nos demais ficam como estão.
+  const permissoes = formData.has("permissoes")
+    ? Object.fromEntries(PERMISSOES.map((p) => [p.coluna, formData.get(p.coluna) === "on"]))
+    : {};
+
+  const { error } = await supabase.from("perfis")
+    .update({ papel, ativo, comissao_pct: Math.round(comissao * 100) / 100, ...permissoes }).eq("id", id);
   if (error) return { erro: mensagemErroBanco(error) };
   revalidatePath("/equipe");
   return { sucesso: "Salvo." };

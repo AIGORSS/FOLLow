@@ -2,6 +2,7 @@ import { exigirPerfil } from "@/lib/sessao";
 import { agendarEmails } from "@/lib/notificacoes-email";
 import { agendarPush, chavePublicaPush } from "@/lib/push";
 import { NOMES_PAPEIS } from "@/lib/tipos";
+import { permissoesDe, rotasSemPermissao } from "@/lib/permissoes";
 import { NavInferior, NavLateral } from "@/components/navegacao";
 import { Toasts } from "@/components/toast";
 import { RegistrarServiceWorker } from "@/components/service-worker";
@@ -27,7 +28,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     // Uso do app (saúde da oficina no painel da plataforma). No modo suporte não conta.
     suporte ? null : supabase.rpc("registrar_acesso"),
   ]);
-  const ocultos = rotasOcultas(licenca);
+  const ocultos = [...rotasOcultas(licenca), ...rotasSemPermissao(permissoesDe(perfil))];
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
   agendarPush();
@@ -93,7 +94,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <AvisosPlataforma avisos={(avisos ?? []) as AvisoPlataforma[]} />
       <Principal>{children}</Principal>
       <NavInferior papel={perfil.papel} nome={perfil.nome} papelNome={NOMES_PAPEIS[perfil.papel]} oficina={oficina} sair={sair} plataforma={adminPlataforma === true} ocultos={ocultos} />
-      <PaletaComandos papel={perfil.papel} />
+      <PaletaComandos papel={perfil.papel} ocultos={ocultos} />
       <Toasts />
     </div>
   );
