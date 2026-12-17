@@ -287,6 +287,51 @@ html[data-texto="grande"] { font-size: 112.5%; }
   .chip-vermelho { background-image: linear-gradient(135deg, #f87171, #dc2626); --chip-sombra: rgb(220 38 38 / 0.6); }
   .chip-violeta { background-image: linear-gradient(135deg, #a78bfa, #7c3aed); --chip-sombra: rgb(124 58 237 / 0.6); }
   .chip-grafite { background-image: linear-gradient(135deg, #64748b, #1e293b); --chip-sombra: rgb(15 23 42 / 0.5); }
+  /* Filtros em pílula (listas): branco com sombra leve; marcado = grafite em degradê. */
+  .filtro-pilula {
+    display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0;
+    min-height: 2.25rem; padding: 0 0.5rem 0 0.85rem; border-radius: 9999px;
+    border: 1px solid var(--color-slate-200); background-color: #fff;
+    font-size: 0.875rem; font-weight: 500; color: var(--color-slate-700);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .filtro-pilula:hover:not(:disabled) { border-color: var(--color-slate-300); box-shadow: 0 4px 12px -6px rgb(15 23 42 / 0.25); }
+  .filtro-pilula:disabled { opacity: 0.45; }
+  .filtro-pilula .filtro-contagem {
+    min-width: 1.5rem; padding: 0.05rem 0.45rem; border-radius: 9999px; text-align: center;
+    font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums;
+    background-color: var(--color-slate-100); color: var(--color-slate-600);
+  }
+  .filtro-pilula.filtro-alerta { border-color: #fcd34d; background-color: #fffbeb; color: #92400e; }
+  .filtro-pilula.filtro-alerta .filtro-contagem { background-color: #fde68a; color: #78350f; }
+  .filtro-pilula[aria-checked="true"], .filtro-pilula[aria-current="page"] {
+    border-color: transparent; color: #fff;
+    background-image: linear-gradient(135deg, #475569, #0f172a);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), 0 6px 14px -6px rgb(15 23 42 / 0.6);
+  }
+  .filtro-pilula[aria-checked="true"] .filtro-contagem, .filtro-pilula[aria-current="page"] .filtro-contagem {
+    background-color: rgb(255 255 255 / 0.18); color: #fff;
+  }
+  /* Busca e selects das listas */
+  .campo-moderno {
+    min-height: 2.5rem; border-radius: 0.75rem; border: 1px solid var(--color-slate-200);
+    background-color: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .campo-moderno:hover { border-color: var(--color-slate-300); }
+  .campo-moderno:focus { outline: none; border-color: var(--color-marca-500); box-shadow: 0 0 0 3px rgb(59 130 246 / 0.2); }
+  /* Segmentos (Em aberto / Todos) */
+  .segmentos { display: inline-flex; gap: 0.15rem; padding: 0.2rem; border-radius: 0.85rem; background-color: var(--color-slate-100); border: 1px solid var(--color-slate-200); }
+  .segmentos > * { border-radius: 0.65rem; padding: 0.35rem 0.85rem; font-size: 0.875rem; font-weight: 500; color: var(--color-slate-600); }
+  .segmentos > [aria-current="page"], .segmentos > [aria-checked="true"] { background-color: #fff; color: var(--color-slate-900); font-weight: 600; box-shadow: 0 1px 3px rgb(15 23 42 / 0.12); }
+  /* Tabelas dentro de painéis */
+  .tabela-painel thead { background-image: linear-gradient(180deg, var(--color-slate-50), transparent); }
+  .tabela-painel thead th { font-size: 0.68rem; letter-spacing: 0.06em; color: var(--color-slate-500); padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .tabela-painel tbody tr { transition: background-color 0.15s ease; }
+  .tabela-painel tbody tr:hover { background-color: rgb(239 246 255 / 0.6); }
+  /* Selo numérico (saldo, contagens) */
+  .selo-numero { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; padding: 0.15rem 0.6rem; border-radius: 0.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   /* Barra de progresso com degradê e brilho */
   .barra-progresso {
     background-image: linear-gradient(90deg, var(--barra-de, #60a5fa), var(--barra-ate, #2563eb));
@@ -297,6 +342,15 @@ html[data-texto="grande"] { font-size: 112.5%; }
   :root[data-tema="escuro"] .painel {
     background-color: #111a2b;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 14px 36px -20px rgb(0 0 0 / 0.75);
+  }
+  :root[data-tema="escuro"] .filtro-pilula, :root[data-tema="escuro"] .campo-moderno { background-color: #111a2b; }
+  :root[data-tema="escuro"] .segmentos > [aria-current="page"], :root[data-tema="escuro"] .segmentos > [aria-checked="true"] { background-color: #1e293b; }
+  :root[data-tema="escuro"] .filtro-pilula.filtro-alerta { border-color: rgb(245 158 11 / 0.45); background-color: rgb(245 158 11 / 0.12); color: #fcd34d; }
+  :root[data-tema="escuro"] .filtro-pilula.filtro-alerta .filtro-contagem { background-color: rgb(245 158 11 / 0.25); color: #fde68a; }
+  :root[data-tema="escuro"] .tabela-painel tbody tr:hover { background-color: rgb(59 130 246 / 0.08); }
+  :root[data-tema="escuro"] .bg-red-50\/40 { background-color: rgb(239 68 68 / 0.07); }
+  :root[data-tema="escuro"] .filtro-pilula[aria-checked="true"], :root[data-tema="escuro"] .filtro-pilula[aria-current="page"] {
+    background-image: linear-gradient(135deg, #3b82f6, #1d4ed8);
   }
   :root[data-tema="escuro"] a.painel:hover, :root[data-tema="escuro"] .painel-hover:hover {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.85);

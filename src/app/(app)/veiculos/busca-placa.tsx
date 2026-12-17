@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { Icone } from "@/components/icone";
 import { useState } from "react";
 import { Botao } from "@/components/ui";
 
@@ -17,6 +18,8 @@ export function BuscaPlaca({ inicial = "" }: { inicial?: string }) {
       }}
     >
       <label htmlFor="busca-veiculo" className="sr-only">Placa, marca ou modelo</label>
+      <span className="relative block min-w-0 flex-1">
+      <Icone nome="busca" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <input
         id="busca-veiculo"
         type="search"
@@ -25,8 +28,9 @@ export function BuscaPlaca({ inicial = "" }: { inicial?: string }) {
         placeholder="Placa, marca ou modelo (ex.: civic 2018)"
         autoComplete="off"
         maxLength={60}
-        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+        className="campo-moderno min-h-11 w-full min-w-0 pl-9 pr-3 text-base"
       />
+      </span>
       <Botao type="submit">Buscar</Botao>
     </form>
   );

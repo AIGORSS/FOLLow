@@ -24,7 +24,7 @@ export function CampoBusca({ inicial = "", focar = false }: { inicial?: string; 
         autoComplete="off"
         autoFocus={focar}
         enterKeyHint="search"
-        className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+        className="min-h-11 w-full campo-moderno px-3 text-base"
       />
       <Botao type="submit">Buscar</Botao>
     </form>

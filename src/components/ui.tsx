@@ -110,7 +110,7 @@ export function CabecalhoPainel({
   className?: string;
 }) {
   return (
-    <div className={cx("mb-4 flex flex-wrap items-center gap-3", className)}>
+    <div className={cx(!className?.includes("mb-") && "mb-4", "flex flex-wrap items-center gap-3", className)}>
       {icone && <span aria-hidden className={`chip-painel chip-${tom}`}><Icone nome={icone} className="h-[18px] w-[18px]" /></span>}
       <div className="min-w-0 flex-1">
         <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold leading-tight tracking-tight">
@@ -164,13 +164,48 @@ export function Etiqueta({ children, cor = "cinza" }: { children: ReactNode; cor
   return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", cores[cor])}>{children}</span>;
 }
 
-export function Vazio({ titulo, children }: { titulo: string; children?: ReactNode }) {
+export function Vazio({ titulo, children, icone = "caixa" }: { titulo: string; children?: ReactNode; icone?: NomeIcone }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <span aria-hidden className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <Icone nome={icone} className="h-6 w-6" />
+      </span>
       <p className="font-medium text-slate-800">{titulo}</p>
       {children && <div className="mt-2 text-sm text-slate-600">{children}</div>}
     </div>
   );
+}
+
+/** Cartão de indicador: chip com ícone, rótulo, número grande e dica. Vira link quando recebe href. */
+export function Indicador({
+  rotulo, valor, icone, tom = "marca", dica, href, ativo, destaque, className,
+}: {
+  rotulo: string;
+  valor: ReactNode;
+  icone: NomeIcone;
+  tom?: TomPainel;
+  dica?: ReactNode;
+  href?: string;
+  /** Filtro aplicado (anel em volta). */
+  ativo?: boolean;
+  /** Pede atenção: número em vermelho e borda tingida. */
+  destaque?: boolean;
+  className?: string;
+}) {
+  const conteudo = (
+    <>
+      <span aria-hidden className={`chip-painel chip-${tom}`}><Icone nome={icone} className="h-[18px] w-[18px]" /></span>
+      <span className="min-w-0">
+        <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">{rotulo}</span>
+        <span className={cx("mt-0.5 block text-2xl font-bold leading-tight tabular-nums", destaque && "text-red-700")}>{valor}</span>
+        {dica && <span className="block text-xs text-slate-500">{dica}</span>}
+      </span>
+    </>
+  );
+  const classes = cx("painel flex flex-col items-start gap-2 p-4 sm:flex-row sm:items-center sm:gap-3", destaque && "border-red-200", ativo && "ring-2 ring-marca-500", className);
+  return href
+    ? <Link href={href} aria-pressed={ativo} className={classes}>{conteudo}</Link>
+    : <div className={classes}>{conteudo}</div>;
 }
 
 export function Placa({ valor }: { valor: string }) {

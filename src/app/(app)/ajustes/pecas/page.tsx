@@ -40,7 +40,7 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
         {soPendentes && <input type="hidden" name="fiscal" value="pendente" />}
         <label htmlFor="q" className="sr-only">Buscar</label>
         <input id="q" name="q" defaultValue={q} placeholder="Buscar por descrição, código ou marca"
-          className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500 sm:text-sm" />
+          className="min-h-11 w-full campo-moderno px-3 text-base sm:text-sm" />
       </form>
       {itens.length === 0 ? <Vazio titulo={soPendentes && !q ? "Todas as peças ativas têm NCM e origem" : q ? "Nenhuma peça encontrada" : "Nenhuma peça cadastrada"} /> : (
         <ul className="divide-y divide-slate-100 overflow-hidden painel">

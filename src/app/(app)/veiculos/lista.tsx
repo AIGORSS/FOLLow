@@ -78,10 +78,10 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
                 aria-checked={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
                 disabled={f.id !== "todos" && n === 0 && filtro !== f.id}
-                className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium disabled:opacity-40 aria-checked:border-slate-800 aria-checked:bg-slate-800 aria-checked:text-slate-50 ${f.id === "revisao" && n ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-300 bg-white text-slate-700"}`}
+                className={`filtro-pilula ${f.id === "revisao" && n ? "filtro-alerta" : ""}`}
               >
                 {f.rotulo}
-                <span className="rounded-full bg-black/10 px-1.5 text-xs font-semibold">{n}</span>
+                <span className="filtro-contagem">{n}</span>
               </button>
             );
           })}
@@ -89,13 +89,13 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
         <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto">
           {marcas.length > 1 && (
             <select aria-label="Marca" value={marca} onChange={(e) => setMarca(e.target.value)}
-              className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+              className="campo-moderno px-3 text-sm">
               <option value="">Todas as marcas</option>
               {marcas.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           )}
           <select aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+            className="campo-moderno px-3 text-sm">
             {(Object.keys(ORDENS) as Ordem[]).map((o) => <option key={o} value={o}>{ORDENS[o].rotulo}</option>)}
           </select>
         </div>
@@ -109,13 +109,13 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
       )}
 
       {visiveis.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">Nenhum veículo com esses filtros.</p>
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">Nenhum veículo com esses filtros.</p>
       ) : (
         <>
           {/* Computador: tabela. */}
           <div className="hidden overflow-hidden painel lg:block">
-            <table className="w-full table-fixed text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <table className="tabela-painel w-full table-fixed text-sm">
+              <thead className="border-b border-slate-200 text-left font-semibold uppercase">
                 <tr>
                   <th className="w-[28%] px-3 py-2">Veículo</th>
                   <th className="w-[17%] px-3 py-2">Ficha</th>
@@ -126,7 +126,7 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {visiveis.map((l) => (
-                  <tr key={l.id} className="align-top hover:bg-slate-50">
+                  <tr key={l.id} className="align-top">
                     <td className="px-3 py-3">
                       <Link href={`/veiculos/${l.id}`} className="flex min-w-0 items-center gap-3 hover:text-marca-700">
                         <LogoMarca marca={l.marca} />
