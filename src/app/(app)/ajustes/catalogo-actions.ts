@@ -8,6 +8,7 @@ import { lerDecimal } from "@/lib/orcamento";
 import { exigirPerfil, mensagemErroBanco, podeEditarCadastros } from "@/lib/sessao";
 import type { EstadoForm } from "@/lib/tipos";
 import { somenteDigitos } from "@/lib/validacao";
+import { validarCest, validarCfop, validarGtin, validarNcm } from "@/lib/fiscal";
 
 const texto = z.string().optional().transform((v) => (v?.trim() ? v.trim() : null));
 const decimal = (rotulo: string, obrigatorio = false) =>
@@ -31,6 +32,8 @@ const inteiro = (max: number) =>
     if (n > max) { ctx.addIssue({ code: "custom", message: `Máximo ${max}` }); return z.NEVER; }
     return n;
   });
+const digitosFiscais = (valido: (v: string) => boolean, msg: string) =>
+  z.string().optional().transform((v) => somenteDigitos(v ?? "") || null).refine((v) => !v || valido(v), msg);
 const ativo = z.string().optional().transform((v) => v === "on");
 
 const ESQUEMAS = {
@@ -50,6 +53,15 @@ const ESQUEMAS = {
     custo: decimal("o custo", true),
     preco_venda: decimal("o preço de venda"),
     estoque_minimo: decimal("o estoque mínimo").transform((v) => v ?? 0),
+    ncm: digitosFiscais(validarNcm, "NCM tem 8 dígitos (ex.: 8708.30.90)"),
+    cest: digitosFiscais(validarCest, "CEST tem 7 dígitos"),
+    origem: z.string().optional().transform((v) => (v?.trim() ? Number(v) : null))
+      .refine((v) => v == null || (Number.isInteger(v) && v >= 0 && v <= 8), "Escolha a origem"),
+    cfop: digitosFiscais(validarCfop, "CFOP começa com 5 ou 6 e tem 4 dígitos"),
+    cst_csosn: digitosFiscais((v) => /^\d{2,3}$/.test(v), "CST (2 dígitos) ou CSOSN (3 dígitos)"),
+    unidade: z.string().optional().transform((v) => (v ?? "").trim().toUpperCase() || null)
+      .refine((v) => !v || /^[A-Z0-9]{1,6}$/.test(v), "Até 6 letras (ex.: UN, PC, KIT, L)"),
+    gtin: digitosFiscais(validarGtin, "Código de barras (GTIN/EAN) inválido"),
     ativo,
   }),
   fornecedores: z.object({

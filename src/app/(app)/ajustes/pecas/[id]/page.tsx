@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { numeroParaTexto } from "@/lib/orcamento";
+import { formatarNcm } from "@/lib/fiscal";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { Cabecalho, Cartao } from "@/components/ui";
 import { ExcluirCatalogo } from "@/components/catalogo";
@@ -30,6 +31,8 @@ export default async function PaginaPeca({ params }: { params: Promise<{ id: str
           custo: numeroParaTexto(p?.custo), preco_venda: numeroParaTexto(p?.preco_venda),
           estoque_minimo: p?.estoque_minimo ? numeroParaTexto(p.estoque_minimo, 0) : "",
           ativo: p && !p.ativo ? "" : "on",
+          ncm: formatarNcm(p?.ncm), cest: p?.cest ?? "", origem: p?.origem != null ? String(p.origem) : "",
+          cfop: p?.cfop ?? "", cst_csosn: p?.cst_csosn ?? "", unidade: p?.unidade ?? "", gtin: p?.gtin ?? "",
         }} />
       </Cartao>
       {p && editavel && <div className="mt-6"><ExcluirCatalogo tabela="pecas" id={p.id} rotulo="esta peça" /></div>}
