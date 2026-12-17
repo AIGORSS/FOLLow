@@ -50,12 +50,63 @@ export default async function Painel() {
   const perm = permissoesDe(perfil);
   const agora = new Date().getTime();
 
-  const { data: abertos } = await supabase
-    .from("atendimentos")
-    .select("id, numero, status, previsao_entrega, mecanico_id, clientes(nome, telefone), veiculos(placa, marca, modelo)")
-    .not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`)
-    .order("numero")
-    .limit(500);
+  // Tudo o que não depende da lista de carros sai junto com ela (uma ida ao banco em vez de várias em fila).
+  const hojeDia = hojeBrasilia(new Date(agora));
+  const semana = intervalo("7d", hojeDia);
+  const admin = perfil.papel === "admin";
+  const oficinaP = editor ? Promise.resolve(supabase.from("oficinas").select("nome").maybeSingle()) : null;
+  const origemP = editor ? origemAtual() : null;
+  const [{ data: abertos }, independentes, posVenda, { data: contasHoje }, { data: indMes }, dono] = await Promise.all([
+    supabase
+      .from("atendimentos")
+      .select("id, numero, status, previsao_entrega, mecanico_id, clientes(nome, telefone), veiculos(placa, marca, modelo)")
+      .not("status", "in", `(${STATUS_ENCERRADOS.join(",")})`)
+      .order("numero")
+      .limit(500),
+    oficinaP && origemP
+      ? Promise.all([
+          supabase.from("pagamentos").select("valor, recebido_em").gte("recebido_em", new Date(`${semana.inicio}T03:00:00Z`).toISOString()),
+          supabase.from("clientes").select("*", { count: "exact", head: true }),
+          supabase.from("veiculos").select("*", { count: "exact", head: true }),
+          oficinaP,
+          carregarAvisos(supabase, { limite: 10 }),
+          origemP,
+          supabase
+            .from("agendamentos")
+            .select("id, nome, placa, servico, inicio, status, telefone, lembrete_enviado_em, atendimento_id, veiculos(placa)")
+            .gte("inicio", limitesDoDia(hojeDia).de)
+            .lt("inicio", limitesDoDia(somarDias(hojeDia, 1)).ate)
+            .order("inicio"),
+          supabase.from("pecas").select("id, descricao, codigo, marca, custo, estoque_atual, estoque_minimo").eq("ativo", true).limit(2000),
+          carregarPecasParaOs(supabase),
+          supabase.from("agendamentos").select("id", { count: "exact", head: true })
+            .eq("status", "solicitado").gte("inicio", new Date(agora).toISOString()),
+        ])
+      : null,
+    oficinaP && origemP
+      ? Promise.all([oficinaP, origemP]).then(([o, origem]) =>
+          carregarPosVenda(supabase, { hoje: hojeDia, oficina: o.data?.nome ?? "oficina", origem: origem ?? "" }))
+      : [],
+    editor && perm.financeiro
+      ? supabase.from("despesas").select("valor").is("pago_em", null).lte("vencimento", hojeDia).limit(500)
+      : { data: null },
+    // Cards de resumo: ticket do mês e entregas no prazo.
+    editor && perm.indicadores
+      ? supabase.rpc("indicadores", { p_inicio: inicioDoMes(hojeDia), p_fim: hojeDia })
+      : { data: null },
+    // Só o dono: meta do mês e roteiro de configuração.
+    admin
+      ? Promise.all([
+          supabase.from("oficinas").select("telefone, endereco, logo, meta_faturamento_mensal").maybeSingle(),
+          supabase.from("pagamentos").select("valor").gte("recebido_em", new Date(`${inicioDoMes(hojeDia)}T03:00:00Z`).toISOString()).limit(5000),
+          supabase.from("servicos_catalogo").select("*", { count: "exact", head: true }).eq("ativo", true),
+          supabase.from("perfis").select("*", { count: "exact", head: true }),
+          supabase.from("convites").select("*", { count: "exact", head: true }),
+          supabase.from("checklist_modelos").select("*", { count: "exact", head: true }),
+          supabase.from("atendimentos").select("*", { count: "exact", head: true }),
+        ])
+      : null,
+  ]);
   const linhas = (abertos ?? []) as unknown as Linha[];
   const carros = linhas.map((l) => ({
     id: l.id,
@@ -73,40 +124,24 @@ export default async function Painel() {
   }));
   const conta = (f: (c: CarroPainel) => boolean) => carros.filter(f).length;
 
-  // Dados só da equipe do balcão: fila de atenção, avisos, recebimentos e cadastros.
-  const semana = intervalo("7d", hojeBrasilia(new Date(agora)));
+  // Segunda ida ao banco: o que depende da lista de carros do pátio.
   const ids = carros.map((c) => c.id);
   const prontos = carros.filter((c) => c.status === "pronto").map((c) => c.id);
-  const hojeDia = hojeBrasilia(new Date(agora));
-  const [orcamentos, pecas, eventosPronto, pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque, pecasOs, pedidosOnline] = editor
+  const [orcamentos, pecas, eventosPronto, { data: listaSugestoes }, { data: listaCkSemConfirmacao }] = editor && ids.length
     ? await Promise.all([
-        ids.length
-          ? supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids)
-          : Promise.resolve({ data: [] }),
-        ids.length
-          ? supabase.from("os_tarefas").select("id, atendimento_id, descricao").eq("tipo", "peca").eq("status", "pendente").in("atendimento_id", ids).order("posicao")
-          : Promise.resolve({ data: [] }),
+        supabase.from("orcamentos").select("atendimento_id, enviado_em, token_publico").eq("status", "enviado").in("atendimento_id", ids),
+        supabase.from("os_tarefas").select("id, atendimento_id, descricao").eq("tipo", "peca").eq("status", "pendente").in("atendimento_id", ids).order("posicao"),
         prontos.length
           ? supabase.from("eventos_atendimento").select("atendimento_id, created_at").eq("tipo", "status").eq("status", "pronto").in("atendimento_id", prontos).order("created_at", { ascending: false })
-          : Promise.resolve({ data: [] }),
-        supabase.from("pagamentos").select("valor, recebido_em").gte("recebido_em", new Date(`${semana.inicio}T03:00:00Z`).toISOString()),
-        supabase.from("clientes").select("*", { count: "exact", head: true }),
-        supabase.from("veiculos").select("*", { count: "exact", head: true }),
-        supabase.from("oficinas").select("nome").maybeSingle(),
-        carregarAvisos(supabase, { limite: 10 }),
-        origemAtual(),
-        supabase
-          .from("agendamentos")
-          .select("id, nome, placa, servico, inicio, status, telefone, lembrete_enviado_em, atendimento_id, veiculos(placa)")
-          .gte("inicio", limitesDoDia(hojeDia).de)
-          .lt("inicio", limitesDoDia(somarDias(hojeDia, 1)).ate)
-          .order("inicio"),
-        supabase.from("pecas").select("id, descricao, codigo, marca, custo, estoque_atual, estoque_minimo").eq("ativo", true).limit(2000),
-        carregarPecasParaOs(supabase),
-        supabase.from("agendamentos").select("id", { count: "exact", head: true })
-          .eq("status", "solicitado").gte("inicio", new Date(agora).toISOString()),
+          : { data: [] },
+        // Serviços adicionais que a equipe sugeriu e o balcão ainda não orçou.
+        supabase.from("sugestoes_servico").select("atendimento_id").eq("situacao", "pendente").in("atendimento_id", ids),
+        // D-06: check-list enviado ao cliente há mais de 1 dia e ainda sem confirmação (só alerta).
+        supabase.from("checklists").select("atendimento_id").eq("tipo", "entrada").is("finalizado_em", null)
+          .lt("enviado_assinatura_em", new Date(agora - 86_400_000).toISOString()).in("atendimento_id", ids),
       ])
-    : [];
+    : [null, null, null, { data: [] }, { data: [] }];
+  const [pagamentos, clientes, veiculos, oficina, avisos, origem, agenda, estoque, pecasOs, pedidosOnline] = independentes ?? [];
 
   const prontoDesde = new Map<string, string>();
   for (const e of (eventosPronto?.data ?? []) as { atendimento_id: string; created_at: string }[]) {
@@ -145,9 +180,6 @@ export default async function Painel() {
   const lembretesAmanha = agendaLinhas.filter((a) => precisaLembrete(a, new Date(agora))).length;
   const atrasadosAgenda = agendaHoje.filter((a) => naoChegou(a, new Date(agora)));
 
-  const posVenda = editor
-    ? await carregarPosVenda(supabase, { hoje: hojeDia, oficina: oficina?.data?.nome ?? "oficina", origem: origem ?? "" })
-    : [];
   const contarPv = (t: string) => posVenda.filter((c) => c.tipo === t).length;
   const resumoPv = [
     [contarPv("pesquisa"), "avaliação a pedir", "avaliações a pedir"],
@@ -155,37 +187,17 @@ export default async function Painel() {
     [contarPv("pendencia"), "serviço a lembrar", "serviços a lembrar"],
     [contarPv("garantia"), "garantia vencendo", "garantias vencendo"],
   ].filter(([n]) => Number(n) > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
-  const { data: contasHoje } = editor && perm.financeiro
-    ? await supabase.from("despesas").select("valor").is("pago_em", null).lte("vencimento", hojeDia).limit(500)
-    : { data: null };
   const contasVencendo = (contasHoje ?? []).length;
   const valorContas = (contasHoje ?? []).reduce((s, d) => s + Number(d.valor), 0);
   const repor = itensPedido((estoque?.data ?? []) as PecaEstoque[], pecasOs ?? []);
   const pecasRepor = repor.length;
   const faltamParaOs = repor.filter((i) => i.paraOs > Math.max(0, i.saldo)).length;
 
-  // Cards de resumo: ticket do mês, orçamentos sem resposta há mais de 2 dias, peças abaixo do mínimo.
-  const { data: indMes } = editor && perm.indicadores
-    ? await supabase.rpc("indicadores", { p_inicio: inicioDoMes(hojeDia), p_fim: hojeDia })
-    : { data: null };
   const mes = indMes as { ticket_medio: number | null; entregues: number; com_previsao: number; no_prazo: number } | null;
   const parados = ((orcamentos?.data ?? []) as { atendimento_id: string; enviado_em: string | null }[])
     .filter((o) => o.enviado_em && agora - new Date(o.enviado_em).getTime() > 2 * 86_400_000);
   const pecasBaixas = ((estoque?.data ?? []) as PecaEstoque[]).filter(abaixoDoMinimo).length;
 
-  // Só o dono: meta do mês e roteiro de configuração.
-  const admin = perfil.papel === "admin";
-  const dono = admin
-    ? await Promise.all([
-        supabase.from("oficinas").select("telefone, endereco, logo, meta_faturamento_mensal").maybeSingle(),
-        supabase.from("pagamentos").select("valor").gte("recebido_em", new Date(`${inicioDoMes(hojeDia)}T03:00:00Z`).toISOString()).limit(5000),
-        supabase.from("servicos_catalogo").select("*", { count: "exact", head: true }).eq("ativo", true),
-        supabase.from("perfis").select("*", { count: "exact", head: true }),
-        supabase.from("convites").select("*", { count: "exact", head: true }),
-        supabase.from("checklist_modelos").select("*", { count: "exact", head: true }),
-        supabase.from("atendimentos").select("*", { count: "exact", head: true }),
-      ])
-    : null;
   const dadosOficina = dono?.[0].data as { telefone: string | null; endereco: string | null; logo: string | null; meta_faturamento_mensal: number | null } | null;
   const meta = dadosOficina?.meta_faturamento_mensal ? Number(dadosOficina.meta_faturamento_mensal) : null;
   const recebidoMes = ((dono?.[1].data ?? []) as { valor: number }[]).reduce((s, p) => s + Number(p.valor), 0);
@@ -217,15 +229,6 @@ export default async function Painel() {
   const carrosTela: CarroPainel[] = carros.map(({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }) =>
     ({ id, numero, status, placa, veiculo, cliente, previsao, atrasado }));
 
-  // Serviços adicionais que a equipe sugeriu e o balcão ainda não orçou.
-  const { data: listaSugestoes } = editor && ids.length
-    ? await supabase.from("sugestoes_servico").select("atendimento_id").eq("situacao", "pendente").in("atendimento_id", ids)
-    : { data: [] };
-  // D-06: check-list enviado ao cliente há mais de 1 dia e ainda sem confirmação (só alerta).
-  const { data: listaCkSemConfirmacao } = editor && ids.length
-    ? await supabase.from("checklists").select("atendimento_id").eq("tipo", "entrada").is("finalizado_em", null)
-        .lt("enviado_assinatura_em", new Date(agora - 86_400_000).toISOString()).in("atendimento_id", ids)
-    : { data: [] };
   const ckSemConfirmacao = ((listaCkSemConfirmacao ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id);
   const carrosSugestao = [...new Set(((listaSugestoes ?? []) as { atendimento_id: string }[]).map((x) => x.atendimento_id))];
 

@@ -48,10 +48,12 @@ Migração `20270106000000_desempenho_banco.sql`, já aplicada em produção. As
 
 O Advisor de desempenho não mostra mais nenhum aviso. Sobram apenas os informes de "índice ainda não usado", esperados para índices recém-criados.
 
-### 6. Tempo de carregamento das telas
-A média ficou perto de 3 s no modo de desenvolvimento (em produção é menor). As telas mais pesadas são o Painel, o Financeiro e o Atendimento. Sugestões:
-- Carregar primeiro o topo e mostrar os blocos de baixo à medida que chegam (streaming por seção).
-- Guardar em cache, por alguns minutos, dados que mudam pouco (catálogo, FIPE, logos).
+### 6. Tempo de carregamento das telas — ✅ feito (principal)
+- **Servidor no Brasil:** as funções do app rodavam em Washington (iad1), e o banco fica em São Paulo, então cada consulta cruzava o continente (~120 ms ida e volta). O `vercel.json` agora fixa a região `gru1` (São Paulo), ao lado do banco.
+- **Painel sem fila de consultas:** antes eram ~7 rodadas ao banco, uma esperando a outra. Agora são 2: tudo o que não depende da lista de carros sai junto com ela, e o resto vai numa segunda rodada. Medido com a mesma oficina de demonstração, o Painel caiu de 2,45 s para 1,24 s (administrador) e de 1,99 s para 1,18 s (atendente), mesmo antes da troca de região.
+- **Atendimento:** a foto do veículo agora é buscada junto com a linha do tempo e as fotos do check-list. O Financeiro já buscava tudo de uma vez.
+- O login é conferido localmente (chave ES256), sem custo extra de rede.
+- Fica para o item 7: guardar em cache os dados externos (FIPE, logos, fotos).
 
 ### 7. Limite de consultas externas no cartão do veículo
 A página do veículo recebeu erro 429 (limite de uso) da FIPE/Wikipédia. Sugestão: guardar o resultado no banco por veículo e só consultar de novo depois de alguns dias.
