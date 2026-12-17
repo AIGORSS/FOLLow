@@ -36,7 +36,7 @@ export default async function PaginaAjustes() {
     <>
       <Cabecalho titulo="Ajustes" descricao={`${perfil.nome} · ${NOMES_PAPEIS[perfil.papel]} · ${email}`} />
       {licenca && <CartaoPlano licenca={licenca} faturas={faturas} origem={origem} />}
-      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <ul className="divide-y divide-slate-100 overflow-hidden painel">
         {itens.map((i) => (
           <li key={i.href}>
             <Link href={i.href} className="flex items-center justify-between gap-3 px-4 py-4 hover:bg-slate-50">

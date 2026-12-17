@@ -6,7 +6,7 @@ import { moeda } from "@/lib/orcamento";
 import { duracaoMinutos, tempoMedioMinutos, textoDuracao } from "@/lib/checklist";
 import { NOMES_FORMA, type FormaPagamento } from "@/lib/os";
 import { PERIODOS, diaCurto, duracaoHoras, hojeBrasilia, intervalo, pct, periodoAnterior, serieDiaria, variacao } from "@/lib/relatorios";
-import { Alerta, Cabecalho, Cartao } from "@/components/ui";
+import { Alerta, Cabecalho, Cartao, CabecalhoPainel } from "@/components/ui";
 import { Barras, Colunas, Numero } from "@/components/graficos";
 
 export const metadata: Metadata = { title: "Indicadores" };
@@ -126,7 +126,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
           </div>
 
           <Cartao className="mb-6">
-            <h2 className="mb-1 font-semibold">Recebimentos por dia</h2>
+            <CabecalhoPainel titulo="Recebimentos por dia" icone="grafico" tom="violeta" className="mb-2" />
             <p className="mb-2 text-xs text-slate-500">Passe o mouse sobre uma coluna para ver o valor.</p>
             <Colunas
               titulo="Recebimentos por dia"
@@ -138,7 +138,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
 
           <div className="mb-6 grid gap-6 lg:grid-cols-2">
             <Cartao>
-              <h2 className="mb-4 font-semibold">Serviços mais vendidos</h2>
+              <CabecalhoPainel titulo="Serviços mais vendidos" icone="chave" tom="marca" />
               <Barras
                 vazio="Nenhum serviço aprovado no período."
                 itens={ind.top_servicos.map((s) => ({
@@ -150,7 +150,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
               />
             </Cartao>
             <Cartao>
-              <h2 className="mb-4 font-semibold">Recebido por forma de pagamento</h2>
+              <CabecalhoPainel titulo="Recebido por forma de pagamento" icone="dinheiro" tom="verde" />
               <Barras
                 vazio="Nenhum recebimento no período."
                 itens={ind.por_forma.map((f) => ({
@@ -164,7 +164,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
           </div>
 
           <Cartao>
-            <h2 className="mb-4 font-semibold">Produtividade da equipe</h2>
+            <CabecalhoPainel titulo="Produtividade da equipe" icone="relogio" tom="grafite" />
             {ind.mecanicos.length === 0 ? (
               <p className="py-6 text-center text-sm text-slate-500">Nenhum tempo apontado no período.</p>
             ) : (

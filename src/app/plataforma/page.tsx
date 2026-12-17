@@ -121,7 +121,7 @@ export default async function VisaoGeral() {
               const fx = faixaSaude(o.saude?.nota);
               return (
                 <li key={o.oficina_id}>
-                  <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-marca-300">
+                  <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="flex items-center justify-between gap-3 painel p-4 hover:border-marca-300">
                     <div className="min-w-0">
                       <p className="font-semibold">{o.nome}</p>
                       <p className="text-sm text-slate-600">{ultimoAcessoTexto(o.saude?.dias_sem_acesso)} · {o.saude?.atendimentos_7d ?? 0} atend. na semana</p>

@@ -53,7 +53,7 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Resumo do orçamento" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
+      <section aria-label="Resumo do orçamento" className="painel p-4 print:hidden">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total do orçamento</p>
         <p className="text-3xl font-bold tabular-nums">{moeda(o.total)}</p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
@@ -82,7 +82,7 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
       />
 
       {(recusando || qtd < dados.itens.length) && (
-        <section aria-label="Lembrar depois" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
+        <section aria-label="Lembrar depois" className="painel p-4 print:hidden">
           <h2 className="font-semibold">Quer que a gente lembre depois?</h2>
           <p className="mb-2 text-sm text-slate-600">Avisamos pelo WhatsApp quando for um bom momento para fazer o que ficou de fora.</p>
           <ul className="flex flex-col gap-1">

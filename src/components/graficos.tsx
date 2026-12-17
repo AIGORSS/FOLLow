@@ -88,6 +88,6 @@ export function Numero({
       {href && <p className="mt-1 text-xs font-semibold text-marca-700">Ver lista →</p>}
     </>
   );
-  const caixa = "block rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4";
+  const caixa = "block painel p-3 sm:p-4";
   return href ? <Link href={href} className={`${caixa} hover:border-marca-500`}>{conteudo}</Link> : <div className={caixa}>{conteudo}</div>;
 }

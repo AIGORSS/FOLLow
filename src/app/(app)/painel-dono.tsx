@@ -23,7 +23,7 @@ export function PrimeirosPassos({ passos }: { passos: Passo[] }) {
   const faltam = passos.filter((p) => !p.feito);
 
   return (
-    <section aria-labelledby="titulo-passos" className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <section aria-labelledby="titulo-passos" className="mb-6 painel px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 id="titulo-passos" className="text-sm font-semibold">Configuração da oficina · {feitos} de {passos.length}</h2>
         <div className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Configuração da oficina">

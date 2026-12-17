@@ -16,7 +16,7 @@ export default async function PaginaFornecedores() {
       <Cabecalho titulo="Fornecedores" descricao="Para cotar peças e comparar preço e prazo"
         acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/ajustes/fornecedores/novo">Novo fornecedor</BotaoLink>} />
       {itens.length === 0 ? <Vazio titulo="Nenhum fornecedor cadastrado" /> : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden painel">
           {itens.map((f) => (
             <li key={f.id}>
               <Link href={`/ajustes/fornecedores/${f.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">

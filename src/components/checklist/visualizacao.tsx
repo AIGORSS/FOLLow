@@ -39,7 +39,7 @@ const dataHora = (iso: string) =>
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="break-inside-avoid rounded-xl border border-slate-200 bg-white p-4 sm:p-5 print:rounded-none print:border-0 print:border-t print:p-0 print:pt-3">
+    <section className="break-inside-avoid painel p-4 sm:p-5 print:rounded-none print:border-0 print:border-t print:p-0 print:pt-3">
       <h2 className="mb-3 font-semibold">{titulo}</h2>
       {children}
     </section>

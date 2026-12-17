@@ -49,7 +49,7 @@ export function VisualizacaoOrcamento({
         const grupo = indexados.filter(({ item }) => item.prioridade === p.valor);
         if (!grupo.length) return null;
         return (
-          <section key={p.valor} className="break-inside-avoid rounded-xl border border-slate-200 bg-white shadow-sm">
+          <section key={p.valor} className="break-inside-avoid painel">
             <header className={`flex items-center justify-between gap-2 rounded-t-xl border-b px-4 py-2 ${COR_PRIORIDADE[p.valor]}`}>
               <h3 className="font-semibold">{p.rotulo}</h3>
               <span className="text-xs">{p.descricao}</span>
@@ -113,7 +113,7 @@ export function VisualizacaoOrcamento({
         );
       })}
 
-      <section className="break-inside-avoid rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="break-inside-avoid painel p-4">
         <dl className="flex flex-col gap-1.5 text-sm">
           <div className="flex justify-between"><dt className="text-slate-600">Serviços</dt><dd className="tabular-nums">{moeda(totais.servicos)}</dd></div>
           <div className="flex justify-between"><dt className="text-slate-600">Peças</dt><dd className="tabular-nums">{moeda(totais.pecas)}</dd></div>

@@ -7,7 +7,7 @@ import { origemAtual } from "@/lib/origem";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { type Atendimento, type Checklist } from "@/lib/tipos";
 import { formatarPlaca, formatarTelefone, somenteDigitos } from "@/lib/validacao";
-import { Alerta, BotaoLink, Cartao, Etiqueta, Placa } from "@/components/ui";
+import { Alerta, BotaoLink, Cartao, Etiqueta, Placa, CabecalhoPainel } from "@/components/ui";
 import { VisualizacaoChecklist } from "@/components/checklist/visualizacao";
 import { ResumoChecklist } from "@/components/checklist/resumo";
 import { ComparacaoChecklists } from "@/components/checklist/comparacao";
@@ -260,7 +260,7 @@ export default async function DetalheAtendimento({
         </Cartao>
       ) : (
         <Cartao>
-          <h2 className="mb-3 font-semibold">Check-list de entrada · enviar ao cliente</h2>
+          <CabecalhoPainel titulo="Check-list de entrada · enviar ao cliente" icone="assinatura" tom="marca" />
           {editor ? (
             <Compartilhar
               link={link}
@@ -275,7 +275,7 @@ export default async function DetalheAtendimento({
       )}
       {checklist && finalizado && (
         <Cartao>
-          <h2 className="mb-2 font-semibold">Resumo do check-list de entrada</h2>
+          <CabecalhoPainel titulo="Resumo do check-list de entrada" icone="check" tom="verde" className="mb-3" />
           <ResumoChecklist dados={checklist} midia={midia} href={`/atendimentos/${id}?aba=historico#checklist-entrada`} />
         </Cartao>
       )}
@@ -284,12 +284,8 @@ export default async function DetalheAtendimento({
 
   const abaOrcamento = (
     <Cartao>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Orçamentos</h2>
-        {editor && !encerrado && !temOrcamentoAberto && (
-          <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} />
-        )}
-      </div>
+      <CabecalhoPainel titulo="Orçamentos" icone="dinheiro" tom="verde" contagem={orcamentos.length}
+        acoes={editor && !encerrado && !temOrcamentoAberto ? <BotaoNovoOrcamento atendimentoId={id} rotulo={temAprovado ? "Orçamento complementar" : "Novo orçamento"} /> : undefined} />
       {editor && sugestoes.length > 0 && (
         <div className="mb-4">
           <ListaSugestoes atendimentoId={id} sugestoes={sugestoes} pessoas={pessoasTarefa} editor />
@@ -323,13 +319,11 @@ export default async function DetalheAtendimento({
 
   const abaServico = (
     <Cartao>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Ordem de serviço</h2>
-        <div className="flex flex-wrap gap-2">
+      <CabecalhoPainel titulo="Ordem de serviço" icone="chave" tom="marca" contagem={tarefas.length}
+        acoes={<>
           {tarefas.length > 0 && <BotaoLink href={`/os/${id}`} target="_blank" variante="secundario">Imprimir OS</BotaoLink>}
           {editor && !encerrado && <NovaTarefa atendimentoId={id} pessoas={pessoasTarefa} />}
-        </div>
-      </div>
+        </>} />
       <ListaTarefas tarefas={tarefas} abertos={abertos} usuarioId={perfil.id} editor={editor} encerrado={encerrado} pessoas={pessoasTarefa} />
       {!encerrado && (
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
@@ -365,7 +359,7 @@ export default async function DetalheAtendimento({
 
   const abaEntrega = (
     <Cartao>
-      <h2 className="mb-3 font-semibold">Revisão final, pagamento e entrega</h2>
+      <CabecalhoPainel titulo="Revisão final, pagamento e entrega" icone="festa" tom="verde" />
       {!fase ? (
         <p className="text-sm text-slate-500">Esta parte é liberada quando o carro chega ao controle de qualidade ou fica pronto. Pagamentos antecipados também podem ser lançados aqui.</p>
       ) : null}
@@ -495,7 +489,7 @@ export default async function DetalheAtendimento({
   const abaHistorico = (
     <>
       <Cartao className="mb-6">
-        <h2 className="mb-3 font-semibold">Linha do tempo</h2>
+        <CabecalhoPainel titulo="Linha do tempo" icone="relogio" tom="grafite" />
         {!encerrado && <div className="mb-4"><NovoRegistro atendimentoId={id} oficinaId={atendimento.oficina_id} /></div>}
         <LinhaTempo eventos={eventos} usuarioId={perfil.id} editor={editor} />
       </Cartao>

@@ -10,7 +10,7 @@ import { formatarPlaca } from "@/lib/validacao";
 import {
   NOMES_CATEGORIA, caixaDiaADia, fluxoDeCaixa, porCategoria, saldoAtendimento, situacaoDespesa, type Despesa,
 } from "@/lib/financeiro";
-import { Alerta, Cartao } from "@/components/ui";
+import { Alerta, Cartao, CabecalhoPainel } from "@/components/ui";
 import { Barras } from "@/components/graficos";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { LinhaConta } from "./conta";
@@ -113,11 +113,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       />
 
       <section id="pagar" className="mb-8 scroll-mt-20">
-        <h2 className="font-semibold">Contas a pagar <span className="text-slate-500">({contas.length} · {moeda(totalPagar)})</span></h2>
-        <p className="mb-3 text-sm text-slate-500">
-          {vencidas.length ? <span className="font-medium text-red-700">{vencidas.length} vencida(s), {moeda(vencidas.reduce((s, d) => s + Number(d.valor), 0))}. </span> : null}
-          Toque em Pagar quando a conta for quitada.
-        </p>
+        <CabecalhoPainel titulo={`Contas a pagar · ${moeda(totalPagar)}`} icone="dinheiro" tom="vermelho" contagem={contas.length} className="mb-3"
+          descricao={<>{vencidas.length ? <span className="font-medium text-red-700">{vencidas.length} vencida(s), {moeda(vencidas.reduce((s, d) => s + Number(d.valor), 0))}. </span> : null}Toque em Pagar quando a conta for quitada.</>} />
         <Cartao>
           {contas.length === 0 ? (
             <p className="text-sm text-slate-500">Nenhuma conta em aberto. <Link href="/financeiro/nova" className="font-medium text-marca-700 underline">Cadastrar despesa</Link></p>
@@ -128,8 +125,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       </section>
 
       <section id="receber" className="mb-8 scroll-mt-20">
-        <h2 className="font-semibold">A receber <span className="text-slate-500">({aReceber.length} · {moeda(totalReceber)})</span></h2>
-        <p className="mb-3 text-sm text-slate-500">Orçamento aprovado ainda não pago por completo (inclui carros já entregues “fiado”).</p>
+        <CabecalhoPainel titulo={`A receber · ${moeda(totalReceber)}`} icone="dinheiro" tom="verde" contagem={aReceber.length} className="mb-3"
+          descricao="Orçamento aprovado ainda não pago por completo (inclui carros já entregues “fiado”)." />
         <Cartao>
           {aReceber.length === 0 ? (
             <p className="text-sm text-slate-500">Nada a receber.</p>
@@ -153,7 +150,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       </section>
 
       <section id="caixa" className="mb-8 scroll-mt-20">
-        <h2 className="mb-3 font-semibold">Fluxo de caixa</h2>
+        <CabecalhoPainel titulo="Fluxo de caixa" icone="grafico" tom="violeta" className="mb-3" />
         <div className="grid gap-4 lg:grid-cols-2">
           <Cartao className="overflow-x-auto">
             {caixa.dias.length === 0 ? (
@@ -193,11 +190,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
 
       {admin && (
         <section id="comissoes" className="mb-8 scroll-mt-20">
-          <h2 className="font-semibold">Comissões <span className="text-slate-500">({moeda(totalComissoes)})</span></h2>
-          <p className="mb-3 text-sm text-slate-500">
-            % sobre a mão de obra (serviços aprovados) dos carros entregues no período. Defina o % de cada um em{" "}
-            <Link href="/equipe" className="font-medium text-marca-700 underline">Equipe</Link>.
-          </p>
+          <CabecalhoPainel titulo={`Comissões · ${moeda(totalComissoes)}`} icone="chave" tom="marca" className="mb-3"
+            descricao={<>% sobre a mão de obra (serviços aprovados) dos carros entregues no período. Defina o % de cada um em{" "}
+              <Link href="/equipe" className="font-medium text-marca-700 underline">Equipe</Link>.</>} />
           <Cartao className="overflow-x-auto">
             {listaComissoes.length === 0 ? (
               <p className="text-sm text-slate-500">Nenhum mecânico na equipe.</p>
@@ -224,7 +219,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       )}
 
       <section id="pagas" className="scroll-mt-20">
-        <h2 className="mb-3 font-semibold">Despesas pagas no período <span className="text-slate-500">({saidas.length})</span></h2>
+        <CabecalhoPainel titulo="Despesas pagas no período" icone="nota" tom="grafite" contagem={saidas.length} className="mb-3" />
         <Cartao>
           {saidas.length === 0 ? (
             <p className="text-sm text-slate-500">Nenhuma despesa paga no período.</p>

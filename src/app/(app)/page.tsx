@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
@@ -15,7 +16,7 @@ import { itensPedido, type PecaEstoque } from "@/lib/estoque";
 import { carregarPecasParaOs } from "@/lib/estoque-dados";
 import { carregarPosVenda } from "@/lib/pos-venda-dados";
 import { itensAtencao, STATUS_SERVICO, type CarroPainel } from "@/lib/painel";
-import { Cartao } from "@/components/ui";
+import { CabecalhoPainel, Cartao } from "@/components/ui";
 import { Icone } from "@/components/icone";
 import { semCaixaAlta } from "@/lib/texto";
 import { AvisoPendente } from "@/components/os/avisos";
@@ -277,19 +278,19 @@ export default async function Painel() {
           <PrecisaAtencao itens={atencao} pendencias={pendencias} />
           <div className="flex flex-col gap-6">
             <Cartao>
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold">Agenda de hoje{agendaHoje.length > 0 && <span className="text-slate-500"> ({agendaHoje.length})</span>}</h2>
-                <Link href="/agenda" className="text-sm font-medium text-marca-700 hover:underline">Abrir agenda →</Link>
-              </div>
+              <CabecalhoPainel titulo="Agenda de hoje" icone="calendario" tom="marca" contagem={agendaHoje.length} acao={{ href: "/agenda", rotulo: "Abrir agenda" }} />
               {agendaHoje.length === 0 ? (
-                <p className="text-sm text-slate-500">Nenhum horário marcado para hoje. <Link href="/agenda/novo" className="font-medium text-marca-700 underline">Marcar horário</Link></p>
+                <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+                  Nenhum horário marcado para hoje.
+                  <Link href="/agenda/novo" className="font-semibold text-marca-700 hover:underline">+ Marcar horário</Link>
+                </div>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="flex flex-col gap-1">
                   {agendaHoje.map((a) => {
                     const placa = a.veiculos?.placa ?? a.placa;
                     return (
-                      <li key={a.id} className="flex items-center gap-3 py-2">
-                        <span className="w-12 shrink-0 self-start pt-0.5 font-bold tabular-nums">{horaDe(a.inicio)}</span>
+                      <li key={a.id} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-slate-50">
+                        <span className="w-14 shrink-0 self-start rounded-lg bg-marca-50 py-1 text-center text-sm font-bold tabular-nums text-marca-700">{horaDe(a.inicio)}</span>
                         <span className="min-w-0 flex-1 text-sm">
                           <span className="block truncate font-medium">
                             {semCaixaAlta(a.nome)}
@@ -315,8 +316,7 @@ export default async function Painel() {
 
             {avisos && avisos.length > 0 && (
               <Cartao>
-                <h2 className="mb-1 font-semibold">Avisar clientes <span className="text-slate-500">({avisos.length})</span></h2>
-                <p className="mb-2 text-xs text-slate-500">Mudou a etapa do carro: mande a mensagem pronta.</p>
+                <CabecalhoPainel titulo="Avisar clientes" icone="conversa" tom="verde" contagem={avisos.length} descricao="Mudou a etapa do carro: mande a mensagem pronta." className="mb-2" />
                 <ul className="divide-y divide-slate-100">
                   {avisos.map((a) => <AvisoPendente key={a.id} aviso={a} compacto />)}
                 </ul>
@@ -330,30 +330,47 @@ export default async function Painel() {
         <div className="grid gap-6 lg:grid-cols-2">
           {progresso && meta && (
             <Cartao>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold">Meta do mês</h2>
-                <Link href="/ajustes/oficina" className="text-xs font-medium text-slate-500 hover:underline">Alterar meta</Link>
+              <CabecalhoPainel titulo="Meta do mês" icone="alvo" tom={progresso.batida || progresso.noRitmo ? "verde" : "ambar"}
+                descricao={progresso.batida ? "Meta batida" : progresso.noRitmo ? "No ritmo para bater a meta" : "Abaixo do ritmo"}
+                acao={{ href: "/ajustes/oficina", rotulo: "Alterar meta", discreta: true }} />
+              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <p className="text-3xl font-bold tracking-tight tabular-nums">{moeda(recebidoMes)}</p>
+                <p className="pb-1 text-sm text-slate-500">de <span className="font-semibold text-slate-700">{moeda(meta)}</span></p>
               </div>
-              <p className="mt-1 text-2xl font-bold tabular-nums">
-                {moeda(recebidoMes)} <span className="text-base font-medium text-slate-500">de {moeda(meta)}</span>
-              </p>
-              <div className="my-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={Math.min(progresso.pct, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Meta do mês">
-                <div className={`h-full rounded-full ${progresso.batida || progresso.noRitmo ? "bg-green-600" : "bg-amber-500"}`} style={{ width: `${Math.min(progresso.pct, 100)}%` }} />
+              <div className="relative mt-3 mb-1">
+                <div className="h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={Math.min(progresso.pct, 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Meta do mês">
+                  <div className="barra-progresso h-full rounded-full"
+                    style={{ width: `${Math.max(Math.min(progresso.pct, 100), 2)}%`, ...(progresso.batida || progresso.noRitmo ? { "--barra-de": "#4ade80", "--barra-ate": "#16a34a" } : { "--barra-de": "#fbbf24", "--barra-ate": "#ea580c" }) } as CSSProperties} />
+                </div>
+                {!progresso.batida && (
+                  <span aria-hidden title="Onde deveria estar hoje" className="absolute -top-1 h-5 w-0.5 rounded-full bg-slate-400" style={{ left: `${progresso.ritmoPct}%` }} />
+                )}
               </div>
-              <p className="text-sm text-slate-600">
-                {progresso.batida
-                  ? <><Icone nome="festa" className="mr-1 h-4 w-4 text-green-700" />Meta batida: {progresso.pct}% do objetivo.</>
-                  : `${progresso.pct}% · faltam ${moeda(progresso.falta)} em ${progresso.diasRestantes} ${progresso.diasRestantes === 1 ? "dia" : "dias"} (≈ ${moeda(progresso.porDia)} por dia) · ${progresso.noRitmo ? "no ritmo" : "abaixo do ritmo"}`}
-              </p>
+              <p className="mb-4 text-xs text-slate-500">{progresso.batida ? "" : `O traço marca onde a barra deveria estar hoje (${progresso.ritmoPct}% do mês).`}</p>
+              {progresso.batida ? (
+                <p className="flex items-center gap-2 rounded-xl bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+                  <Icone nome="festa" className="h-4 w-4" />Meta batida: {progresso.pct}% do objetivo.
+                </p>
+              ) : (
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                  {[
+                    ["Atingido", `${progresso.pct}%`],
+                    ["Falta", moeda(progresso.falta)],
+                    [`Por dia (${progresso.diasRestantes} ${progresso.diasRestantes === 1 ? "dia" : "dias"})`, moeda(progresso.porDia)],
+                  ].map(([r, v]) => (
+                    <div key={r} className="rounded-xl bg-slate-50 px-2 py-2">
+                      <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{r}</dt>
+                      <dd className="mt-0.5 text-sm font-bold tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </Cartao>
           )}
 
           <Cartao>
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-semibold">Recebido nos últimos 7 dias</h2>
-              <Link href="/relatorios" className="text-sm font-medium text-marca-700 hover:underline">Ver indicadores →</Link>
-            </div>
-            <p className="mb-3 text-2xl font-bold tabular-nums">{moeda(totalSemana)}</p>
+            <CabecalhoPainel titulo="Recebido nos últimos 7 dias" icone="grafico" tom="violeta" acao={{ href: "/relatorios", rotulo: "Indicadores" }} />
+            <p className="mb-3 text-3xl font-bold tracking-tight tabular-nums">{moeda(totalSemana)}</p>
             <ColunasToque
               titulo="Recebido por dia nos últimos 7 dias"
               dados={serie}

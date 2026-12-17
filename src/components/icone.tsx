@@ -26,6 +26,9 @@ export const ICONES = {
   lixeira: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   seta: "M5 12h14M13 6l6 6-6 6",
   check: "M5 12l5 5 9-10",
+  raio: "M13 2 4 14h7l-1 8 9-12h-7z",
+  alvo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01",
+  grafico: "M3 3v18h18M7 15l4-4 3 3 5-6",
 } as const;
 
 export type NomeIcone = keyof typeof ICONES;

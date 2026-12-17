@@ -7,7 +7,7 @@ import {
   filtrarCarros, mesmoFiltro, porEtapa, ROTULO_MOTIVO, tituloFiltro,
   type Atencao, type CarroPainel, type Filtro,
 } from "@/lib/painel";
-import { Alerta, Cartao, Etiqueta, Placa } from "@/components/ui";
+import { Alerta, CabecalhoPainel, Cartao, Etiqueta, Placa } from "@/components/ui";
 import { LogoMarca } from "@/components/veiculo/logo-marca";
 import { receberPeca } from "./atendimentos/os-actions";
 import { avisar } from "@/components/toast";
@@ -153,10 +153,10 @@ const COR_MOTIVO: Record<Atencao["motivo"], "vermelho" | "laranja" | "verde" | "
 /** Pendência da oficina (conta, estoque, pós-venda…) mostrada no topo do bloco "Agora". */
 export type Pendencia = { chave: string; icone: NomeIcone; texto: string; href: string; acao: string; tom: "vermelho" | "ambar" | "verde" };
 
-const TOM_PENDENCIA: Record<Pendencia["tom"], string> = {
-  vermelho: "bg-red-100 text-red-700",
-  ambar: "bg-amber-100 text-amber-800",
-  verde: "bg-green-100 text-green-700",
+const TOM_PENDENCIA: Record<Pendencia["tom"], { chip: string; fundo: string }> = {
+  vermelho: { chip: "chip-vermelho", fundo: "border-red-200 bg-red-50 hover:bg-red-100" },
+  ambar: { chip: "chip-ambar", fundo: "border-amber-200 bg-amber-50 hover:bg-amber-100" },
+  verde: { chip: "chip-verde", fundo: "border-green-200 bg-green-50 hover:bg-green-100" },
 };
 
 const LIMITE = 4;
@@ -184,32 +184,39 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
 
   return (
     <Cartao className={className}>
-      <h2 className="mb-3 font-semibold">Agora{itens.length + pendencias.length > 0 && <span className="text-slate-500"> ({itens.length + pendencias.length})</span>}</h2>
+      <CabecalhoPainel titulo="Agora" icone="raio" tom={itens.length + pendencias.length > 0 ? "ambar" : "verde"}
+        contagem={itens.length + pendencias.length} descricao="O que precisa de ação, com atalho de 1 toque." />
       {erro && <div className="mb-3"><Alerta>{erro}</Alerta></div>}
       {pendencias.length > 0 && (
-        <ul className={cx("flex flex-col", itens.length > 0 && "mb-3")}>
+        <ul className={cx("flex flex-col gap-2", itens.length > 0 && "mb-4")}>
           {pendencias.map((p) => (
             <li key={p.chave}>
-              <Link href={p.href} className="-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
-                <span aria-hidden className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", TOM_PENDENCIA[p.tom])}>
+              <Link href={p.href} className={cx("group flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors", TOM_PENDENCIA[p.tom].fundo)}>
+                <span aria-hidden className={cx("chip-painel h-8 w-8 rounded-lg", TOM_PENDENCIA[p.tom].chip)}>
                   <Icone nome={p.icone} />
                 </span>
-                <span className="min-w-0 flex-1">{p.texto}</span>
-                <span className="shrink-0 font-medium text-marca-700">{p.acao} <span aria-hidden>→</span></span>
+                <span className="min-w-0 flex-1 font-medium text-slate-800">{p.texto}</span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm transition-transform group-hover:translate-x-0.5">
+                  {p.acao} <Icone nome="seta" className="h-3.5 w-3.5" />
+                </span>
               </Link>
             </li>
           ))}
         </ul>
       )}
       {itens.length === 0 ? (
-        pendencias.length === 0 && <p className="text-sm text-slate-500">Tudo em dia: nenhum carro atrasado, orçamento parado ou peça esperando.</p>
+        pendencias.length === 0 && (
+          <p className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-3 py-3 text-sm text-green-800">
+            <Icone nome="check" className="h-4 w-4 shrink-0" />Tudo em dia: nenhum carro atrasado, orçamento parado ou peça esperando.
+          </p>
+        )
       ) : (
-        <ul className="flex flex-col divide-y divide-slate-100 border-t border-slate-100">
+        <ul className="flex flex-col gap-1">
           {visiveis.map((i) => {
             const acoes = (i.pecas?.length ?? 0) > 0 || !!i.whatsapp;
             return (
-              <li key={i.chave} className="py-1">
-                <Link href={`/atendimentos/${i.atendimentoId}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-50">
+              <li key={i.chave}>
+                <Link href={`/atendimentos/${i.atendimentoId}`} className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-slate-50">
                   <LogoMarca marca={i.marca} tamanho="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-2">
@@ -219,10 +226,10 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
                     </span>
                     <span className="mt-0.5 block text-xs text-slate-500">nº {i.numero} · {i.texto}</span>
                   </span>
-                  <span aria-hidden className="text-slate-400">›</span>
+                  <Icone nome="seta" className="h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500" />
                 </Link>
                 {acoes && (
-                  <div className="mb-1 flex flex-wrap gap-2">
+                  <div className="mb-2 ml-12 flex flex-wrap gap-2">
                     {i.pecas?.map((p) => (
                       <button
                         key={p.id}
@@ -247,7 +254,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
         </ul>
       )}
       {itens.length > LIMITE && (
-        <button type="button" className="mt-3 text-sm font-medium text-marca-700 hover:underline" onClick={() => setTodos((v) => !v)}>
+        <button type="button" className="mt-3 w-full rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50" onClick={() => setTodos((v) => !v)}>
           {todos ? "Mostrar menos" : `Ver todos (${itens.length})`}
         </button>
       )}

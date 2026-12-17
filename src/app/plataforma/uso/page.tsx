@@ -94,7 +94,7 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
             const fx = faixaSaude(s.nota);
             return (
               <li key={o.oficina_id}>
-                <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-marca-300">
+                <Link href={`/plataforma/oficinas/${o.oficina_id}`} className="block painel p-4 hover:border-marca-300">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold">{o.nome}</p>

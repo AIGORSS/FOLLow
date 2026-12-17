@@ -49,7 +49,7 @@ export default async function AgendamentoPublico({ params }: { params: Promise<{
         detalhe={[formatarTelefone(oficina.telefone), oficina.endereco].filter(Boolean).join(" · ")}
       />
       <p className="mb-2 text-slate-600">Olá, {a.nome}!</p>
-      <section className="mb-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="mb-4 painel p-5">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{a.status === "solicitado" ? "Horário pedido" : "Seu horário"}</p>
         <p className="mt-1 text-2xl font-bold first-letter:uppercase">{nomeDia(diaDe(a.inicio), { weekday: "long", day: "2-digit", month: "long" })}</p>
         <p className="text-3xl font-bold tabular-nums text-marca-700">{horaDe(a.inicio)}</p>

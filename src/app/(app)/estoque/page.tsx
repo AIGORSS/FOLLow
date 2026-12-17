@@ -51,7 +51,7 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
       )}
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="painel p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Peças ativas</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{pecas.length}</p>
         </div>
@@ -61,7 +61,7 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
           <p className={cx("mt-1 text-2xl font-bold tabular-nums", baixas.length > 0 && "text-red-700")}>{baixas.length}</p>
           <p className="text-xs text-slate-500">{soBaixo ? "Toque para ver todas" : "Toque para filtrar"}</p>
         </Link>
-        <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1">
+        <div className="col-span-2 painel p-4 sm:col-span-1">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Valor em estoque (custo)</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{moeda(valor)}</p>
         </div>
@@ -81,7 +81,7 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
           )}
         </Vazio>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden painel">
           {lista.map((p) => {
             const baixo = abaixoDoMinimo(p);
             return (

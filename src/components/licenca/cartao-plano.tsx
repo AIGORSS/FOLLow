@@ -17,7 +17,7 @@ export function CartaoPlano({ licenca, faturas = [], origem = "" }: { licenca: M
     { rotulo: "Fotos e arquivos", uso: Math.round(licenca.armazenamento_mb), limite: licenca.max_armazenamento_mb, un: " MB" },
   ];
   return (
-    <section id="plano" className="mb-6 scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4">
+    <section id="plano" className="mb-6 scroll-mt-20 painel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm text-slate-500">Seu plano</p>

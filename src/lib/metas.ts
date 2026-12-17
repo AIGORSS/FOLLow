@@ -9,6 +9,8 @@ export function progressoMeta(recebido: number, meta: number, hoje: string) {
   const esperado = (meta * dia) / diasNoMes;
   return {
     pct,
+    /** Onde a barra deveria estar hoje para fechar o mês na meta (0–100). */
+    ritmoPct: Math.round((dia / diasNoMes) * 100),
     falta,
     diasRestantes,
     porDia: falta > 0 ? Math.ceil((falta / diasRestantes) * 100) / 100 : 0,

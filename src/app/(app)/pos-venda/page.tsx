@@ -7,7 +7,7 @@ import { origemAtual } from "@/lib/origem";
 import { calcularNps, detalheContato } from "@/lib/pos-venda";
 import { carregarPosVenda, type ContatoPosVenda, type TipoContato } from "@/lib/pos-venda-dados";
 import { formatarPlaca } from "@/lib/validacao";
-import { Cabecalho, Cartao } from "@/components/ui";
+import { Cabecalho, Cartao, CabecalhoPainel } from "@/components/ui";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { CartaoContato } from "./cartao";
 
@@ -65,8 +65,7 @@ export default async function PosVenda() {
         const itens = porTipo(s.tipo);
         return (
           <section key={s.tipo} id={s.tipo} className="mb-8 scroll-mt-20">
-            <h2 className="font-semibold">{s.titulo} <span className="text-slate-500">({itens.length})</span></h2>
-            <p className="mb-3 text-sm text-slate-500">{s.dica}</p>
+            <CabecalhoPainel titulo={s.titulo} icone="posvenda" tom="verde" contagem={itens.length} descricao={s.dica} className="mb-3" />
             {itens.length === 0 ? (
               <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">{s.vazio}</p>
             ) : (
@@ -79,19 +78,19 @@ export default async function PosVenda() {
       })}
 
       <section id="avaliacoes" className="scroll-mt-20">
-        <h2 className="mb-3 font-semibold">Avaliações dos últimos 90 dias</h2>
+        <CabecalhoPainel titulo="Avaliações dos últimos 90 dias" icone="festa" tom="ambar" className="mb-3" />
         <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="painel p-3 sm:p-4">
             <p className="text-[11px] font-medium uppercase text-slate-500 sm:text-xs sm:tracking-wide">NPS</p>
             <p className={`mt-1 text-2xl font-bold sm:text-3xl tabular-nums ${resumo.total === 0 ? "text-slate-400" : resumo.nps >= 50 ? "text-green-700" : resumo.nps >= 0 ? "text-amber-700" : "text-red-700"}`}>
               {resumo.total ? resumo.nps : "—"}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="painel p-3 sm:p-4">
             <p className="text-[11px] font-medium uppercase text-slate-500 sm:text-xs sm:tracking-wide">Nota média</p>
             <p className="mt-1 text-2xl font-bold sm:text-3xl tabular-nums">{resumo.total ? resumo.media.toLocaleString("pt-BR") : "—"}</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="painel p-3 sm:p-4">
             <p className="text-[11px] font-medium uppercase text-slate-500 sm:text-xs sm:tracking-wide">Respostas</p>
             <p className="mt-1 text-2xl font-bold sm:text-3xl tabular-nums">{resumo.total}</p>
           </div>

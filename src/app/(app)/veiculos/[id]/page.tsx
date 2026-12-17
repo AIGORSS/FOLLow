@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { type StatusAtendimento, type Veiculo } from "@/lib/tipos";
 import { formatarPlaca } from "@/lib/validacao";
-import { BotaoLink, Cabecalho, Cartao } from "@/components/ui";
+import { BotaoLink, Cabecalho, Cartao, CabecalhoPainel } from "@/components/ui";
 import { historicoVeiculo, type ChecklistHistorico } from "@/lib/checklist";
 import { ExcluirVeiculo, FormVeiculo } from "../form-veiculo";
 import { StatusEtiqueta } from "@/components/os/status-etiqueta";
@@ -65,7 +65,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
         {editavel && buscar.size > 0 && <BuscarFotosModelos modelos={[...buscar.values()]} />}
       </Cartao>
       <Cartao className="mb-6">
-        <h2 className="mb-3 font-semibold">Atendimentos</h2>
+        <CabecalhoPainel titulo="Atendimentos" icone="chave" tom="marca" />
         {atendimentos.length === 0 ? (
           <p className="text-sm text-slate-500">Nenhum atendimento registrado para este veículo.</p>
         ) : (
@@ -83,7 +83,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
       </Cartao>
       {historicoCondicao.visitas.length > 0 && (
         <Cartao className="mb-6">
-          <h2 className="mb-1 font-semibold">Condição ao longo das visitas</h2>
+          <CabecalhoPainel titulo="Condição ao longo das visitas" icone="grafico" tom="violeta" className="mb-2" />
           <p className="mb-3 text-sm text-slate-500">Pelos check-lists assinados de entrada e saída.</p>
           {historicoCondicao.medicoes.length > 0 && (
             <ul className="mb-4 divide-y divide-slate-100 text-sm">
