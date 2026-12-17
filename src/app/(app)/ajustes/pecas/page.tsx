@@ -3,19 +3,26 @@ import type { Metadata } from "next";
 import { moeda, precoComMargem } from "@/lib/orcamento";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import { limparBusca } from "@/lib/validacao";
+import { pendenciasPeca } from "@/lib/fiscal";
 import { BotaoLink, Cabecalho, Etiqueta, Vazio } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Peças" };
 
-export default async function PaginaPecas({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function PaginaPecas({ searchParams }: { searchParams: Promise<{ q?: string; fiscal?: string }> }) {
   const { supabase, perfil } = await exigirPerfil();
-  const q = limparBusca((await searchParams).q);
-  let consulta = supabase.from("pecas").select("id, codigo, descricao, marca, custo, preco_venda, ativo").order("descricao").limit(200);
+  const sp = await searchParams;
+  const q = limparBusca(sp.q);
+  const soPendentes = sp.fiscal === "pendente";
+  let consulta = supabase.from("pecas").select("id, codigo, descricao, marca, custo, preco_venda, ativo, ncm, origem").order("descricao").limit(200);
+  if (soPendentes) consulta = consulta.eq("ativo", true).or("ncm.is.null,origem.is.null");
   if (q) consulta = consulta.or(`descricao.ilike.%${q}%,codigo.ilike.%${q}%,marca.ilike.%${q}%`);
-  const [{ data }, { data: oficina }] = await Promise.all([
+  const [{ data }, { data: oficina }, { count: comFiscal }] = await Promise.all([
     consulta,
     supabase.from("oficinas").select("margem_pecas").eq("id", perfil.oficina_id).single(),
+    supabase.from("fiscal_oficinas").select("oficina_id", { count: "exact", head: true }),
   ]);
+  // A etiqueta fiscal só aparece depois que a oficina começa a preencher os dados fiscais.
+  const marcarFiscal = soPendentes || (comFiscal ?? 0) > 0;
   const margem = Number(oficina?.margem_pecas ?? 30);
   const itens = data ?? [];
   return (
@@ -23,12 +30,19 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
       <Link href="/ajustes" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
       <Cabecalho titulo="Peças" descricao={`Custo e preço de venda. Margem padrão: ${margem}%`}
         acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/ajustes/pecas/novo">Nova peça</BotaoLink>} />
+      {soPendentes && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          Mostrando só as peças ativas sem NCM ou origem (necessários para a nota de peças).
+          <Link href="/ajustes/pecas" className="font-semibold text-marca-700 hover:underline">Ver todas</Link>
+        </p>
+      )}
       <form role="search" className="mb-4">
+        {soPendentes && <input type="hidden" name="fiscal" value="pendente" />}
         <label htmlFor="q" className="sr-only">Buscar</label>
         <input id="q" name="q" defaultValue={q} placeholder="Buscar por descrição, código ou marca"
           className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500 sm:text-sm" />
       </form>
-      {itens.length === 0 ? <Vazio titulo={q ? "Nenhuma peça encontrada" : "Nenhuma peça cadastrada"} /> : (
+      {itens.length === 0 ? <Vazio titulo={soPendentes && !q ? "Todas as peças ativas têm NCM e origem" : q ? "Nenhuma peça encontrada" : "Nenhuma peça cadastrada"} /> : (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {itens.map((p) => (
             <li key={p.id}>
@@ -39,6 +53,7 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-right">
                   {!p.ativo && <Etiqueta>Inativa</Etiqueta>}
+                  {marcarFiscal && p.ativo && pendenciasPeca(p).length > 0 && <span className="hidden sm:inline"><Etiqueta cor="laranja">Sem dados fiscais</Etiqueta></span>}
                   <div>
                     <p className="font-semibold tabular-nums">{moeda(p.preco_venda ?? precoComMargem(p.custo, margem))}</p>
                     <p className="text-xs text-slate-500 tabular-nums">custo {moeda(p.custo)}</p>

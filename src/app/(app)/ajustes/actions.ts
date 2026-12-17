@@ -10,6 +10,7 @@ import { lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
 import type { EstadoForm, StatusAtendimento } from "@/lib/tipos";
 import { somenteDigitos, validarCNPJ } from "@/lib/validacao";
+import { REGIMES, UFS, usaCsosn, validarIbge, validarItemLc116, type RegimeTributario } from "@/lib/fiscal";
 
 async function exigirAdmin() {
   const sessao = await exigirPerfil();
@@ -128,4 +129,84 @@ export async function excluirModelo(id: string, _: EstadoForm): Promise<EstadoFo
   if (error) return { erro: mensagemErroBanco(error) };
   revalidatePath("/ajustes/modelos");
   redirect("/ajustes/modelos");
+}
+
+// ---------------------------------------------------------------------------
+// Dados fiscais (NFS-e de serviços e NF-e de peças)
+// ---------------------------------------------------------------------------
+const opcional = (max: number, msg = `Até ${max} caracteres`) =>
+  z.string().optional().transform((v) => (v?.trim() ? v.trim() : null)).refine((v) => !v || v.length <= max, msg);
+const digitos = (re: RegExp, msg: string) =>
+  z.string().optional().transform((v) => somenteDigitos(v ?? "") || null).refine((v) => !v || re.test(v), msg);
+
+const esquemaFiscal = z.object({
+  razao_social: opcional(150),
+  inscricao_estadual: z.string().optional().transform((v) => {
+    const t = (v ?? "").trim().toUpperCase();
+    if (!t) return null;
+    return t === "ISENTO" ? t : somenteDigitos(t);
+  }).refine((v) => !v || /^([0-9]{2,14}|ISENTO)$/.test(v), "Use só números (ou ISENTO)"),
+  inscricao_municipal: opcional(20).refine((v) => !v || /^[0-9A-Za-z./-]+$/.test(v), "Use números, letras, ponto, barra ou hífen"),
+  regime_tributario: z.string().optional().transform((v) => v || null)
+    .refine((v) => !v || REGIMES.some((r) => r.valor === v), "Escolha o regime"),
+  cnae: digitos(/^\d{7}$/, "CNAE tem 7 dígitos (ex.: 4520-0/01)"),
+  cep: digitos(/^\d{8}$/, "CEP tem 8 dígitos"),
+  logradouro: opcional(120),
+  numero: opcional(20),
+  complemento: opcional(60),
+  bairro: opcional(60),
+  municipio: opcional(60),
+  uf: z.string().optional().transform((v) => (v ?? "").trim().toUpperCase() || null).refine((v) => !v || v in UFS, "UF inválida"),
+  codigo_ibge: digitos(/^[1-5]\d{6}$/, "Código IBGE tem 7 dígitos"),
+  nfse_item_lc116: z.string().optional().transform((v) => {
+    const d = somenteDigitos(v ?? "");
+    return d.length === 4 ? `${d.slice(0, 2)}.${d.slice(2)}` : d || null;
+  }).refine((v) => !v || validarItemLc116(v), "Use o formato 14.01"),
+  nfse_codigo_tributacao: digitos(/^\d{6}$/, "Código de tributação nacional tem 6 dígitos (ex.: 14.01.01)"),
+  nfse_nbs: digitos(/^\d{9}$/, "NBS tem 9 dígitos (ex.: 1.2001.31.00)"),
+  nfse_aliquota_iss: z.string().optional().transform((v, ctx) => {
+    if (!v?.trim()) return null;
+    const n = lerDecimal(v);
+    if (n == null || n < 0 || n > 5) { ctx.addIssue({ code: "custom", message: "Use de 0 a 5 (%)" }); return z.NEVER; }
+    return n;
+  }),
+  nfse_iss_retido: z.string().optional().transform((v) => v === "on"),
+  nfe_cfop_interno: digitos(/^5\d{3}$/, "CFOP dentro do estado começa com 5"),
+  nfe_cfop_externo: digitos(/^6\d{3}$/, "CFOP fora do estado começa com 6"),
+  nfe_cst_csosn: digitos(/^\d{2,3}$/, "Escolha o CST/CSOSN"),
+  nfe_serie: z.string().optional().transform((v, ctx) => {
+    const n = Number(somenteDigitos(v ?? "") || "1");
+    if (n > 999) { ctx.addIssue({ code: "custom", message: "Série de 0 a 999" }); return z.NEVER; }
+    return n;
+  }),
+  nfe_proximo_numero: z.string().optional().transform((v, ctx) => {
+    const n = Number(somenteDigitos(v ?? "") || "1");
+    if (n < 1 || n > 999_999_999) { ctx.addIssue({ code: "custom", message: "Número inválido" }); return z.NEVER; }
+    return n;
+  }),
+  ambiente: z.enum(["homologacao", "producao"]).catch("homologacao"),
+}).superRefine((d, ctx) => {
+  if (d.codigo_ibge && !validarIbge(d.codigo_ibge, d.uf)) {
+    ctx.addIssue({ code: "custom", path: ["codigo_ibge"], message: "Código IBGE não é desta UF" });
+  }
+  if (d.nfe_cst_csosn && d.regime_tributario && usaCsosn(d.regime_tributario as RegimeTributario) !== (d.nfe_cst_csosn.length === 3)) {
+    ctx.addIssue({ code: "custom", path: ["nfe_cst_csosn"], message: usaCsosn(d.regime_tributario as RegimeTributario) ? "No Simples use CSOSN (3 dígitos)" : "Fora do Simples use CST (2 dígitos)" });
+  }
+});
+
+export async function salvarFiscal(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  const { supabase, perfil } = await exigirAdmin();
+  const valores = lerForm(formData);
+  valores.nfse_iss_retido = formData.get("nfse_iss_retido") === "on" ? "on" : "";
+  const r = esquemaFiscal.safeParse(valores);
+  if (!r.success) {
+    const campos: Record<string, string> = {};
+    r.error.issues.forEach((i) => { campos[String(i.path[0])] ??= i.message; });
+    return { erro: "Corrija os campos destacados.", campos, valores };
+  }
+  const { error } = await supabase.from("fiscal_oficinas")
+    .upsert({ oficina_id: perfil.oficina_id, ...r.data }, { onConflict: "oficina_id" });
+  if (error) return { erro: mensagemErroBanco(error), valores };
+  revalidatePath("/ajustes/fiscal");
+  return { sucesso: "Dados fiscais salvos.", valores };
 }

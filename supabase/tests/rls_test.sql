@@ -901,6 +901,32 @@ select pg_temp.esperar_erro(format($$update public.veiculos set tipo = 'aviao' w
 select pg_temp.esperar_erro(format($$update public.checklist_modelos set tipo_veiculo = 'barco' where oficina_id = %L$$, :'ofa'), 'check');
 delete from public.checklists where id = :'ckr_s';
 
+-- Dados fiscais: admin grava; equipe só lê; outra oficina não vê
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into public.fiscal_oficinas (oficina_id, razao_social, regime_tributario, uf, codigo_ibge, cep, nfse_nbs, nfse_item_lc116, nfe_cfop_interno, nfe_cst_csosn)
+  values (public.oficina_atual(), 'Oficina A Ltda', 'simples_nacional', 'SP', '3550308', '01001000', '120013100', '14.01', '5405', '500');
+select pg_temp.igual((select count(*) from public.fiscal_oficinas where razao_social = 'Oficina A Ltda' and ambiente = 'homologacao' and nfe_proximo_numero = 1), 1, 'admin grava dados fiscais (homologação por padrão)');
+select pg_temp.esperar_erro($$update public.fiscal_oficinas set codigo_ibge = '3304557' where oficina_id = public.oficina_atual()$$, 'fiscal_ibge_uf');
+select pg_temp.esperar_erro($$update public.fiscal_oficinas set nfe_cfop_interno = '6102' where oficina_id = public.oficina_atual()$$, 'check');
+select pg_temp.esperar_erro($$update public.fiscal_oficinas set nfse_aliquota_iss = 6 where oficina_id = public.oficina_atual()$$, 'check');
+select pg_temp.esperar_erro($$update public.fiscal_oficinas set regime_tributario = 'outro' where oficina_id = public.oficina_atual()$$, 'check');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.igual((select count(*) from public.fiscal_oficinas), 1, 'equipe lê os dados fiscais');
+update public.fiscal_oficinas set razao_social = 'Hack' where oficina_id = public.oficina_atual();
+select pg_temp.igual((select count(*) from public.fiscal_oficinas where razao_social = 'Hack'), 0, 'mecânico não altera dados fiscais');
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.igual((select count(*) from public.fiscal_oficinas), 0, 'outra oficina não vê dados fiscais');
+select pg_temp.esperar_erro(format($$insert into public.fiscal_oficinas (oficina_id) values (%L)$$, :'ofa'), 'row-level security');
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+update public.pecas set ncm = '87083090', origem = 0, unidade = 'UN', cest = '0107500' where id = :'p_oleo';
+select pg_temp.igual((select count(*) from public.pecas where ncm = '87083090' and origem = 0), 1, 'peça recebe NCM e origem');
+select pg_temp.esperar_erro(format($$update public.pecas set ncm = '8708' where id = %L$$, :'p_oleo'), 'check');
+select pg_temp.esperar_erro(format($$update public.pecas set origem = 9 where id = %L$$, :'p_oleo'), 'check');
+select pg_temp.esperar_erro(format($$update public.pecas set gtin = '123' where id = %L$$, :'p_oleo'), 'check');
+select pg_temp.esperar_erro(format($$update public.pecas set unidade = 'un' where id = %L$$, :'p_oleo'), 'check');
+reset role;
+
 -- Interface E: meta do mês e explicação do serviço
 select pg_temp.esperar_erro(format($$update public.oficinas set meta_faturamento_mensal = -1 where id = %L$$, :'ofa'), 'check');
 update public.oficinas set meta_faturamento_mensal = 50000 where id = :'ofa';
