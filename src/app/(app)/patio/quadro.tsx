@@ -147,10 +147,10 @@ export function QuadroPatio({ cartoes, editor, eu, mecanicos }: {
                 aria-checked={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
                 disabled={f.id !== "todos" && n === 0}
-                className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium disabled:opacity-40 aria-checked:border-slate-800 aria-checked:bg-slate-800 aria-checked:text-slate-50 ${alerta && n ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-300 bg-white text-slate-700"}`}
+                className={`filtro-pilula ${alerta && n ? "filtro-alerta" : ""}`}
               >
                 {f.rotulo}
-                <span className="rounded-full bg-black/10 px-1.5 text-xs font-semibold">{n}</span>
+                <span className="filtro-contagem">{n}</span>
               </button>
             );
           })}
@@ -161,14 +161,14 @@ export function QuadroPatio({ cartoes, editor, eu, mecanicos }: {
               aria-label="Mecânico"
               value={quem}
               onChange={(e) => setQuem(e.target.value)}
-              className="min-h-10 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm sm:flex-none"
+              className="campo-moderno flex-1 px-3 text-sm sm:flex-none"
             >
               <option value="">Todos os mecânicos</option>
               {mecanicos.map((m) => <option key={m.id} value={m.id}>{m.id === eu ? `${m.nome} (eu)` : m.nome}</option>)}
             </select>
           )}
           {/* Modo compacto: mais carros por coluna. */}
-          <div role="radiogroup" aria-label="Visualização do pátio" className="hidden rounded-lg border border-slate-300 bg-white p-0.5 text-sm md:flex">
+          <div role="radiogroup" aria-label="Visualização do pátio" className="segmentos hidden md:flex">
             {(["detalhado", "compacto"] as const).map((m) => (
               <button
                 key={m}
@@ -176,7 +176,7 @@ export function QuadroPatio({ cartoes, editor, eu, mecanicos }: {
                 role="radio"
                 aria-checked={modo === m}
                 onClick={() => setModo(m)}
-                className="rounded-md px-3 py-1 font-medium text-slate-600 aria-checked:bg-slate-800 aria-checked:text-slate-50"
+                
               >
                 {m === "detalhado" ? "Detalhado" : "Compacto"}
               </button>

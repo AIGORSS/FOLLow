@@ -9,7 +9,8 @@ import { hojeBrasilia } from "@/lib/relatorios";
 import { linkWhatsApp } from "@/lib/validacao";
 import { linkWhatsAppMensagem } from "@/lib/notificacoes";
 import { origemAtual } from "@/lib/origem";
-import { Alerta, BotaoLink, Cabecalho, Vazio } from "@/components/ui";
+import { Alerta, BotaoLink, Cabecalho, CabecalhoPainel, Vazio } from "@/components/ui";
+import { Icone } from "@/components/icone";
 import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { CartaoAgendamento } from "./cartao";
 import { CopiarLink } from "@/components/copiar-link";
@@ -98,38 +99,48 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       {params.criado && <div className="mb-4"><Alerta tipo="sucesso">Agendamento criado. Envie a confirmação pelo WhatsApp.</Alerta></div>}
 
       {cartoesPedidos.length > 0 && (
-        <section aria-labelledby="pedidos-online" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-3 sm:p-4">
-          <h2 id="pedidos-online" className="mb-1 font-semibold text-amber-950">
-            {cartoesPedidos.length === 1 ? "1 pedido de horário aguardando resposta" : `${cartoesPedidos.length} pedidos de horário aguardando resposta`}
-          </h2>
-          <p className="mb-3 text-sm text-amber-900">Feitos pelos clientes na agenda online. Aceite ou recuse e avise pelo WhatsApp.</p>
+        <section aria-label="Pedidos da agenda online" className="painel mb-6 border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+          <CabecalhoPainel titulo={cartoesPedidos.length === 1 ? "1 pedido de horário aguardando resposta" : `${cartoesPedidos.length} pedidos de horário aguardando resposta`}
+            icone="calendario" tom="ambar" descricao="Feitos pelos clientes na agenda online. Aceite ou recuse e avise pelo WhatsApp." />
           <ul className="flex flex-col gap-3">
             {cartoesPedidos.map((c) => <li key={c.id}><CartaoAgendamento ag={c} editor={editor} /></li>)}
           </ul>
         </section>
       )}
 
-      <nav aria-label="Dias da semana" className="mb-5">
-        <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-          <Link href={`/agenda?dia=${somarDias(semana[0], -7)}`} className="rounded-lg px-3 py-2 font-medium text-slate-600 hover:bg-slate-100">← Semana anterior</Link>
-          {dia !== hoje && <Link href="/agenda" className="rounded-lg px-3 py-2 font-semibold text-marca-700 hover:bg-marca-50">Hoje</Link>}
-          <Link href={`/agenda?dia=${somarDias(semana[0], 7)}`} className="rounded-lg px-3 py-2 font-medium text-slate-600 hover:bg-slate-100">Próxima →</Link>
+      <nav aria-label="Dias da semana" className="painel mb-6 p-3 sm:p-4">
+        <div className="mb-3 flex items-center justify-between gap-2 text-sm">
+          <Link href={`/agenda?dia=${somarDias(semana[0], -7)}`} className="inline-flex min-h-9 items-center gap-1 rounded-full px-3 font-medium text-slate-600 hover:bg-slate-100">
+            <Icone nome="seta" className="h-4 w-4 rotate-180" /><span>Semana anterior</span>
+          </Link>
+          {dia !== hoje && <Link href="/agenda" className="inline-flex min-h-9 items-center rounded-full bg-marca-50 px-4 font-semibold text-marca-700 hover:bg-marca-100">Hoje</Link>}
+          <Link href={`/agenda?dia=${somarDias(semana[0], 7)}`} className="inline-flex min-h-9 items-center gap-1 rounded-full px-3 font-medium text-slate-600 hover:bg-slate-100">
+            <span>Próxima</span><Icone nome="seta" className="h-4 w-4" />
+          </Link>
         </div>
-        <ol className="grid grid-cols-7 gap-1">
+        <ol className="grid grid-cols-7 gap-1 sm:gap-2">
           {semana.map((d) => {
             const n = contagem(d);
+            const sel = d === dia;
             return (
               <li key={d}>
                 <Link
                   href={`/agenda?dia=${d}`}
-                  aria-current={d === dia ? "date" : undefined}
-                  className={`flex flex-col items-center rounded-lg border px-1 py-2 text-center ${
-                    d === dia ? "border-marca-600 bg-marca-600 text-white" : "border-slate-200 bg-white hover:bg-slate-50"
+                  aria-current={sel ? "date" : undefined}
+                  className={`relative flex flex-col items-center rounded-xl px-1 py-2.5 text-center transition-all ${
+                    sel ? "chip-marca text-white shadow-lg shadow-marca-600/30" : "hover:bg-slate-100"
                   }`}
                 >
-                  <span className={`text-xs uppercase ${d === dia ? "" : "text-slate-500"}`}>{nomeDia(d)}</span>
-                  <span className={`text-lg font-bold leading-tight ${d === hoje && d !== dia ? "text-marca-700" : ""}`}>{d.slice(8)}</span>
-                  <span className={`text-xs ${n ? "font-semibold" : d === dia ? "opacity-80" : "text-slate-400"}`}>{n ? `${n} ${n === 1 ? "carro" : "carros"}` : "livre"}</span>
+                  <span className={`text-[11px] font-semibold uppercase tracking-wide ${sel ? "text-white/85" : "text-slate-500"}`}>{nomeDia(d)}</span>
+                  <span className={`text-xl font-bold leading-tight tabular-nums ${d === hoje && !sel ? "text-marca-700" : ""}`}>{d.slice(8)}</span>
+                  {n > 0 ? (
+                    <span className={`mt-0.5 rounded-full px-1.5 text-[11px] font-semibold ${sel ? "bg-white/20" : "bg-marca-50 text-marca-700"}`}>
+                      {n}<span className="hidden sm:inline"> {n === 1 ? "carro" : "carros"}</span>
+                    </span>
+                  ) : (
+                    <span className={`mt-0.5 text-[11px] ${sel ? "text-white/75" : "text-slate-400"}`}>livre</span>
+                  )}
+                  {d === hoje && !sel && <span aria-hidden className="absolute bottom-1 h-1 w-1 rounded-full bg-marca-600" />}
                 </Link>
               </li>
             );
@@ -137,9 +148,14 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
         </ol>
       </nav>
 
-      <h2 className="mb-3 text-lg font-semibold first-letter:uppercase">{diaPorExtenso(dia, hoje)}{dia === hoje || dia === somarDias(hoje, 1) ? ` · ${nomeDia(dia, { day: "2-digit", month: "2-digit" })}` : ""}</h2>
+      <CabecalhoPainel
+        titulo={`${diaPorExtenso(dia, hoje).replace(/^./, (c) => c.toUpperCase())}${dia === hoje || dia === somarDias(hoje, 1) ? ` · ${nomeDia(dia, { day: "2-digit", month: "2-digit" })}` : ""}`}
+        icone="relogio" tom={dia === hoje ? "marca" : "grafite"} contagem={cartoes.length}
+        descricao={cartoes.length ? "Em ordem de horário" : undefined}
+        acao={editor && cartoes.length > 0 ? { href: `/agenda/novo?dia=${dia}`, rotulo: "Marcar horário" } : undefined}
+      />
       {cartoes.length === 0 ? (
-        <Vazio titulo="Nenhum horário marcado neste dia.">
+        <Vazio icone="calendario" titulo="Nenhum horário marcado neste dia.">
           {editor && <Link href={`/agenda/novo?dia=${dia}`} className="font-semibold text-marca-700 underline">Marcar um horário</Link>}
         </Vazio>
       ) : (

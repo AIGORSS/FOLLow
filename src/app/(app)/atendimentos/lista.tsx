@@ -97,15 +97,14 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
   const filtrando = filtro !== "todos" || Boolean(etapa || quem) || termos.length > 0;
   const etapas = [...new Set(linhas.map((l) => l.status))];
   const limpar = () => { setFiltro("todos"); setEtapa(""); setQuem(""); setBusca(""); };
-  const segmento = "rounded-md px-3 py-1 font-medium text-slate-600 aria-[current=page]:bg-slate-800 aria-[current=page]:text-slate-50";
 
   return (
     <div>
       {/* Barra: em aberto/todos, busca, filtros rápidos com contagem, etapa, mecânico e ordem. */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <nav aria-label="Quais atendimentos" className="flex rounded-lg border border-slate-300 bg-white p-0.5 text-sm">
-          <Link href="/atendimentos" aria-current={!todos ? "page" : undefined} className={segmento}>Em aberto</Link>
-          <Link href="/atendimentos?todos=1" aria-current={todos ? "page" : undefined} className={segmento}>Todos</Link>
+        <nav aria-label="Quais atendimentos" className="segmentos">
+          <Link href="/atendimentos" aria-current={!todos ? "page" : undefined}>Em aberto</Link>
+          <Link href="/atendimentos?todos=1" aria-current={todos ? "page" : undefined}>Todos</Link>
         </nav>
         {/* No celular, etapa/mecânico/ordem ficam atrás deste botão para a lista aparecer logo. */}
         <button
@@ -124,24 +123,24 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Placa, cliente, telefone, modelo ou nº"
-            className="min-h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-base sm:text-sm"
+            className="campo-moderno w-full pl-9 pr-3 text-base sm:text-sm"
           />
         </label>
         <div className={`w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto ${maisFiltros ? "grid" : "hidden"}`}>
           <select aria-label="Etapa" value={etapa} onChange={(e) => setEtapa(e.target.value as StatusAtendimento | "")}
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+            className="campo-moderno px-3 text-sm">
             <option value="">Todas as etapas</option>
             {etapas.map((s) => <option key={s} value={s}>{NOMES_STATUS[s]}</option>)}
           </select>
           {mecanicos.length > 0 && (
             <select aria-label="Mecânico" value={quem} onChange={(e) => setQuem(e.target.value)}
-              className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+              className="campo-moderno px-3 text-sm">
               <option value="">Todos os mecânicos</option>
               {mecanicos.map((m) => <option key={m.id} value={m.id}>{m.id === eu ? `${m.nome} (eu)` : m.nome}</option>)}
             </select>
           )}
           <select aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}
-            className="col-span-2 min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm sm:col-span-1">
+            className="campo-moderno col-span-2 px-3 text-sm sm:col-span-1">
             {(Object.keys(ORDENS) as Ordem[]).map((o) => <option key={o} value={o}>{ORDENS[o].rotulo}</option>)}
           </select>
         </div>
@@ -156,10 +155,10 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
                 aria-checked={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
                 disabled={f.id !== "todos" && n === 0 && filtro !== f.id}
-                className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium disabled:opacity-40 aria-checked:border-slate-800 aria-checked:bg-slate-800 aria-checked:text-slate-50 ${f.alerta && n ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-300 bg-white text-slate-700"}`}
+                className={`filtro-pilula ${f.alerta && n ? "filtro-alerta" : ""}`}
               >
                 {f.rotulo}
-                <span className="rounded-full bg-black/10 px-1.5 text-xs font-semibold">{n}</span>
+                <span className="filtro-contagem">{n}</span>
               </button>
             );
           })}
@@ -173,15 +172,15 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
       )}
 
       {visiveis.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-4 py-10 text-center text-sm text-slate-500">
           Nenhum atendimento com esses filtros.
         </p>
       ) : (
         <>
           {/* Computador: tabela com as informações principais e atalhos. */}
           <div className="hidden overflow-hidden painel lg:block">
-            <table className="w-full table-fixed text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <table className="tabela-painel w-full table-fixed text-sm">
+              <thead className="border-b border-slate-200 text-left font-semibold uppercase">
                 <tr>
                   <th className="w-16 px-3 py-2">Nº</th>
                   <th className="w-[24%] px-3 py-2">Veículo</th>
@@ -195,7 +194,7 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {visiveis.map((l) => (
-                  <tr key={l.id} className={`align-top hover:bg-slate-50 ${l.atrasado ? "bg-red-50/40" : ""}`}>
+                  <tr key={l.id} className={`align-top ${l.atrasado ? "bg-red-50/40" : ""}`}>
                     <td className="px-3 py-3 font-bold text-slate-500">
                       <Link href={`/atendimentos/${l.id}`} className="hover:text-marca-700">#{l.numero}</Link>
                     </td>
@@ -275,7 +274,7 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
           {/* Celular e tablet: cartões. */}
           <ul className="grid gap-2 sm:grid-cols-2 lg:hidden">
             {visiveis.map((l) => (
-              <li key={l.id} className={`rounded-xl border bg-white p-3 ${l.atrasado ? "border-red-300" : "border-slate-200"}`}>
+              <li key={l.id} className={`painel p-3 ${l.atrasado ? "border-red-300" : ""}`}>
                 <Link href={`/atendimentos/${l.id}`} className="block hover:text-marca-700">
                   <div className="flex items-center gap-2">
                     <LogoMarca marca={l.marca} tamanho="sm" />

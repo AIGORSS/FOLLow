@@ -4,7 +4,11 @@ import type { Metadata } from "next";
 import { exigirPerfil, podeEditarCadastros } from "@/lib/sessao";
 import type { Cliente } from "@/lib/tipos";
 import { formatarDocumento, formatarTelefone, limparBusca, somenteDigitos } from "@/lib/validacao";
-import { BotaoLink, Cabecalho, Etiqueta, Vazio } from "@/components/ui";
+import { BotaoLink, Cabecalho, CabecalhoPainel, Etiqueta, Vazio } from "@/components/ui";
+import { Icone } from "@/components/icone";
+
+const iniciais = (nome: string) =>
+  nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -35,25 +39,35 @@ export default async function PaginaClientes({ searchParams }: { searchParams: P
       />
       <form role="search" className="mb-4">
         <label htmlFor="q" className="sr-only">Buscar</label>
-        <input
-          id="q"
-          name="q"
-          defaultValue={q}
-          placeholder="Buscar por nome, CPF/CNPJ, telefone ou e-mail"
-          className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500 sm:text-sm"
-        />
+        <span className="relative block">
+          <Icone nome="busca" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="Buscar por nome, CPF/CNPJ, telefone ou e-mail"
+            className="campo-moderno min-h-11 w-full pl-9 pr-3 text-base sm:text-sm"
+          />
+        </span>
       </form>
 
       {clientes.length === 0 ? (
-        <Vazio titulo={q ? "Nenhum cliente encontrado" : "Nenhum cliente cadastrado"}>
+        <Vazio icone="pessoas" titulo={q ? "Nenhum cliente encontrado" : "Nenhum cliente cadastrado"}>
           {!q && "Cadastre o primeiro cliente para começar."}
         </Vazio>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden painel">
+        <section className="painel overflow-hidden">
+        <CabecalhoPainel className="mb-0 border-b border-slate-100 px-4 py-3 sm:px-5" titulo={q ? "Resultado da busca" : "Clientes cadastrados"}
+          icone="pessoas" tom="marca" contagem={clientes.length} />
+        <ul className="divide-y divide-slate-100">
           {clientes.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 pr-3 hover:bg-slate-50">
-              <Link href={`/clientes/${c.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 pl-4">
-                <div className="min-w-0">
+            <li key={c.id} className="flex items-center gap-2 pr-3 transition-colors hover:bg-marca-50/50">
+              <Link href={`/clientes/${c.id}`} className="group flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 sm:pl-5">
+                <span aria-hidden className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${c.tipo_pessoa === "PJ" ? "bg-violet-100 text-violet-700" : "bg-marca-50 text-marca-700"}`}>
+                  {iniciais(c.nome)}
+                </span>
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{c.nome}</p>
                   <p className="truncate text-sm text-slate-500">
                     {[formatarDocumento(c.documento), formatarTelefone(c.telefone)].filter(Boolean).join(" · ") || "Sem telefone cadastrado"}
@@ -68,6 +82,7 @@ export default async function PaginaClientes({ searchParams }: { searchParams: P
             </li>
           ))}
         </ul>
+        </section>
       )}
     </>
   );

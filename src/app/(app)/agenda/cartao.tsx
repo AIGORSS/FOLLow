@@ -62,13 +62,13 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
 
   return (
     <article
-      className={`flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-sm sm:flex-row sm:items-start ${
-        ag.conflito || pedido ? "border-amber-400" : "border-slate-200"
+      className={`painel painel-hover flex flex-col gap-3 p-4 sm:flex-row sm:items-start ${
+        ag.conflito || pedido ? "border-amber-300" : ""
       } ${ativo || pedido ? "" : "opacity-75"}`}
     >
-      <div className="flex shrink-0 items-baseline gap-2 sm:w-24 sm:flex-col sm:gap-0">
+      <div className="flex shrink-0 items-baseline gap-2 rounded-xl sm:w-24 sm:flex-col sm:items-center sm:gap-0 sm:bg-marca-50 sm:px-2 sm:py-3 sm:text-center">
         {ag.mostrarDia && <p className="text-xs font-semibold uppercase text-slate-500">{nomeDia(diaDe(ag.inicio), { weekday: "short", day: "2-digit", month: "2-digit" })}</p>}
-        <p className="text-2xl font-bold tabular-nums leading-none">{horaDe(ag.inicio)}</p>
+        <p className="text-2xl font-bold tabular-nums leading-none sm:text-marca-700">{horaDe(ag.inicio)}</p>
         <p className="text-xs text-slate-500">até {fim(ag.inicio, ag.duracao)}</p>
       </div>
 
