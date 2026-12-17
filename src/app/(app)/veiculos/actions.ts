@@ -113,3 +113,14 @@ export async function salvarFotoModelo(marca: string, modelo: string, foto: Foto
   if (error) return { erro: mensagemErroBanco(error) };
   return {};
 }
+
+/** A Wikipédia recusou a busca da foto (limite de acesso ou fora do ar): tenta de novo só daqui a 3 dias. */
+export async function adiarFotoModelo(marca: string, modelo: string): Promise<{ erro?: string }> {
+  const { supabase, perfil } = await exigirPerfil();
+  if (!podeEditarCadastros(perfil.papel)) return { erro: "Sem permissão." };
+  const chave = chaveModelo(marca, modelo);
+  if (!chave || marca.length > 60 || modelo.length > 60) return { erro: "Modelo inválido." };
+  const { error } = await supabase.rpc("adiar_foto_modelo", { p_chave: chave, p_marca: marca, p_modelo: modelo });
+  if (error) return { erro: mensagemErroBanco(error) };
+  return {};
+}

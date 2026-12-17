@@ -1176,6 +1176,32 @@ select pg_temp.esperar_erro($$select count(*) from public.modelos_veiculo$$, 'pe
 select pg_temp.esperar_erro($$select public.salvar_foto_modelo('fiat uno', 'Fiat', 'Uno')$$, 'permission denied');
 reset role;
 
+-- Limite de consultas externas: Wikipédia recusou → espera 3 dias; FIPE guardada no banco.
+set role authenticated;
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select public.adiar_foto_modelo('vw gol', 'VW', 'Gol');
+select pg_temp.igual((select count(*) from public.modelos_veiculo where chave = 'vw gol' and imagem_url is null
+  and tentar_de_novo_em > now() + interval '2 days'), 1, 'falha da Wikipédia anota nova tentativa em 3 dias');
+select public.adiar_foto_modelo('honda civic', 'Honda', 'Civic');
+select pg_temp.igual((select count(*) from public.modelos_veiculo where chave = 'honda civic' and tentar_de_novo_em is null), 1, 'adiar não mexe em modelo que já tem foto');
+select public.salvar_foto_modelo('vw gol', 'VW', 'Gol', 'https://upload.wikimedia.org/g.jpg', 'https://commons.wikimedia.org/wiki/File:G.jpg');
+select pg_temp.igual((select count(*) from public.modelos_veiculo where chave = 'vw gol' and imagem_url like '%/g.jpg' and tentar_de_novo_em is null), 1, 'foto achada depois limpa o adiamento');
+select public.guardar_fipe('', '[{"code":"21","name":"Fiat","extra":"x"}]');
+select pg_temp.igual((select count(*) from public.fipe_catalogo where caminho = '' and itens = '[{"code":"21","name":"Fiat"}]'::jsonb), 1, 'catálogo FIPE guardado só com código e nome');
+select public.guardar_fipe('', '[{"code":"21","name":"Fiat"},{"code":"59","name":"VW"}]');
+select pg_temp.igual((select jsonb_array_length(itens) from public.fipe_catalogo where caminho = ''), 2, 'catálogo FIPE atualizado');
+select pg_temp.esperar_erro($$select public.guardar_fipe('21/../x', '[]')$$, 'check');
+select pg_temp.esperar_erro($$select public.guardar_fipe('21', '[{"code":1,"name":"x"}]')$$, 'Lista inválida');
+select pg_temp.esperar_erro($$insert into public.fipe_catalogo (caminho, itens) values ('9', '[]')$$, 'permission denied');
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.esperar_erro($$select public.adiar_foto_modelo('fiat uno', 'Fiat', 'Uno')$$, 'Sem permissão');
+select pg_temp.igual((select count(*) from public.fipe_catalogo where caminho = ''), 1, 'catálogo FIPE visível para toda a equipe');
+reset role;
+set role anon;
+select pg_temp.esperar_erro($$select count(*) from public.fipe_catalogo$$, 'permission denied');
+select pg_temp.esperar_erro($$select public.guardar_fipe('', '[]')$$, 'permission denied');
+reset role;
+
 -- ===================== Automações =====================
 -- Ajustes do dono: resumo diário e alerta de desconto.
 select pg_temp.igual((select count(*) from public.oficinas where id = :'ofa' and resumo_diario and alerta_desconto_pct = 15), 1, 'oficina começa com resumo diário ligado e alerta de desconto em 15%');

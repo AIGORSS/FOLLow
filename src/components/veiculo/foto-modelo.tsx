@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { escolherArtigo, lerImagemCommons, type FotoWiki } from "@/lib/veiculo-modelo";
 import type { ModeloSemFoto } from "@/lib/veiculo-foto";
-import { salvarFotoModelo } from "@/app/(app)/veiculos/actions";
+import { adiarFotoModelo, salvarFotoModelo } from "@/app/(app)/veiculos/actions";
 
 const CABECALHO = { "Api-User-Agent": "AutoSyn/1.0 (https://autosyn.vercel.app; gestao de oficinas)" };
 
@@ -56,7 +56,9 @@ export function BuscarFotosModelos({ modelos }: { modelos: ModeloSemFoto[] }) {
         try {
           foto = await buscarFotoWikipedia(m.marca, m.modelo);
         } catch {
-          continue; // Wikipédia fora do ar ou limite de acesso: tenta outro dia.
+          // Wikipédia fora do ar ou limite de acesso: anota e só tenta de novo daqui a 3 dias.
+          await adiarFotoModelo(m.marca, m.modelo).catch(() => {});
+          continue;
         }
         const r = await salvarFotoModelo(m.marca, m.modelo, foto);
         if (!r.erro && foto) salvou = true;

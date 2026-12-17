@@ -55,8 +55,10 @@ O Advisor de desempenho não mostra mais nenhum aviso. Sobram apenas os informes
 - O login é conferido localmente (chave ES256), sem custo extra de rede.
 - Fica para o item 7: guardar em cache os dados externos (FIPE, logos, fotos).
 
-### 7. Limite de consultas externas no cartão do veículo
-A página do veículo recebeu erro 429 (limite de uso) da FIPE/Wikipédia. Sugestão: guardar o resultado no banco por veículo e só consultar de novo depois de alguns dias.
+### 7. Limite de consultas externas no cartão do veículo — ✅ feito
+Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produção.
+- **Catálogo FIPE** (marcas, modelos e anos no cadastro do veículo): cada lista fica guardada no banco (`fipe_catalogo`) por 30 dias, compartilhada entre as oficinas. Se a FIPE recusar (limite diário), o app usa a última lista guardada. Medido: a primeira consulta levou 1,3 s (FIPE) e as seguintes 0,2 s (banco).
+- **Foto do modelo (Wikipédia):** já ficava guardada por modelo. Agora, quando a Wikipédia recusa a busca, o app anota (`tentar_de_novo_em`) e só tenta de novo depois de 3 dias, em vez de tentar a cada sessão de cada usuário.
 
 ### 8. Página pública da oficina (/o) no celular
 O botão flutuante do WhatsApp cobre parte do conteúdo no fim da página. Sugestão: dar um espaço extra no rodapé ou esconder o botão quando o usuário chega ao final.
