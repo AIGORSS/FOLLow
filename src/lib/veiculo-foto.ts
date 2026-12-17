@@ -52,7 +52,7 @@ export async function carregarFotosVeiculos(supabase: SupabaseClient, veiculos: 
   if (chaves.size) {
     const { data: modelos } = await supabase
       .from("modelos_veiculo")
-      .select("chave, imagem_url, imagem_pagina, imagem_credito, imagem_licenca, buscado_em")
+      .select("chave, imagem_url, imagem_pagina, imagem_credito, imagem_licenca, buscado_em, tentar_de_novo_em")
       .in("chave", [...new Set(chaves.values())]);
     const porChave = new Map((modelos ?? []).map((m) => [m.chave as string, m]));
     const limite = Date.now() - 30 * 86400_000;
@@ -62,7 +62,10 @@ export async function carregarFotosVeiculos(supabase: SupabaseClient, veiculos: 
       const m = porChave.get(c);
       if (m?.imagem_url && m.imagem_pagina) {
         fotos.set(v.id, { origem: "modelo", url: m.imagem_url, pagina: m.imagem_pagina, credito: m.imagem_credito, licenca: m.imagem_licenca });
-      } else if (!m || new Date(m.buscado_em).getTime() < limite) {
+      } else if (!m || (m.tentar_de_novo_em
+        // A Wikipédia recusou a última busca: espera o prazo anotado antes de tentar de novo.
+        ? new Date(m.tentar_de_novo_em).getTime() < Date.now()
+        : new Date(m.buscado_em).getTime() < limite)) {
         buscar.set(c, { chave: c, marca: marcaCurta(v.marca ?? ""), modelo: modeloBase(v.modelo) });
       }
     }
