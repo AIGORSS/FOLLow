@@ -274,7 +274,8 @@ export default async function Painel() {
 
       {editor && (
         // 1º o que pede ação agora; depois números; por último o dinheiro do período.
-        <div className="mb-6 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        // Em monitor largo (2xl) as três partes ficam lado a lado, sem rolar para ver o dinheiro.
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr] 2xl:grid-cols-[5fr_4fr_4fr]">
           <PrecisaAtencao itens={atencao} pendencias={pendencias} />
           <div className="flex flex-col gap-6">
             <Cartao>
@@ -323,11 +324,8 @@ export default async function Painel() {
               </Cartao>
             )}
           </div>
-        </div>
-      )}
 
-      {editor && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid items-start gap-6 lg:col-span-2 lg:grid-cols-2 2xl:col-span-1 2xl:grid-cols-1">
           {progresso && meta && (
             <Cartao>
               <CabecalhoPainel titulo="Meta do mês" icone="alvo" tom={progresso.batida || progresso.noRitmo ? "verde" : "ambar"}
@@ -380,6 +378,7 @@ export default async function Painel() {
               vazio="Nenhum recebimento nos últimos 7 dias."
             />
           </Cartao>
+        </div>
         </div>
       )}
     </>
