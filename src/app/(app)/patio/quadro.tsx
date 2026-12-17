@@ -132,7 +132,7 @@ export function QuadroPatio({ cartoes, editor, eu, mecanicos }: {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Placa, cliente, modelo ou nº"
-            className="min-h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-base sm:text-sm"
+            className="min-h-10 w-full campo-moderno pl-9 pr-3 text-base sm:text-sm"
           />
         </label>
         <div role="radiogroup" aria-label="Filtrar" className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:w-full sm:flex-wrap sm:px-0 2xl:order-none 2xl:w-auto">

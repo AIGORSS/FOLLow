@@ -124,7 +124,7 @@ export function GravadorVideo({ onVideo, desabilitado }: { onVideo: (video: Blob
   }
 
   const botaoArquivo = (
-    <label className="botao-3d botao-3d-claro inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100">
+    <label className="botao-3d botao-3d-claro inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100">
       <Icone nome="pasta" className="h-5 w-5" /> Escolher vídeo
       <input type="file" accept="video/*" className="sr-only" aria-label="Escolher vídeo" disabled={desabilitado}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void escolherArquivo(f); }} />

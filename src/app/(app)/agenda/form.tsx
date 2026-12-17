@@ -81,7 +81,7 @@ export function FormAgendamento({ inicial, mecanicos }: { inicial: ValoresAgenda
                 if (normalizarPlaca(novo).length === 7) buscar(novo);
               }}
               aria-invalid={e.placa ? true : undefined}
-              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-lg uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-marca-500"
+              className="min-h-11 w-full campo-moderno px-3 font-mono text-lg uppercase tracking-widest"
             />
             <Botao type="button" variante="secundario" disabled={buscando} onClick={() => buscar(placa)}>{buscando ? "Buscando…" : "Buscar"}</Botao>
           </div>

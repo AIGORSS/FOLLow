@@ -266,7 +266,7 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
         <Cartao>
           <h2 className="font-bold">Dados da oficina</h2>
           <p className="mt-1 text-sm text-slate-600">Baixe tudo o que a oficina tem no AutoSyn (clientes, veículos, atendimentos, orçamentos, financeiro…) num arquivo. Fica registrado no histórico.</p>
-          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="botao-3d botao-3d-claro mt-3 inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
+          <a href={`/plataforma/oficinas/${o.id}/exportar`} className="botao-3d botao-3d-claro mt-3 inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold hover:bg-slate-100">
             Exportar dados (JSON)
           </a>
         </Cartao>

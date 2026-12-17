@@ -148,7 +148,7 @@ function Grafico({ dias }: { dias: Dia[] }) {
   const temMovimento = dias.some((d) => d.entradas || d.saidas);
   if (!temMovimento) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-white/15 text-sm text-sky-100/70">
+      <div className="flex h-44 items-center justify-center rounded-2xl border border-dashed border-white/15 text-sm text-sky-100/70">
         Nenhum movimento no período.
       </div>
     );

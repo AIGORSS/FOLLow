@@ -52,7 +52,7 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
               <label className="sr-only" htmlFor={`q-${i.id}`}>Quantidade de {i.descricao}</label>
               <input id={`q-${i.id}`} inputMode="decimal" value={qtd[i.id] ?? ""} disabled={!marcados.has(i.id)}
                 onChange={(e) => setQtd({ ...qtd, [i.id]: e.target.value })}
-                className="min-h-11 w-20 rounded-lg border border-slate-300 bg-white px-2 text-center text-base tabular-nums disabled:opacity-50" />
+                className="min-h-11 w-20 campo-moderno px-2 text-center text-base tabular-nums disabled:opacity-50" />
             </li>
           ))}
         </ul>

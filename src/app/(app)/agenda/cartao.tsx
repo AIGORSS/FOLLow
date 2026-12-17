@@ -103,12 +103,12 @@ export function CartaoAgendamento({ ag, editor }: { ag: CartaoAg; editor: boolea
               <div className="flex w-full flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3 sm:w-80">
                 <label htmlFor={`motivo-${ag.id}`} className="text-sm font-medium">Motivo (o cliente vê no link)</label>
                 <input id={`motivo-${ag.id}`} value={motivo} onChange={(ev) => setMotivo(ev.target.value)} maxLength={300}
-                  placeholder="Ex.: agenda cheia neste dia" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                  placeholder="Ex.: agenda cheia neste dia" className="min-h-11 campo-moderno px-3 text-sm" />
                 <div className="flex gap-2">
                   <button type="button" disabled={pendente} onClick={() => responderPedido(false)}
                     className="min-h-11 flex-1 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800">Recusar pedido</button>
                   <button type="button" onClick={() => setRecusando(false)}
-                    className="botao-3d botao-3d-claro min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">Voltar</button>
+                    className="botao-3d botao-3d-claro min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold">Voltar</button>
                 </div>
               </div>
             ) : (

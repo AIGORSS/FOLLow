@@ -161,7 +161,7 @@ export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimen
             rows={2}
             maxLength={2000}
             placeholder="Ou escreva (dá para usar o microfone do teclado)"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+            className="campo-moderno px-3 py-2 text-base"
           />
           <Botao type="submit" className={grande} disabled={pendente || !nota.trim()}>
             {pendente ? "Enviando…" : "Registrar anotação"}
@@ -180,7 +180,7 @@ export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimen
             maxLength={300}
             autoFocus
             placeholder="Qual peça? Ex.: pastilha dianteira"
-            className="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+            className="min-h-12 campo-moderno px-3 text-base"
           />
           <label className="sr-only" htmlFor={`qtd-${atendimentoId}`}>Quantidade</label>
           <input
@@ -188,7 +188,7 @@ export function AcoesMecanico({ atendimentoId, oficinaId, legenda }: { atendimen
             value={qtd}
             onChange={(e) => setQtd(e.target.value)}
             inputMode="decimal"
-            className="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-center text-base focus:outline-none focus:ring-2 focus:ring-marca-500"
+            className="min-h-12 campo-moderno px-3 text-center text-base"
           />
           <Botao type="submit" className={`col-span-2 ${grande}`} disabled={pendente || !descricao.trim()}>
             {pendente ? "Enviando…" : "Pedir ao balcão"}

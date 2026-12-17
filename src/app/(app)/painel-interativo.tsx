@@ -236,7 +236,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
                         type="button"
                         disabled={pendente}
                         onClick={() => receber(p.id)}
-                        className="botao-3d botao-3d-claro inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50 disabled:opacity-60"
+                        className="botao-3d botao-3d-claro inline-flex min-h-9 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium hover:bg-slate-50 disabled:opacity-60"
                       >
                         {ocupado === p.id ? "Salvando…" : `✓ Recebi: ${p.descricao}`}
                       </button>

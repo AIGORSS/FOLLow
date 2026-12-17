@@ -337,7 +337,7 @@ export function EditorOrcamento({
       {erro && <Alerta>{erro}</Alerta>}
 
       {dados.itens.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
           Adicione os serviços (mão de obra) e as peças necessárias.
         </div>
       )}
@@ -387,7 +387,7 @@ export function EditorOrcamento({
                   type="button"
                   disabled={item.custo_unitario == null}
                   onClick={() => alterarItem(item._k, { preco_unitario: precoComMargem(item.custo_unitario ?? 0, margem) })}
-                  className="botao-3d botao-3d-claro min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-40"
+                  className="botao-3d botao-3d-claro min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-40"
                 >
                   Aplicar margem de {numeroParaTexto(margem, 0)}%
                 </button>
@@ -436,7 +436,7 @@ export function EditorOrcamento({
                 value={item.justificativa ?? ""}
                 onChange={(e) => alterarItem(item._k, { justificativa: e.target.value || null })}
                 placeholder="Ex.: folga na bieleta, barulho ao passar em lombadas"
-                className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="min-h-11 campo-moderno px-3 py-2 text-sm"
               />
             </label>
 

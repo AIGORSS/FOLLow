@@ -67,7 +67,7 @@ export default async function PosVenda() {
           <section key={s.tipo} id={s.tipo} className="mb-8 scroll-mt-20">
             <CabecalhoPainel titulo={s.titulo} icone="posvenda" tom="verde" contagem={itens.length} descricao={s.dica} className="mb-3" />
             {itens.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">{s.vazio}</p>
+              <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">{s.vazio}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {itens.map((c: ContatoPosVenda) => <CartaoContato key={`${c.tipo}-${c.atendimentoId}`} c={c} detalhe={detalheContato(c, hoje)} />)}

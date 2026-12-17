@@ -67,7 +67,7 @@ export default async function PaginaOficinas({ searchParams }: { searchParams: P
         <label className="sm:w-72">
           <span className="sr-only">Buscar oficina</span>
           <input name="q" defaultValue={p.q ?? ""} placeholder="Buscar por nome, cidade ou responsável"
-            className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+            className="min-h-11 w-full campo-moderno px-3 text-sm" />
         </label>
       </form>
 
