@@ -109,7 +109,7 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
       )}
 
       {visiveis.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-4 py-10 text-center text-sm text-slate-500">Nenhum veículo com esses filtros.</p>
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">Nenhum veículo com esses filtros.</p>
       ) : (
         <>
           {/* Computador: tabela. */}

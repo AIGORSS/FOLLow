@@ -172,7 +172,7 @@ export function ListaAtendimentos({ linhas, todos, editor, eu, mecanicos, filtro
       )}
 
       {visiveis.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-4 py-10 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
           Nenhum atendimento com esses filtros.
         </p>
       ) : (

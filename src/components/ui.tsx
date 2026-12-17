@@ -110,7 +110,7 @@ export function CabecalhoPainel({
   className?: string;
 }) {
   return (
-    <div className={cx("mb-4 flex flex-wrap items-center gap-3", className)}>
+    <div className={cx(!className?.includes("mb-") && "mb-4", "flex flex-wrap items-center gap-3", className)}>
       {icone && <span aria-hidden className={`chip-painel chip-${tom}`}><Icone nome={icone} className="h-[18px] w-[18px]" /></span>}
       <div className="min-w-0 flex-1">
         <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold leading-tight tracking-tight">
@@ -166,7 +166,7 @@ export function Etiqueta({ children, cor = "cinza" }: { children: ReactNode; cor
 
 export function Vazio({ titulo, children, icone = "caixa" }: { titulo: string; children?: ReactNode; icone?: NomeIcone }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
       <span aria-hidden className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
         <Icone nome={icone} className="h-6 w-6" />
       </span>
@@ -202,7 +202,7 @@ export function Indicador({
       </span>
     </>
   );
-  const classes = cx("painel flex items-center gap-3 p-4", destaque && "border-red-200", ativo && "ring-2 ring-marca-500", className);
+  const classes = cx("painel flex flex-col items-start gap-2 p-4 sm:flex-row sm:items-center sm:gap-3", destaque && "border-red-200", ativo && "ring-2 ring-marca-500", className);
   return href
     ? <Link href={href} aria-pressed={ativo} className={classes}>{conteudo}</Link>
     : <div className={classes}>{conteudo}</div>;
