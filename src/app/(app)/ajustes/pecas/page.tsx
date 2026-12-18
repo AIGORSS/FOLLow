@@ -28,7 +28,7 @@ export default async function PaginaPecas({ searchParams }: { searchParams: Prom
   const itens = data ?? [];
   return (
     <>
-      <Link href="/ajustes" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
+      <Link href="/ajustes" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
       <Cabecalho titulo="Peças" descricao={`Custo e preço de venda. Margem padrão: ${margem}%`}
         acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/ajustes/pecas/novo">Nova peça</BotaoLink>} />
       {soPendentes && (

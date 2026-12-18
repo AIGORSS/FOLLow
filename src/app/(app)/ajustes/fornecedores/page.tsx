@@ -13,7 +13,7 @@ export default async function PaginaFornecedores() {
   const itens = data ?? [];
   return (
     <>
-      <Link href="/ajustes" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
+      <Link href="/ajustes" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
       <Cabecalho titulo="Fornecedores" descricao="Para cotar peças e comparar preço e prazo"
         acoes={podeEditarCadastros(perfil.papel) && <BotaoLink href="/ajustes/fornecedores/novo">Novo fornecedor</BotaoLink>} />
       {itens.length === 0 ? <Vazio titulo="Nenhum fornecedor cadastrado" /> : (

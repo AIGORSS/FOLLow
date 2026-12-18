@@ -57,7 +57,7 @@ export function CartaoVeiculo({ veiculo, foto, acao, compacto = false }: {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-white" aria-hidden={!logo}>
+        <span className="flex h-11 w-14 shrink-0 items-center justify-center fundo-logo rounded-lg" aria-hidden={!logo}>
           {logo
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={logo} alt={`Logo ${marca ?? ""}`} className="max-h-10 max-w-14 object-contain" />

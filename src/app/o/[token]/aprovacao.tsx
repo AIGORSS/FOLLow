@@ -121,7 +121,7 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
               className="min-h-14 bg-green-600 text-base hover:bg-green-700">
               {rotuloAprovar}
             </Botao>
-            <button type="button" onClick={() => setRecusando(true)} className="text-sm font-medium text-slate-600 underline">
+            <button type="button" onClick={() => setRecusando(true)} className="min-h-11 text-sm font-medium text-slate-600 underline">
               Não quero fazer nenhum serviço agora
             </button>
           </>

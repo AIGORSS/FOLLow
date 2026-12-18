@@ -197,7 +197,7 @@ export function ListaVeiculos({ linhas, editor, busca }: { linhas: LinhaVeiculo[
 function Situacao({ linha: l, compacta = false }: { linha: LinhaVeiculo; compacta?: boolean }) {
   if (l.aberto) {
     return (
-      <Link href={`/atendimentos/${l.aberto.id}`} className={`inline-flex flex-wrap items-center gap-1.5 hover:underline ${compacta ? "" : "flex-col items-start"}`}>
+      <Link href={`/atendimentos/${l.aberto.id}`} className={`alvo-toque inline-flex flex-wrap items-center gap-1.5 hover:underline ${compacta ? "" : "flex-col items-start"}`}>
         <StatusEtiqueta status={l.aberto.status} />
         <span className="text-xs text-slate-500">Na oficina · nº {l.aberto.numero}</span>
       </Link>

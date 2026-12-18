@@ -72,7 +72,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
           <ul className="divide-y divide-slate-100">
             {atendimentos.map((a) => (
               <li key={a.id}>
-                <Link href={`/atendimentos/${a.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-marca-700">
+                <Link href={`/atendimentos/${a.id}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:text-marca-700 sm:py-2.5">
                   <span><span className="font-semibold">#{a.numero}</span> · {new Date(a.created_at).toLocaleDateString("pt-BR")}</span>
                   <StatusEtiqueta status={a.status} />
                 </Link>

@@ -25,7 +25,7 @@ export default async function PaginaPeca({ params }: { params: Promise<{ id: str
   if (novo && !editavel) notFound();
   return (
     <>
-      <Link href="/ajustes/pecas" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Peças</Link>
+      <Link href="/ajustes/pecas" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Peças</Link>
       <Cabecalho titulo={p?.descricao ?? "Nova peça"} />
       <Cartao>
         <FormPeca id={p?.id ?? null} somenteLeitura={!editavel} travarPrecos={!novo && !precos} margem={numeroParaTexto(Number(oficina?.margem_pecas ?? 30), 0)} inicial={{

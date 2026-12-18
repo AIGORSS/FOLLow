@@ -11,7 +11,7 @@ export function LogoMarca({ marca, tamanho = "md" }: { marca: string | null | un
   const logo = logoMarca(marca);
   const curta = marca ? marcaCurta(marca) : "";
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-md bg-white ${t.caixa}`} title={curta || undefined}>
+    <span className={`flex shrink-0 items-center justify-center fundo-logo rounded-md ${t.caixa}`} title={curta || undefined}>
       {logo
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={logo} alt={curta ? `Logo ${curta}` : ""} loading="lazy" className={`object-contain ${t.img}`} />

@@ -19,7 +19,7 @@ export default async function PaginaFornecedor({ params }: { params: Promise<{ i
   if (novo && !editavel) notFound();
   return (
     <>
-      <Link href="/ajustes/fornecedores" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Fornecedores</Link>
+      <Link href="/ajustes/fornecedores" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Fornecedores</Link>
       <Cabecalho titulo={f?.nome ?? "Novo fornecedor"} />
       <Cartao>
         <FormFornecedor id={f?.id ?? null} somenteLeitura={!editavel} inicial={{

@@ -33,10 +33,10 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
     <div className="min-h-dvh bg-slate-50">
       <header className="bg-[#111827]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-          <Link href="/" className="text-2xl"><Logo claro /></Link>
+          <Link href="/" className="alvo-toque text-2xl"><Logo claro /></Link>
           <nav className="flex items-center gap-2 text-sm font-semibold">
-            <Link href="/entrar" className="rounded-lg px-3 py-2 text-[#e2e8f0] hover:bg-white/10">Entrar</Link>
-            <Link href={cadastro} className="rounded-lg bg-[#2563eb] px-3 py-2 text-white hover:bg-[#1d4ed8]">Criar conta</Link>
+            <Link href="/entrar" className="inline-flex min-h-11 items-center rounded-lg px-3 text-[#e2e8f0] sm:min-h-9 hover:bg-white/10">Entrar</Link>
+            <Link href={cadastro} className="inline-flex min-h-11 items-center rounded-lg bg-[#2563eb] px-3 text-white sm:min-h-9 hover:bg-[#1d4ed8]">Criar conta</Link>
           </nav>
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 text-center">
@@ -84,7 +84,7 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
           {semestral > 0 ? `Pagamento semestral com ${String(semestral).replace(".", ",")}% de desconto. ` : ""}
           Sem fidelidade: cancele quando quiser.
         </p>
-        <p className="mt-2 text-center text-sm"><Link href="/" className="font-semibold text-[#1d4ed8] hover:underline">Conhecer o AutoSyn →</Link></p>
+        <p className="mt-2 text-center text-sm"><Link href="/" className="alvo-toque font-semibold text-marca-700 hover:underline">Conhecer o AutoSyn →</Link></p>
       </main>
     </div>
   );

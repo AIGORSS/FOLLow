@@ -25,7 +25,7 @@ export function AutorizarRetirada({ token, autorizado }: { token: string; autori
       <div className="flex flex-col gap-2 text-sm">
         <p>Você autorizou <strong>{autorizado.nome}</strong> (documento {autorizado.documento}) a retirar o veículo. A oficina vai conferir o documento na entrega.</p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="font-medium text-marca-700 underline" onClick={() => setAberto(true)}>Trocar a pessoa</button>
+          <button type="button" className="alvo-toque font-medium text-marca-700 underline" onClick={() => setAberto(true)}>Trocar a pessoa</button>
           <button type="button" disabled={pendente} className="font-medium text-red-700 underline"
             onClick={() => { if (confirm("Cancelar a autorização? Só você poderá retirar o veículo.")) enviar("", ""); }}>
             Cancelar autorização
@@ -39,7 +39,7 @@ export function AutorizarRetirada({ token, autorizado }: { token: string; autori
     return (
       <div className="flex flex-col gap-2 text-sm">
         <p className="text-slate-700">Outra pessoa vai buscar o carro? Autorize aqui com o nome e o documento dela.</p>
-        <div><button type="button" className="font-medium text-marca-700 underline" onClick={() => setAberto(true)}>Autorizar outra pessoa</button></div>
+        <div><button type="button" className="alvo-toque font-medium text-marca-700 underline" onClick={() => setAberto(true)}>Autorizar outra pessoa</button></div>
       </div>
     );
   }

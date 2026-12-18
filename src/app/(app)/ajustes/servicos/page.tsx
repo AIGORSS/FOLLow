@@ -19,7 +19,7 @@ export default async function PaginaServicos() {
   const grupos = [...new Set(itens.map((s) => s.grupo ?? ""))].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, "pt-BR")));
   return (
     <>
-      <Link href="/ajustes" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
+      <Link href="/ajustes" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
       <Cabecalho titulo="Serviços" descricao="Mão de obra por grupo (Suspensão, Freios…), usada no diagnóstico e nos orçamentos"
         acoes={editor && <BotaoLink href="/ajustes/servicos/novo">Novo serviço</BotaoLink>} />
       {editor && <div className="mb-4"><CarregarPadrao vazio={itens.length === 0} /></div>}

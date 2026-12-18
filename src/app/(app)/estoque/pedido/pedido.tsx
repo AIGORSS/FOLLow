@@ -38,7 +38,9 @@ export function PedidoFornecedor({ itens, fornecedores, oficina }: {
         <ul className="divide-y divide-slate-100">
           {itens.map((i) => (
             <li key={i.id} className="flex items-center gap-3 py-3">
-              <input id={`m-${i.id}`} type="checkbox" checked={marcados.has(i.id)} onChange={() => alternar(i.id)} className="size-5 shrink-0 accent-marca-600" />
+              <label htmlFor={`m-${i.id}`} className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3">
+                <input id={`m-${i.id}`} type="checkbox" checked={marcados.has(i.id)} onChange={() => alternar(i.id)} className="size-5 accent-marca-600" />
+              </label>
               <label htmlFor={`m-${i.id}`} className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{i.descricao}</span>
                 <span className="block text-xs text-slate-500">

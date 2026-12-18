@@ -63,7 +63,7 @@ export function NovoRegistro({ atendimentoId, oficinaId }: { atendimentoId: stri
         placeholder="Ex.: Disco de freio também está no limite."
         className="w-full campo-moderno px-3 py-2.5 text-base sm:text-sm"
       />
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-0">
         <input ref={publicoFoto} type="checkbox" name="publico" className="h-5 w-5 accent-marca-600" />
         Mostrar para o cliente na página de acompanhamento
       </label>
