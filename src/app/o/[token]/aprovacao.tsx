@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { entregarAvisos } from "@/app/push-actions";
 import { moeda, totalItem, totalSelecionado } from "@/lib/orcamento";
@@ -22,6 +22,15 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
   const total = totalSelecionado(dados.itens, selecionados, o.desconto);
   const qtd = selecionados.filter(Boolean).length;
   const confirmacao = useRef<HTMLElement>(null);
+  // Quando o quadro de confirmação já está na tela, a barra fixa some (senão ficam dois "Aprovar" juntos).
+  const [confirmacaoVisivel, setConfirmacaoVisivel] = useState(false);
+  useEffect(() => {
+    const el = confirmacao.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(([e]) => setConfirmacaoVisivel(e.isIntersecting), { threshold: 0.3 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
   const somaPrioridade = (ps: string[]) =>
     dados.itens.reduce((s, i) => s + (ps.includes(i.prioridade) ? totalItem(i) : 0), 0);
   const agora = somaPrioridade(["urgente", "recomendado"]);
@@ -137,7 +146,7 @@ export function Aprovacao({ token, dados }: { token: string; dados: OrcamentoPub
       </section>
 
       {/* No celular, o botão de aprovar fica sempre à mão no rodapé. */}
-      {!recusando && (
+      {!recusando && !confirmacaoVisivel && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)] backdrop-blur sm:hidden print:hidden">
           <Botao type="button" disabled={enviando || qtd === 0} onClick={aprovar} className="min-h-12 w-full bg-green-600 text-base hover:bg-green-700">
             {qtd === 0 ? "Marque ao menos um item" : rotuloAprovar}
