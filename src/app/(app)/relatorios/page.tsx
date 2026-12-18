@@ -76,7 +76,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
             key={o.chave}
             href={`/relatorios?periodo=${o.chave}`}
             aria-current={o.chave === p.chave ? "page" : undefined}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${o.chave === p.chave ? "border-marca-600 bg-marca-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-marca-500"}`}
+            className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${o.chave === p.chave ? "border-marca-600 bg-marca-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-marca-500"}`}
           >
             {o.rotulo}
           </Link>

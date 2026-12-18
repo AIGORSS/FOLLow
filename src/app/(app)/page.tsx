@@ -316,7 +316,7 @@ export default async function Painel() {
               {agendaHoje.length === 0 ? (
                 <div className="flex flex-col items-start gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
                   Nenhum horário marcado para hoje.
-                  <Link href="/agenda/novo" className="font-semibold text-marca-700 hover:underline">+ Marcar horário</Link>
+                  <Link href="/agenda/novo" className="alvo-toque font-semibold text-marca-700 hover:underline">+ Marcar horário</Link>
                 </div>
               ) : (
                 <ul className="flex flex-col gap-1">

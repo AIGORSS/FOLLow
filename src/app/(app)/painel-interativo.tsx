@@ -254,7 +254,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
         </ul>
       )}
       {itens.length > LIMITE && (
-        <button type="button" className="mt-3 w-full rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50" onClick={() => setTodos((v) => !v)}>
+        <button type="button" className="mt-3 min-h-10 w-full rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50" onClick={() => setTodos((v) => !v)}>
           {todos ? "Mostrar menos" : `Ver todos (${itens.length})`}
         </button>
       )}

@@ -65,7 +65,7 @@ export default async function PaginaChecklist({
 
   return (
     <>
-      <Link href={`/atendimentos/${id}`} className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">
+      <Link href={`/atendimentos/${id}`} className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">
         ← Atendimento nº {atendimento.numero}
       </Link>
       <Cabecalho

@@ -29,7 +29,7 @@ export function PrimeirosPassos({ passos }: { passos: Passo[] }) {
         <div className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Configuração da oficina">
           <div className="h-full rounded-full bg-green-600" style={{ width: `${pct}%` }} />
         </div>
-        <button type="button" onClick={esconder} className="text-xs font-medium text-slate-500 underline hover:text-slate-700">Esconder</button>
+        <button type="button" onClick={esconder} className="alvo-toque text-xs font-medium text-slate-500 underline hover:text-slate-700">Esconder</button>
       </div>
       {/* Só o que falta: os passos feitos não ocupam espaço. */}
       <ul className="mt-2 flex flex-wrap gap-2">

@@ -156,6 +156,28 @@ body {
   .grid > * { min-width: 0; }
 }
 
+/*
+ * Áreas de toque no celular (até 639 px): todo controle tem pelo menos 44 px, o mínimo recomendado
+ * para dedo. Em vez de marcar cada botão, a regra pega os tamanhos compactos usados no app
+ * (alturas de 32 a 40 px) e os aumenta só no celular; no computador nada muda.
+ * .alvo-toque amplia a área clicável de links de texto soltos sem mudar o visual.
+ */
+@media screen and (max-width: 639.98px) {
+  :is(a, button, summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"]), [role="button"], [role="tab"], [role="radio"], [role="checkbox"]):is(.min-h-8, .min-h-9, .min-h-10, .h-8, .h-9, .h-10),
+  .filtro-pilula, .campo-moderno {
+    min-height: 2.75rem;
+  }
+  .segmentos > * { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  :is(a, button, [role="button"]):is(.h-8, .h-9, .h-10):is(.w-8, .w-9, .w-10) {
+    min-width: 2.75rem;
+  }
+  .alvo-toque { position: relative; }
+  .alvo-toque::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 2.75rem); height: max(100%, 2.75rem); transform: translate(-50%, -50%);
+  }
+}
+
 /* Texto maior (Aparência no menu): tudo é medido em rem, então a tela inteira acompanha. */
 html[data-texto="grande"] { font-size: 112.5%; }
 

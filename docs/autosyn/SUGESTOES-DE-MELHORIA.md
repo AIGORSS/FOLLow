@@ -73,7 +73,7 @@ Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produ�
     - a assinatura já registrada no check-list fica sobre fundo branco;
     - o link "Conhecer o AutoSyn" em /planos e o "Sem logo" em Ajustes ganharam contraste.
     Ficam claros de propósito: os desenhos do carro no check-list, a prévia do logo da oficina e o celular ilustrativo da apresentação.
-12. **Áreas de toque do mecânico**: o link "Fotos e comentários" já foi aumentado; vale manter o padrão mínimo de 44 px em todos os botões do celular.
+12. ✅ **Áreas de toque no celular**: todo controle tem no mínimo 44 px. Uma regra no `globals.css` (só até 639 px de largura) aumenta para 44 px os botões, links, campos, filtros e abas que usavam 32–40 px, e deixa os botões de ícone com 44×44. Links de texto soltos usam `.alvo-toque`, que amplia a área de toque sem mudar o visual. No computador nada muda. Medido em 42 telas (balcão, mecânico, cliente, site) num iPhone 13: eram 258 controles abaixo de 44 px; agora são 0, sem rolagem para o lado.
 
 ## Ideias de produto para próximas etapas
 

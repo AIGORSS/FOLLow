@@ -43,7 +43,7 @@ export default async function PecaEstoquePagina({ params }: { params: Promise<{ 
 
   return (
     <>
-      <Link href="/estoque" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Estoque</Link>
+      <Link href="/estoque" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Estoque</Link>
       <Cabecalho titulo={p.descricao} descricao={[p.codigo, p.marca].filter(Boolean).join(" · ") || undefined} />
       <AtualizarTempoReal oficinaId={perfil.oficina_id} tabelas={["estoque_movimentos"]} />
 
@@ -56,7 +56,7 @@ export default async function PecaEstoquePagina({ params }: { params: Promise<{ 
         <div className="painel p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Mínimo</p>
           <p className="mt-1 text-3xl font-bold tabular-nums">{quantidade(p.estoque_minimo)}</p>
-          {editor && <Link href={`/ajustes/pecas/${p.id}`} className="text-xs font-medium text-marca-700 hover:underline">Alterar</Link>}
+          {editor && <Link href={`/ajustes/pecas/${p.id}`} className="alvo-toque text-xs font-medium text-marca-700 hover:underline">Alterar</Link>}
         </div>
         <div className="col-span-2 painel p-4 sm:col-span-1">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Custo</p>

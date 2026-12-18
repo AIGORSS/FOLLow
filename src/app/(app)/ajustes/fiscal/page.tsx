@@ -22,7 +22,7 @@ function Situacao({ titulo, subtitulo, pendencias }: { titulo: string; subtitulo
           <p className="mt-2 text-sm font-medium text-amber-900">Falta preencher:</p>
           <ul className="mt-1 list-disc pl-5 text-sm text-amber-900">
             {pendencias.map((p) => (
-              <li key={p}>{p.startsWith("CNPJ") ? <Link href="/ajustes/oficina" className="underline">{p}</Link> : p}</li>
+              <li key={p}>{p.startsWith("CNPJ") ? <Link href="/ajustes/oficina" className="alvo-toque underline">{p}</Link> : p}</li>
             ))}
           </ul>
         </>
@@ -71,7 +71,7 @@ export default async function PaginaFiscal() {
   const nfe = pendenciasNfe(oficina?.cnpj, dados);
   return (
     <>
-      <Link href="/ajustes" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
+      <Link href="/ajustes" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Ajustes</Link>
       <Cabecalho titulo="Dados fiscais"
         descricao="Cada atendimento terá duas notas: a de serviço (NFS-e, para a prefeitura) e a de peças (NF-e, para a Sefaz). Confirme os códigos com o seu contador." />
       <div className="mb-6 grid gap-3 sm:grid-cols-3">

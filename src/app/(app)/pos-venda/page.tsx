@@ -54,11 +54,11 @@ export default async function PosVenda() {
 
       <nav aria-label="Seções" className="mb-5 flex flex-wrap gap-2">
         {SECOES.map((s) => (
-          <a key={s.tipo} href={`#${s.tipo}`} className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50">
+          <a key={s.tipo} href={`#${s.tipo}`} className="inline-flex min-h-9 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50">
             {s.titulo} <span className="tabular-nums text-slate-500">({porTipo(s.tipo).length})</span>
           </a>
         ))}
-        <a href="#avaliacoes" className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50">Avaliações</a>
+        <a href="#avaliacoes" className="inline-flex min-h-9 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50">Avaliações</a>
       </nav>
 
       {SECOES.map((s) => {

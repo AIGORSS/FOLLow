@@ -15,7 +15,7 @@ export default async function PaginaCadastro({ searchParams }: { searchParams: P
       <FormCadastro indicacao={indicacao} />
       <p className="mt-6 text-center text-sm text-slate-600">
         Já tem conta?{" "}
-        <Link href="/entrar" className="font-semibold text-marca-700 hover:underline">Entrar</Link>
+        <Link href="/entrar" className="alvo-toque font-semibold text-marca-700 hover:underline">Entrar</Link>
       </p>
     </Cartao>
   );

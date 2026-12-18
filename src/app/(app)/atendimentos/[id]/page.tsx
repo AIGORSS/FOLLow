@@ -202,7 +202,7 @@ export default async function DetalheAtendimento({
         <HistoricoAvisos avisos={avisos} />
         {editor && !encerrado && (
           <details className="mt-4 border-t border-slate-100 pt-3">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Responsável, box e previsão de entrega</summary>
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-slate-700 sm:py-0">Responsável, box e previsão de entrega</summary>
             <div className="mt-3">
               <DadosOS atendimentoId={id} mecanicoId={atendimento.mecanico_id} box={atendimento.box} previsao={atendimento.previsao_entrega} pessoas={pessoasTarefa} />
             </div>
@@ -210,7 +210,7 @@ export default async function DetalheAtendimento({
         )}
         {editor && atendimento.status !== "cancelado" && (
           <details className="mt-3 border-t border-slate-100 pt-3">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Link de acompanhamento para o cliente</summary>
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-slate-700 sm:py-0">Link de acompanhamento para o cliente</summary>
             <div className="mt-3">
               <CompartilharLink link={linkAcompanhamento} whatsapp={whatsappAcompanhamento} rotuloAbrir="Abrir página do cliente" />
             </div>
@@ -218,7 +218,7 @@ export default async function DetalheAtendimento({
         )}
         {editor && (
           <details className="mt-3 border-t border-slate-100 pt-3">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Privacidade: link e fotos</summary>
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-slate-700 sm:py-0">Privacidade: link e fotos</summary>
             <div className="mt-3">
               <PrivacidadeAtendimento
                 atendimentoId={id}
@@ -523,14 +523,14 @@ export default async function DetalheAtendimento({
 
   return (
     <>
-      <Link href="/atendimentos" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Atendimentos</Link>
+      <Link href="/atendimentos" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Atendimentos</Link>
       <AtualizarTempoReal oficinaId={atendimento.oficina_id} tabelas={["atendimentos", "os_tarefas", "sugestoes_servico", "retiradas"]} />
 
       <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Nº {atendimento.numero}</h1>
-            {v && <Link href={`/veiculos/${v.id}`} className="hover:opacity-80"><Placa valor={formatarPlaca(v.placa)} /></Link>}
+            {v && <Link href={`/veiculos/${v.id}`} className="alvo-toque hover:opacity-80"><Placa valor={formatarPlaca(v.placa)} /></Link>}
             <StatusEtiqueta status={atendimento.status} atrasado={emAtraso} />
             {entregue && (atendimento.encerrado_em
               ? <Etiqueta cor="verde">OS encerrada</Etiqueta>

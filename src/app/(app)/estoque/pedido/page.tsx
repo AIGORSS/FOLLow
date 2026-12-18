@@ -23,7 +23,7 @@ export default async function Pedido() {
 
   return (
     <>
-      <Link href="/estoque" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Estoque</Link>
+      <Link href="/estoque" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Estoque</Link>
       <Cabecalho titulo="Pedido ao fornecedor" descricao="Peças abaixo do mínimo e peças aprovadas nas OS que faltam no estoque, com a quantidade sugerida. Ajuste e envie pelo WhatsApp." />
       {itens.length === 0 ? (
         <Vazio titulo="Nada para repor">As peças estão acima do mínimo e o estoque cobre as OS em aberto.</Vazio>

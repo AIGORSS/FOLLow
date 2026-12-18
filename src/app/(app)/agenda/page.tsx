@@ -156,7 +156,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       />
       {cartoes.length === 0 ? (
         <Vazio icone="calendario" titulo="Nenhum horário marcado neste dia.">
-          {editor && <Link href={`/agenda/novo?dia=${dia}`} className="font-semibold text-marca-700 underline">Marcar um horário</Link>}
+          {editor && <Link href={`/agenda/novo?dia=${dia}`} className="alvo-toque font-semibold text-marca-700 underline">Marcar um horário</Link>}
         </Vazio>
       ) : (
         <ul className="flex flex-col gap-3">

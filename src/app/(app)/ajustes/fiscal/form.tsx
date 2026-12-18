@@ -74,7 +74,7 @@ export function FormFiscal({ inicial }: { inicial: Record<string, string> }) {
 
       <Secao titulo="Nota de serviço (NFS-e)" descricao="Padrão da mão de obra. Desde 2026 a NFS-e segue o padrão nacional (código de tributação nacional e NBS).">
         <div className="sm:col-span-2">
-          <button type="button" onClick={sugerirServico} className="text-sm font-semibold text-marca-700 hover:underline">
+          <button type="button" onClick={sugerirServico} className="min-h-11 text-left text-sm font-semibold text-marca-700 hover:underline sm:min-h-0">
             Usar sugestão para oficina mecânica (14.01 · 14.01.01 · NBS 1.2001.31.00)
           </button>
         </div>

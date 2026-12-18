@@ -57,7 +57,7 @@ export function CampoSugestoes({
           role="combobox" aria-expanded={aberto && visiveis.length > 0} aria-controls={listaId} aria-autocomplete="list"
           aria-activedescendant={ativo >= 0 ? `${id}-o${ativo}` : undefined}
           aria-invalid={erro ? true : undefined}
-          className={`min-h-11 w-full rounded-lg border bg-white py-2.5 pr-9 text-base focus:outline-none focus:ring-2 focus:ring-marca-500 sm:text-sm ${prefixo ? "pl-14" : "pl-3"} ${erro ? "border-red-400" : "border-slate-300"}`}
+          className={`min-h-11 w-full rounded-lg border bg-white py-2.5 pr-11 text-base sm:pr-9 focus:outline-none focus:ring-2 focus:ring-marca-500 sm:text-sm ${prefixo ? "pl-14" : "pl-3"} ${erro ? "border-red-400" : "border-slate-300"}`}
           onFocus={() => { setFiltrar(false); setAberto(true); setAtivo(-1); onFocus?.(); }}
           onBlur={() => setAberto(false)}
           onChange={(e) => { onChange(e.target.value); setFiltrar(true); setAberto(true); setAtivo(-1); }}
@@ -70,7 +70,7 @@ export function CampoSugestoes({
         />
         <button
           type="button" tabIndex={-1} aria-label={`Mostrar opções de ${rotulo.toLowerCase()}`}
-          className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400"
+          className="absolute inset-y-0 right-0 flex w-11 items-center sm:w-9 justify-center text-slate-400"
           onMouseDown={(e) => { e.preventDefault(); const input = e.currentTarget.previousElementSibling as HTMLInputElement; input.focus(); setFiltrar(false); setAberto((a) => !a); }}
         >▾</button>
         {aberto && (visiveis.length > 0 || carregando) && (

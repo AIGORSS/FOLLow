@@ -39,7 +39,7 @@ export default async function PaginaPrivacidade() {
           <p className="text-sm text-slate-600">
             Página pública, montada com os dados e prazos acima. Ela aparece no rodapé do check-list, do orçamento e do acompanhamento.
           </p>
-          <Link href={politica} target="_blank" className="break-all text-sm font-semibold text-marca-700 hover:underline">{politica}</Link>
+          <Link href={politica} target="_blank" className="alvo-toque break-all text-sm font-semibold text-marca-700 hover:underline">{politica}</Link>
         </Cartao>
 
         <Cartao className="flex flex-col gap-2">

@@ -21,7 +21,7 @@ export default async function PaginaServico({ params }: { params: Promise<{ id: 
   if (novo && !editavel) notFound();
   return (
     <>
-      <Link href="/ajustes/servicos" className="mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Serviços</Link>
+      <Link href="/ajustes/servicos" className="alvo-toque mb-2 inline-block text-sm font-medium text-slate-600 hover:underline">← Serviços</Link>
       <Cabecalho titulo={s?.nome ?? "Novo serviço"} />
       <Cartao>
         <FormServico id={s?.id ?? null} somenteLeitura={!editavel} travarPrecos={!novo && !precos} inicial={{
