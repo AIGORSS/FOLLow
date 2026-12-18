@@ -67,7 +67,7 @@ Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produ�
 ## Prioridade baixa (acabamento)
 
 9. ✅ **Rodapé público repetido**: resolvido. Na tela fica só o rodapé de privacidade (que já mostra a marca); o "Gerado pelo AutoSyn" aparece apenas na impressão, em /o, /c e /assinar.
-10. **Imagens da página de apresentação**: as capturas em `public/apresentacao/` ainda mostram o visual laranja antigo e precisam ser refeitas com a nova identidade.
+10. ✅ **Imagens da página de apresentação**: refeitas com a nova identidade (azul + grafite) a partir da oficina modelo de demonstração. São 6 telas de computador (Painel, Pátio, Atendimento, Agenda, Indicadores, Financeiro), capturadas em 2× e reduzidas para 1600×1000, e 4 de celular num iPhone 13 (Minhas OS do mecânico, Orçamento e Acompanhamento do cliente, Agendar online), com 780×1328. Todas em WebP, com 44–93 KB cada.
 11. ✅ **Modo escuro**: revisado. Foram medidos o contraste de todo texto e os fundos claros que sobram, em cerca de 50 telas (balcão, mecânico, detalhes do atendimento com todas as abas, orçamento, páginas do cliente, site). Corrigido:
     - os logos das marcas (VW, Renault, Hyundai) sumiam no fundo escuro e agora ficam numa plaquinha clara (`.fundo-logo`) no Pátio, no Painel, nas listas e no cartão do veículo;
     - a assinatura já registrada no check-list fica sobre fundo branco;
