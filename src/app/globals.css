@@ -142,6 +142,13 @@ body {
 }
 
 /*
+ * Fundo dos logos de marca: logos são feitos para fundo claro (VW, Renault e Hyundai são azul-escuro ou
+ * preto). No modo escuro fica uma plaquinha cinza-clara, menos ofuscante que o branco puro.
+ */
+.fundo-logo { background-color: #fff; }
+@media screen { :root[data-tema="escuro"] .fundo-logo { background-color: #e2e8f0; } }
+
+/*
  * Itens de grade podem encolher abaixo do conteúdo (ex.: textos com "truncate"):
  * sem isso, uma coluna única no celular cresce além da tela e a página rola para o lado.
  */

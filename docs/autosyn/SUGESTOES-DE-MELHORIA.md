@@ -68,7 +68,11 @@ Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produ�
 
 9. ✅ **Rodapé público repetido**: resolvido. Na tela fica só o rodapé de privacidade (que já mostra a marca); o "Gerado pelo AutoSyn" aparece apenas na impressão, em /o, /c e /assinar.
 10. **Imagens da página de apresentação**: as capturas em `public/apresentacao/` ainda mostram o visual laranja antigo e precisam ser refeitas com a nova identidade.
-11. **Modo escuro**: depois da troca de cor, vale uma conferência geral das telas no tema escuro.
+11. ✅ **Modo escuro**: revisado. Foram medidos o contraste de todo texto e os fundos claros que sobram, em cerca de 50 telas (balcão, mecânico, detalhes do atendimento com todas as abas, orçamento, páginas do cliente, site). Corrigido:
+    - os logos das marcas (VW, Renault, Hyundai) sumiam no fundo escuro e agora ficam numa plaquinha clara (`.fundo-logo`) no Pátio, no Painel, nas listas e no cartão do veículo;
+    - a assinatura já registrada no check-list fica sobre fundo branco;
+    - o link "Conhecer o AutoSyn" em /planos e o "Sem logo" em Ajustes ganharam contraste.
+    Ficam claros de propósito: os desenhos do carro no check-list, a prévia do logo da oficina e o celular ilustrativo da apresentação.
 12. **Áreas de toque do mecânico**: o link "Fotos e comentários" já foi aumentado; vale manter o padrão mínimo de 44 px em todos os botões do celular.
 
 ## Ideias de produto para próximas etapas

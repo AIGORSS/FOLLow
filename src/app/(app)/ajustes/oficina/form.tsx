@@ -43,7 +43,7 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
           <div className="flex items-center gap-3">
             <div className="flex h-16 w-28 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-[#fff]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {logo ? <img src={logo} alt="Logo da oficina" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-[#94a3b8]">Sem logo</span>}
+              {logo ? <img src={logo} alt="Logo da oficina" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-[#64748b]">Sem logo</span>}
             </div>
             <div className="flex flex-col gap-1">
               <label className="cursor-pointer text-sm font-semibold text-marca-700 hover:underline">

@@ -1094,7 +1094,7 @@ export function EditorChecklist({
           </p>
           {jaAssinadoOficina && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={checklist.assinatura_oficina_dados!} alt="Assinatura já registrada do responsável" className="mb-2 h-16 rounded border border-slate-200 bg-white object-contain" />
+            <img src={checklist.assinatura_oficina_dados!} alt="Assinatura já registrada do responsável" className="mb-2 h-16 rounded border border-slate-200 bg-[#fff] object-contain" />
           )}
           <label htmlFor="nome_oficina" className="mb-1 block text-sm font-medium text-slate-700">Nome do responsável</label>
           <input id="nome_oficina" value={nomeOficina} onChange={(e) => setNomeOficina(e.target.value)} maxLength={120}

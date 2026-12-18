@@ -84,7 +84,7 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
           {semestral > 0 ? `Pagamento semestral com ${String(semestral).replace(".", ",")}% de desconto. ` : ""}
           Sem fidelidade: cancele quando quiser.
         </p>
-        <p className="mt-2 text-center text-sm"><Link href="/" className="font-semibold text-[#1d4ed8] hover:underline">Conhecer o AutoSyn →</Link></p>
+        <p className="mt-2 text-center text-sm"><Link href="/" className="font-semibold text-marca-700 hover:underline">Conhecer o AutoSyn →</Link></p>
       </main>
     </div>
   );
