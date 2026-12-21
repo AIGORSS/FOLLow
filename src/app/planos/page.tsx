@@ -35,6 +35,7 @@ export default async function PaginaPlanos({ searchParams }: { searchParams: Pro
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
           <Link href="/" className="alvo-toque text-2xl"><Logo claro /></Link>
           <nav className="flex items-center gap-2 text-sm font-semibold">
+            <Link href="/demo" className="hidden min-h-11 items-center rounded-lg px-3 text-[#e2e8f0] min-[420px]:inline-flex sm:min-h-9 hover:bg-white/10">Demonstração</Link>
             <Link href="/entrar" className="inline-flex min-h-11 items-center rounded-lg px-3 text-[#e2e8f0] sm:min-h-9 hover:bg-white/10">Entrar</Link>
             <Link href={cadastro} className="inline-flex min-h-11 items-center rounded-lg bg-[#2563eb] px-3 text-white sm:min-h-9 hover:bg-[#1d4ed8]">Criar conta</Link>
           </nav>

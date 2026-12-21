@@ -48,6 +48,8 @@ export async function buscarDadosPlaca(placaDigitada: string): Promise<Resultado
   const { supabase, perfil } = await exigirPerfil();
   if (!podeEditarCadastros(perfil.papel)) return { erro: "Você não tem permissão para esta ação." };
   if (!consultaPlacaConfigurada()) return { erro: "A consulta automática de placa não está configurada." };
+  // Consulta paga: fora da demonstração do site.
+  if (perfil.oficinas?.demo) return { erro: "Na demonstração a consulta de placa fica desligada. Preencha os dados à mão." };
   const placa = normalizarPlaca(placaDigitada ?? "");
   if (!validarPlaca(placa)) return { erro: "Digite uma placa válida (ABC1234 ou ABC1D23)." };
 
