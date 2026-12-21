@@ -4,8 +4,9 @@ import { salvarOficina } from "../actions";
 import { Alerta, Campo } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { STATUS_NOTIFICAVEIS } from "@/lib/notificacoes";
+import { NOMES_TIPO_CHAVE, type TipoChavePix } from "@/lib/pix";
 
-export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<string, string>; emailConfigurado: boolean }) {
+export function FormOficina({ inicial, emailConfigurado, cidadeOficina }: { inicial: Record<string, string>; emailConfigurado: boolean; cidadeOficina: string }) {
   const [estado, acao] = useActionState(salvarOficina, { valores: inicial });
   const v = estado.valores ?? inicial;
   const e = estado.campos ?? {};
@@ -91,6 +92,40 @@ export function FormOficina({ inicial, emailConfigurado }: { inicial: Record<str
           defaultValue={v.revisao_meses} erro={e.revisao_meses} dica="A próxima revisão é marcada na entrega. Use 0 para não lembrar por data." />
         <Campo rotulo="Revisão a cada (km)" name="revisao_km" inputMode="numeric" required
           defaultValue={v.revisao_km} erro={e.revisao_km} dica="Somado ao km do check-list de entrada. Use 0 para não lembrar por km." />
+      </div>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="lembrete_revisao_auto" defaultChecked={v.lembrete_revisao_auto === "on"} className="mt-0.5 h-5 w-5 accent-marca-600" />
+        <span>
+          Lembrar a revisão automaticamente.
+          <span className="block text-xs text-slate-500">
+            No dia escolhido, às 8h, o cliente recebe o lembrete por e-mail (quando tem e-mail cadastrado{emailConfigurado ? "" : " e o envio de e-mail estiver configurado"})
+            e a equipe recebe um aviso no celular com a mensagem de WhatsApp pronta para mandar com um toque.
+          </span>
+        </span>
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo rotulo="Lembrar quantos dias antes da revisão" name="lembrete_revisao_dias" inputMode="numeric"
+          defaultValue={v.lembrete_revisao_dias} erro={e.lembrete_revisao_dias} dica="De 0 (no próprio dia) a 30." />
+      </div>
+      <h2 className="mt-2 font-semibold">Pix no link do cliente</h2>
+      <p className="-mt-2 text-sm text-slate-600">
+        Com a chave cadastrada, o link de acompanhamento mostra o QR Code e o Pix copia e cola com o valor que falta pagar.
+        O dinheiro vai direto para a sua conta; quando o cliente avisar que pagou, confira no extrato e registre o pagamento.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-slate-700">Tipo da chave</span>
+          <select name="pix_tipo" defaultValue={v.pix_tipo} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base">
+            <option value="">Não usar Pix no link</option>
+            {(Object.keys(NOMES_TIPO_CHAVE) as TipoChavePix[]).map((t) => <option key={t} value={t}>{NOMES_TIPO_CHAVE[t]}</option>)}
+          </select>
+          {e.pix_tipo && <span className="text-sm text-red-700">{e.pix_tipo}</span>}
+        </label>
+        <Campo rotulo="Chave Pix" name="pix_chave" defaultValue={v.pix_chave} erro={e.pix_chave} autoComplete="off" />
+        <Campo rotulo="Nome do recebedor (como no banco)" name="pix_nome" defaultValue={v.pix_nome} erro={e.pix_nome}
+          dica="Vazio: usa o nome da oficina. Aparece no app do banco do cliente." />
+        <Campo rotulo="Cidade do recebedor" name="pix_cidade" defaultValue={v.pix_cidade} erro={e.pix_cidade}
+          dica={cidadeOficina ? `Vazio: usa ${cidadeOficina}.` : "Cidade da conta que recebe."} />
       </div>
       <h2 className="mt-2 font-semibold">Automações para o dono</h2>
       <div className="grid gap-4 sm:grid-cols-2">

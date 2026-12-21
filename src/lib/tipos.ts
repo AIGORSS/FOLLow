@@ -116,6 +116,8 @@ export type Atendimento = {
   reter_midia?: boolean;
   midia_removida_em?: string | null;
   link_expirado_em?: string | null;
+  pix_informado_em?: string | null;
+  pix_informado_valor?: number | string | null;
   id: string;
   oficina_id: string;
   numero: number;

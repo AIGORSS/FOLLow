@@ -10,6 +10,7 @@ import { lerForm } from "@/lib/esquemas";
 import { exigirPerfil, mensagemErroBanco } from "@/lib/sessao";
 import type { EstadoForm, StatusAtendimento } from "@/lib/tipos";
 import { somenteDigitos, validarCNPJ } from "@/lib/validacao";
+import { normalizarChavePix, type TipoChavePix } from "@/lib/pix";
 import { REGIMES, UFS, usaCsosn, validarIbge, validarItemLc116, type RegimeTributario } from "@/lib/fiscal";
 
 async function exigirAdmin() {
@@ -84,12 +85,38 @@ export async function salvarOficina(_: EstadoForm, formData: FormData): Promise<
     return { erro: "Logo inválido. Use uma imagem PNG ou JPG.", campos: { logo: "Imagem inválida" }, valores };
   }
   const cor_marca = /^#[0-9a-fA-F]{6}$/.test(valores.cor_marca ?? "") ? valores.cor_marca.toLowerCase() : null;
+
+  // Pix no link do cliente
+  const tiposPix: TipoChavePix[] = ["cpf", "cnpj", "telefone", "email", "aleatoria"];
+  const pix_tipo = tiposPix.includes(valores.pix_tipo as TipoChavePix) ? (valores.pix_tipo as TipoChavePix) : null;
+  const textoChave = (valores.pix_chave ?? "").trim();
+  const pix_chave = pix_tipo && textoChave ? normalizarChavePix(pix_tipo, textoChave) : null;
+  if (pix_tipo && textoChave && !pix_chave) {
+    return { erro: "Corrija os campos destacados.", campos: { pix_chave: "Chave inválida para o tipo escolhido" }, valores };
+  }
+  if (!pix_tipo && textoChave) {
+    return { erro: "Corrija os campos destacados.", campos: { pix_tipo: "Escolha o tipo da chave" }, valores };
+  }
+  const pix_nome = (valores.pix_nome ?? "").trim().slice(0, 60) || null;
+  const pix_cidade = (valores.pix_cidade ?? "").trim().slice(0, 60) || null;
+
+  // Lembrete automático de revisão
+  const lembrete_revisao_auto = formData.get("lembrete_revisao_auto") === "on";
+  const textoDias = (valores.lembrete_revisao_dias ?? "7").trim();
+  const lembrete_revisao_dias = /^\d{1,2}$/.test(textoDias) ? Number(textoDias) : NaN;
+  if (!(lembrete_revisao_dias >= 0 && lembrete_revisao_dias <= 30)) {
+    return { erro: "Corrija os campos destacados.", campos: { lembrete_revisao_dias: "Use um número de 0 a 30" }, valores };
+  }
+  valores.lembrete_revisao_auto = lembrete_revisao_auto ? "on" : "";
   valores.notificar_status = notificar_status.join(",");
   valores.notificar_email = notificar_email ? "on" : "";
   valores.exigir_revisao_final = exigir_revisao_final ? "on" : "";
   valores.resumo_diario = resumo_diario ? "on" : "";
   const { error } = await supabase.from("oficinas")
-    .update({ ...r.data, notificar_status, notificar_email, logo, cor_marca, exigir_revisao_final, resumo_diario, alerta_desconto_pct })
+    .update({
+      ...r.data, notificar_status, notificar_email, logo, cor_marca, exigir_revisao_final, resumo_diario, alerta_desconto_pct,
+      pix_tipo: pix_chave ? pix_tipo : null, pix_chave, pix_nome, pix_cidade, lembrete_revisao_auto, lembrete_revisao_dias,
+    })
     .eq("id", perfil.oficina_id);
   if (error) return { erro: mensagemErroBanco(error), valores };
   revalidatePath("/", "layout");

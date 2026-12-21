@@ -58,3 +58,13 @@ export async function confirmarRecebimento(token: string, nome: string): Promise
   revalidatePath(`/a/${token}`);
   return {};
 }
+
+/** Cliente avisa que pagou pelo Pix do link. A oficina confere no extrato e registra o pagamento. */
+export async function informarPix(token: string): Promise<{ erro?: string }> {
+  if (!z.uuid().safeParse(token).success) return { erro: "Link inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("pix_informar_pagamento", { p_token: token });
+  if (error) return { erro: "Não foi possível avisar a oficina agora. Tente de novo ou fale com ela pelo WhatsApp." };
+  revalidatePath(`/a/${token}`);
+  return {};
+}

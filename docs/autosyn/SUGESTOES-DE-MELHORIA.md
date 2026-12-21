@@ -77,7 +77,7 @@ Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produ�
 
 ## Ideias de produto para próximas etapas
 
-- **Vídeos curtos dentro do app**: um botão "Como usar" em cada tela, abrindo o trecho do vídeo do perfil correspondente.
-- **Pagamento online no link do cliente** (Pix com QR Code), para fechar a OS sem o cliente passar no balcão.
-- **Lembrete automático de revisão por WhatsApp** (hoje é em um clique; poderia ser agendado).
+- ✅ **Vídeos curtos dentro do app**: feito. O botão "Como usar esta tela" (no menu lateral; no celular, o ícone ▶ no topo) abre o vídeo do perfil já no trecho da tela aberta, com a lista de etapas para pular e os outros vídeos do perfil. Os vídeos ficam em `public/ajuda/` (sem som; cada etapa tem o nome na tela). Detalhes em `docs/autosyn/PIX-E-LEMBRETES.md`.
+- ✅ **Pix no link do cliente**: feito. Com a chave cadastrada em Ajustes › Dados da oficina, o link de acompanhamento mostra o QR Code e o Pix copia e cola com o valor em aberto, e o botão "Já paguei" avisa a oficina (histórico + notificação). A oficina confere no extrato e registra o pagamento. Sem intermediário nem taxa; a confirmação automática exigiria um provedor (Asaas, Mercado Pago…).
+- ✅ **Lembrete automático de revisão**: feito (parte gratuita). No dia escolhido, às 8h, o cliente recebe o e-mail (se tiver e-mail) e a equipe recebe a notificação com a mensagem de WhatsApp pronta para um toque; a mensagem leva o link da agenda online, quando ligada. O envio pelo WhatsApp sem ninguém tocar exige a API oficial do WhatsApp Business (Meta), que é paga por mensagem e precisa de número e modelos aprovados.
 - ✅ **Painel do dono no celular**: feito. No celular, o Painel do administrador abre com o cartão "Resumo de hoje": recebido hoje (comparado com ontem), total do mês e meta, carros que entraram, orçamentos aprovados (com valor) e entregas do dia, e quantos itens pedem ação (um toque leva ao bloco "Agora"). O botão "Enviar" manda o resumo pelo WhatsApp para um sócio ou gerente, sem nome de cliente nem placa. No computador o cartão não aparece, porque o Painel já mostra tudo.
