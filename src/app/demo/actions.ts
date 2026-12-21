@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { pareceRobo } from "@/lib/robo";
 import { COOKIE_DEMO, lerSessaoDemo, type SessaoDemo } from "@/lib/demo";
 import type { Papel } from "@/lib/tipos";
 
@@ -11,11 +13,19 @@ export type EstadoDemo = { erro?: string };
 
 /** Cria a oficina de demonstração do visitante (cópia da oficina modelo) e entra como dono. */
 export async function entrarDemonstracao(_: EstadoDemo): Promise<EstadoDemo> {
+  if (await pareceRobo()) return { erro: "Não foi possível abrir a demonstração. Recarregue a página e tente de novo." };
+  let servidor: ReturnType<typeof createAdminClient>;
+  try {
+    servidor = createAdminClient();
+  } catch {
+    return { erro: "A demonstração não está disponível neste endereço." };
+  }
   const supabase = await createClient();
   // Quem já estava logado sai antes (a demonstração usa contas próprias).
   await supabase.auth.signOut();
 
-  const { data, error } = await supabase.rpc("demo_criar");
+  // Reservar a cópia é só pelo servidor (ninguém chama direto pela API).
+  const { data, error } = await servidor.rpc("demo_criar");
   if (error || !data) {
     return { erro: error?.message?.startsWith("Muitas") || error?.message?.startsWith("Estamos")
       ? error.message

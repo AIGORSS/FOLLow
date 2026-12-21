@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { obterSessao } from "@/lib/sessao";
+import { exigirSegundaEtapa, obterSessao } from "@/lib/sessao";
 import { NOMES_PAPEIS, type Papel } from "@/lib/tipos";
 import { Alerta, Botao, Cartao } from "@/components/ui";
 import { sair } from "../(auth)/actions";
@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Bem-vindo" };
 export default async function PaginaBemVindo() {
   const { supabase, perfil, metadados, email } = await obterSessao();
   if (perfil?.ativo && perfil.oficinas) redirect("/");
+  await exigirSegundaEtapa();
 
   // Tem perfil ativo mas a oficina não aparece: ainda em análise ou recusada.
   const { data: situacoes } = perfil?.ativo ? await supabase.rpc("situacao_acesso") : { data: null };

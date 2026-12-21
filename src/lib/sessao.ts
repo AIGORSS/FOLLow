@@ -17,6 +17,7 @@ export const obterSessao = cache(async () => {
   if (!data?.claims) redirect("/entrar");
 
   const userId = data.claims.sub;
+  const aal = (data.claims.aal as string | undefined) ?? "aal1";
   const email = (data.claims.email as string | undefined) ?? "";
   const metadados = (data.claims.user_metadata ?? {}) as Record<string, string>;
 
@@ -32,7 +33,7 @@ export const obterSessao = cache(async () => {
       id: userId, oficina_id: suporte.oficina_id, nome: "Suporte AutoSyn", email, papel: "admin", ativo: true,
       oficinas: { nome: suporte.oficina_nome },
     } as Perfil & { oficinas: OficinaDoPerfil };
-    return { supabase, userId, email, metadados, perfil, suporte };
+    return { supabase, userId, email, metadados, perfil, suporte, aal };
   }
 
   const { data: perfil } = await supabase
@@ -48,14 +49,29 @@ export const obterSessao = cache(async () => {
     metadados,
     perfil: perfil as (Perfil & { oficinas: OficinaDoPerfil | null }) | null,
     suporte,
+    aal,
   };
 });
+
+/**
+ * Quem ativou a verificação em duas etapas e entrou só com a senha vai para a tela do código.
+ * Só consulta o banco quando a sessão ainda não passou pela segunda etapa e algo veio vazio.
+ */
+export async function exigirSegundaEtapa(proximo?: string) {
+  const sessao = await obterSessao();
+  if (sessao.aal === "aal2") return;
+  const { data: pendente } = await sessao.supabase.rpc("mfa_pendente");
+  if (pendente === true) redirect(`/verificar${proximo ? `?proximo=${encodeURIComponent(proximo)}` : ""}`);
+}
 
 /** Exige usuário com perfil ativo; caso contrário, manda para o onboarding. */
 export async function exigirPerfil() {
   const sessao = await obterSessao();
   // Sem oficina visível = oficina ainda em análise (ou recusada): a tela de boas-vindas explica.
-  if (!sessao.perfil || !sessao.perfil.ativo || !sessao.perfil.oficinas) redirect("/bem-vindo");
+  if (!sessao.perfil || !sessao.perfil.ativo || !sessao.perfil.oficinas) {
+    await exigirSegundaEtapa();
+    redirect("/bem-vindo");
+  }
   return { ...sessao, perfil: sessao.perfil };
 }
 

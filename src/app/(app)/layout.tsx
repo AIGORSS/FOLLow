@@ -23,13 +23,17 @@ import { ComoUsar } from "@/components/como-usar";
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { perfil, supabase, suporte } = await exigirPerfil();
   // Atalho para liberar oficinas novas: só aparece para quem administra a plataforma.
-  const [{ data: adminPlataforma }, licenca, { data: avisos }] = await Promise.all([
+  const [{ data: ehAdmin }, licenca, { data: avisos }, , { data: precisa2fa }] = await Promise.all([
     supabase.rpc("eh_admin_plataforma"),
     minhaLicenca(),
     suporte ? Promise.resolve({ data: [] }) : supabase.rpc("avisos_para_mim"),
     // Uso do app (saúde da oficina no painel da plataforma). No modo suporte não conta.
     suporte ? null : supabase.rpc("registrar_acesso"),
+    // Administrador da plataforma que ainda não passou pela segunda etapa também vê o atalho
+    // (o painel pede para ativar a verificação ou digitar o código).
+    supabase.rpc("plataforma_precisa_2fa"),
   ]);
+  const adminPlataforma = ehAdmin === true || precisa2fa != null;
   const ocultos = [...rotasOcultas(licenca), ...rotasSemPermissao(permissoesDe(perfil))];
   // Envia e-mails de aviso que ficaram pendentes (ex.: aprovação feita pelo cliente no link).
   await agendarEmails();
@@ -71,9 +75,12 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
             <summary className="cursor-pointer list-none text-xs font-semibold text-[#d1d5db] hover:text-white">Aparência ▾</summary>
             <div className="mt-2"><PreferenciasAparencia escuroFixo /></div>
           </details>
-          <form action={sair}>
-            <button className="mt-3 text-xs font-semibold text-[#d1d5db] hover:text-white">Sair</button>
-          </form>
+          <div className="mt-3 flex gap-4">
+            <Link href="/seguranca" className="text-xs font-semibold text-[#d1d5db] hover:text-white">Segurança da conta</Link>
+            <form action={sair}>
+              <button className="text-xs font-semibold text-[#d1d5db] hover:text-white">Sair</button>
+            </form>
+          </div>
         </div>
       </aside>
 

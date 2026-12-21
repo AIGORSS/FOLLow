@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { pareceRobo } from "@/lib/robo";
 import { agendarPush } from "@/lib/push";
 import { esquemaPedidoOnline, LINK_AGENDA_VALIDO } from "@/lib/agenda";
 
@@ -39,8 +41,15 @@ export async function enviarPedido(_: EstadoPedido, formData: FormData): Promise
     return { erro: campos.inicio ?? campos.tipo ?? "Confira os campos destacados.", campos, valores };
   }
   const d = r.data;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("solicitar_agendamento", {
+  if (await pareceRobo()) return { erro: "Não foi possível confirmar o envio. Recarregue a página e tente de novo.", valores };
+  let servidor: ReturnType<typeof createAdminClient>;
+  try {
+    servidor = createAdminClient();
+  } catch {
+    return { erro: "Pedidos pela internet indisponíveis no momento. Chame a oficina pelo WhatsApp.", valores };
+  }
+  // O pedido só passa pelo servidor do site (depois de conferir que é uma pessoa).
+  const { data, error } = await servidor.rpc("solicitar_agendamento", {
     p_link: d.link, p_inicio: d.inicio, p_tipo: d.tipo, p_nome: d.nome, p_telefone: d.telefone, p_placa: d.placa,
     p_veiculo: d.veiculo, p_observacoes: d.observacoes, p_aceite: true,
   });

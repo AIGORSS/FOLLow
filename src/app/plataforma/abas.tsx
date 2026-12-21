@@ -13,9 +13,10 @@ const ABAS = [
   { href: "/plataforma/avisos", rotulo: "Avisos" },
   { href: "/plataforma/regras", rotulo: "Regras" },
   { href: "/plataforma/equipe", rotulo: "Equipe" },
+  { href: "/plataforma/seguranca", rotulo: "Segurança" },
 ];
 
-export function AbasPlataforma({ pedidos, cobrar }: { pedidos: number; cobrar: number }) {
+export function AbasPlataforma({ pedidos, cobrar, alertas = 0 }: { pedidos: number; cobrar: number; alertas?: number }) {
   const atual = usePathname();
   return (
     <nav aria-label="Painel da plataforma" className="mx-auto max-w-6xl overflow-x-auto px-4">
@@ -34,6 +35,9 @@ export function AbasPlataforma({ pedidos, cobrar }: { pedidos: number; cobrar: n
                 {a.rotulo}
                 {a.href === "/plataforma/pedidos" && pedidos > 0 && (
                   <span className="rounded-full bg-marca-600 px-2 py-0.5 text-xs text-white">{pedidos}</span>
+                )}
+                {a.href === "/plataforma/seguranca" && alertas > 0 && (
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{alertas}</span>
                 )}
                 {a.href === "/plataforma/cobrancas" && cobrar > 0 && (
                   <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">{cobrar}</span>

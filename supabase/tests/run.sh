@@ -15,4 +15,5 @@ for f in "$DIR"/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
 "${PSQL[@]}" -o /dev/null -f "$DIR/tests/rls_test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE: +)?//"
 "${PSQL[@]}" -o /dev/null -f "$DIR/tests/storage_test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE: +)?//"
 "${PSQL[@]}" -o /dev/null -f "$DIR/tests/pix_lembrete_test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE: +)?//"
+"${PSQL[@]}" -o /dev/null -f "$DIR/tests/seguranca_test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE: +)?//"
 "${PSQL[@]}" -o /dev/null -f "$DIR/tests/demo_test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE: +)?//"

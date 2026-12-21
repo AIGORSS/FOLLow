@@ -1,10 +1,41 @@
 import type { NextConfig } from "next";
 
+const supabase = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host;
+  } catch {
+    return "";
+  }
+})();
+
+/**
+ * De onde o navegador pode carregar cada coisa. Scripts só do próprio site (nenhum script de terceiros);
+ * 'unsafe-inline' fica porque o Next.js e o tema claro/escuro usam scripts embutidos na página.
+ * 'wasm-unsafe-eval' e blob: são da leitura de placa/painel (OCR roda no navegador).
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob:" + (supabase ? ` https://${supabase}` : ""),
+  "font-src 'self' data:",
+  "connect-src 'self'" + (supabase ? ` https://${supabase} wss://${supabase}` : "") +
+    " https://viacep.com.br https://commons.wikimedia.org https://upload.wikimedia.org",
+  "frame-src 'self' blob:",
+  "manifest-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "form-action 'self'",
+].join("; ");
+
 /** Cabeçalhos de segurança de todas as páginas. */
 const SEGURANCA = [
   // Ninguém pode abrir o app dentro de outro site (evita clique enganado na assinatura, aprovação etc.).
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+  { key: "Content-Security-Policy", value: CSP },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
