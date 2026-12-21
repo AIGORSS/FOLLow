@@ -80,4 +80,4 @@ Migração `20270107000000_cache_consultas_externas.sql`, já aplicada em produ�
 - **Vídeos curtos dentro do app**: um botão "Como usar" em cada tela, abrindo o trecho do vídeo do perfil correspondente.
 - **Pagamento online no link do cliente** (Pix com QR Code), para fechar a OS sem o cliente passar no balcão.
 - **Lembrete automático de revisão por WhatsApp** (hoje é em um clique; poderia ser agendado).
-- **Painel do dono no celular**: um resumo do dia em formato de cartão, para olhar de fora da oficina.
+- ✅ **Painel do dono no celular**: feito. No celular, o Painel do administrador abre com o cartão "Resumo de hoje": recebido hoje (comparado com ontem), total do mês e meta, carros que entraram, orçamentos aprovados (com valor) e entregas do dia, e quantos itens pedem ação (um toque leva ao bloco "Agora"). O botão "Enviar" manda o resumo pelo WhatsApp para um sócio ou gerente, sem nome de cliente nem placa. No computador o cartão não aparece, porque o Painel já mostra tudo.

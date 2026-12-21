@@ -25,6 +25,7 @@ import { AtualizarTempoReal } from "@/components/os/tempo-real";
 import { ColunasToque } from "@/components/colunas-toque";
 import { PainelPatio, PrecisaAtencao, type Pendencia } from "./painel-interativo";
 import { PrimeirosPassos } from "./painel-dono";
+import { ResumoDoDono } from "./resumo-dono";
 import { inicioDoMes, progressoMeta } from "@/lib/metas";
 import { primeirosPassos } from "@/lib/primeiros-passos";
 
@@ -104,6 +105,10 @@ export default async function Painel() {
           supabase.from("convites").select("*", { count: "exact", head: true }),
           supabase.from("checklist_modelos").select("*", { count: "exact", head: true }),
           supabase.from("atendimentos").select("*", { count: "exact", head: true }),
+          // Resumo de hoje (celular): o movimento do dia.
+          supabase.from("atendimentos").select("*", { count: "exact", head: true }).gte("created_at", limitesDoDia(hojeDia).de),
+          supabase.from("atendimentos").select("*", { count: "exact", head: true }).gte("entregue_em", limitesDoDia(hojeDia).de),
+          supabase.from("orcamentos").select("total_aprovado").gte("respondido_em", limitesDoDia(hojeDia).de).gt("total_aprovado", 0).limit(500),
         ])
       : null,
   ]);
@@ -271,12 +276,29 @@ export default async function Painel() {
     chave: "posvenda", icone: "posvenda", tom: "verde", href: "/pos-venda", acao: "Abrir", texto: `Pós-venda: ${resumoPv.join(" · ")}`,
   });
 
+  const aprovadosHoje = ((dono?.[9].data ?? []) as { total_aprovado: number }[]);
+  const resumoDono = dono ? {
+    oficina: oficina?.data?.nome ?? "Oficina",
+    dia: hojeDia,
+    recebidoHoje: serie.at(-1)?.valor ?? 0,
+    recebidoOntem: serie.at(-2)?.valor ?? 0,
+    recebidoMes,
+    meta,
+    entraram: dono[7].count ?? 0,
+    aprovados: { quantidade: aprovadosHoje.length, valor: aprovadosHoje.reduce((s, o) => s + Number(o.total_aprovado), 0) },
+    entregues: dono[8].count ?? 0,
+    patio: { total: carros.length, atrasados, prontos: conta((c) => c.status === "pronto") },
+    pendencias: atencao.length + pendencias.length,
+  } : null;
+
   return (
     <>
       <AtualizarTempoReal
         oficinaId={perfil.oficina_id}
         tabelas={editor ? ["atendimentos", "os_tarefas", "orcamentos", "sugestoes_servico", "notificacoes", "pagamentos", "agendamentos", "estoque_movimentos", "despesas"] : ["atendimentos", "os_tarefas"]}
       />
+
+      {resumoDono && <ResumoDoDono r={resumoDono} />}
 
       <PainelPatio
         carros={carrosTela}
@@ -309,7 +331,7 @@ export default async function Painel() {
         // 1º o que pede ação agora; depois números; por último o dinheiro do período.
         // Em monitor largo (2xl) as três partes ficam lado a lado, sem rolar para ver o dinheiro.
         <div className={`grid items-start gap-6 lg:grid-cols-[3fr_2fr] ${colunaDinheiro ? "2xl:grid-cols-[5fr_4fr_4fr]" : "2xl:grid-cols-[5fr_4fr]"}`}>
-          <PrecisaAtencao itens={atencao} pendencias={pendencias} />
+          <PrecisaAtencao id="agora" itens={atencao} pendencias={pendencias} />
           <div className="flex flex-col gap-6">
             <Cartao>
               <CabecalhoPainel titulo="Agenda de hoje" icone="calendario" tom="marca" contagem={agendaHoje.length} acao={{ href: "/agenda", rotulo: "Abrir agenda" }} />

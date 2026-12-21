@@ -162,7 +162,7 @@ const TOM_PENDENCIA: Record<Pendencia["tom"], { chip: string; fundo: string }> =
 const LIMITE = 4;
 
 /** Bloco "Agora": o que precisa de ação, com atalhos de 1 toque. Fica no topo do painel. */
-export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: Atencao[]; pendencias?: Pendencia[]; className?: string }) {
+export function PrecisaAtencao({ itens, pendencias = [], className, id }: { itens: Atencao[]; pendencias?: Pendencia[]; className?: string; id?: string }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -183,7 +183,7 @@ export function PrecisaAtencao({ itens, pendencias = [], className }: { itens: A
   }
 
   return (
-    <Cartao className={className}>
+    <Cartao id={id} className={cx("scroll-mt-20", className)}>
       <CabecalhoPainel titulo="Agora" icone="raio" tom={itens.length + pendencias.length > 0 ? "ambar" : "verde"}
         contagem={itens.length + pendencias.length} descricao="O que precisa de ação, com atalho de 1 toque." />
       {erro && <div className="mb-3"><Alerta>{erro}</Alerta></div>}
