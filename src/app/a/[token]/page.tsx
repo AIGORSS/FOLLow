@@ -12,6 +12,9 @@ import { semCaixaAlta } from "@/lib/texto";
 import { Recarregar } from "./recarregar";
 import { Avaliacao } from "./avaliacao";
 import { AutorizarRetirada, ConfirmarRecebimento } from "./retirada";
+import { PagarPix } from "./pix";
+import QRCode from "qrcode";
+import { gerarPixCopiaECola } from "@/lib/pix";
 
 export const metadata: Metadata = {
   title: "Acompanhe seu veículo",
@@ -62,6 +65,7 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
     ? await supabase.rpc("pesquisa_publica", { p_token: token })
     : { data: null };
   const p = pesquisa as { pode_responder: boolean; respondida: boolean; nota: number | null } | null;
+  const pix = await carregarPix(supabase, token);
 
   const caminhos = d.eventos.map((e) => e.foto_path).filter((p): p is string => Boolean(p));
   const { data: assinadas } = caminhos.length
@@ -113,6 +117,12 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           </Link>
         )}
 
+        {pix && !d.orcamento_pendente && (
+          <a href="#pagar" className="mt-4 inline-flex min-h-11 items-center botao-3d botao-3d-primario rounded-lg bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-700">
+            Pagar {pix.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} com Pix
+          </a>
+        )}
+
         {a.previsao_entrega && !["entregue", "cancelado"].includes(a.status) && (
           <div className="mt-4 rounded-lg bg-marca-50 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-marca-700">Previsão de entrega</p>
@@ -151,6 +161,13 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
           </ol>
         )}
       </section>
+
+      {pix && (
+        <section id="pagar" className="mb-6 scroll-mt-4 painel p-5">
+          <h2 className="mb-3 text-lg font-semibold">Pagar com Pix</h2>
+          <PagarPix token={token} {...pix} />
+        </section>
+      )}
 
       {(d.pode_confirmar || d.retirada?.confirmado_em) && (
         <section id="recebimento" className="mb-6 scroll-mt-4 rounded-xl border-2 border-marca-600 bg-white p-5 shadow-sm">
@@ -234,4 +251,17 @@ export default async function Acompanhamento({ params }: { params: Promise<{ tok
       <AvisoPrivacidade identidade={identidade} />
     </main>
   );
+}
+
+type PixPublico = { chave: string; nome: string; cidade: string; valor: number; numero: number; informado_em: string | null };
+
+/** Pix com o valor em aberto (só quando a oficina cadastrou a chave e há saldo a pagar). */
+async function carregarPix(supabase: Awaited<ReturnType<typeof createClient>>, token: string) {
+  const { data } = await supabase.rpc("pix_publico", { p_token: token });
+  if (!data) return null;
+  const x = data as PixPublico;
+  const valor = Number(x.valor);
+  const codigo = gerarPixCopiaECola({ chave: x.chave, nome: x.nome, cidade: x.cidade, valor, identificador: `OS${x.numero}` });
+  const qrSvg = await QRCode.toString(codigo, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#000000", light: "#ffffff" } });
+  return { codigo, qrSvg, valor, recebedor: x.nome, informadoEm: x.informado_em };
 }

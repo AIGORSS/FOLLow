@@ -69,7 +69,7 @@ export function mensagemPesquisa(b: Base & { link: string }): string {
   ].join("\n");
 }
 
-export function mensagemRevisao(b: Base & { data: string | null; km: number | null; hoje: string }): string {
+export function mensagemRevisao(b: Base & { data: string | null; km: number | null; hoje: string; agenda?: string | null }): string {
   const quando = [
     b.data && (diasEntre(b.hoje, b.data) < 0 ? `prevista para ${dataBR(b.data)}` : `em ${dataBR(b.data)}`),
     b.km && `ou aos ${b.km.toLocaleString("pt-BR")} km`,
@@ -78,8 +78,23 @@ export function mensagemRevisao(b: Base & { data: string | null; km: number | nu
     `Olá, ${primeiroNome(b.cliente)}! Aqui é da ${b.oficina}.`,
     `Está chegando a hora da revisão do ${carro(b)}${quando ? `: ${quando}, o que vier primeiro` : ""}.`,
     "",
-    "Quer que a gente reserve um horário para você?",
+    b.agenda
+      ? `Quer que a gente reserve um horário para você? Se preferir, escolha o dia e a hora por aqui: ${b.agenda}`
+      : "Quer que a gente reserve um horário para você?",
   ].join("\n");
+}
+
+/** E-mail do lembrete automático de revisão. */
+export function emailRevisao(b: Base & { data: string | null; km: number | null; hoje: string; agenda?: string | null; telefone?: string | null }) {
+  const assunto = `Hora da revisão do ${b.veiculo || "seu veículo"} · ${b.oficina}`;
+  const texto = [
+    mensagemRevisao(b),
+    "",
+    b.telefone ? `É só responder este e-mail ou chamar no WhatsApp/telefone ${b.telefone}.` : "É só responder este e-mail.",
+    "",
+    `${b.oficina}`,
+  ].join("\n");
+  return { assunto, texto };
 }
 
 export function mensagemGarantia(b: Base & { ate: string; hoje: string }): string {

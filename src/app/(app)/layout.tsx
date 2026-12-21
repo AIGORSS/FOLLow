@@ -18,6 +18,7 @@ import { AvisosPlataforma, type AvisoPlataforma } from "@/components/avisos-plat
 import { FaixaSuporte } from "@/components/faixa-suporte";
 import { FaixaDemo } from "@/components/faixa-demo";
 import { Logo } from "@/components/marca";
+import { ComoUsar } from "@/components/como-usar";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { perfil, supabase, suporte } = await exigirPerfil();
@@ -53,6 +54,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <span className="truncate">Buscar…</span>
           <kbd className="whitespace-nowrap rounded border border-[#4b5563] px-1.5 text-xs">Ctrl K</kbd>
         </BotaoPaleta>
+        <ComoUsar papel={perfil.papel} className="-mt-2 mb-3 flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-sm text-[#9ca3af] hover:bg-[#1f2937] hover:text-white">
+          <IconeAjuda />
+          Como usar esta tela
+        </ComoUsar>
         <NavLateral papel={perfil.papel} ocultos={ocultos} />
         {adminPlataforma === true && (
           <Link href="/plataforma" className="mt-2 flex min-h-10 items-center rounded-lg border border-dashed border-[#4b5563] px-3 text-sm font-semibold text-[#93c5fd] hover:bg-[#1f2937]">
@@ -80,6 +85,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <p className="truncate text-xs text-slate-500">{oficina}</p>
         </div>
         <div className="flex items-center">
+        <ComoUsar papel={perfil.papel} className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100">
+          <span className="sr-only">Como usar esta tela</span>
+          <IconeAjuda className="h-6 w-6" />
+        </ComoUsar>
         <Sino chavePush={chavePush} />
         <BotaoPaleta
           className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
@@ -99,5 +108,14 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <PaletaComandos papel={perfil.papel} ocultos={ocultos} />
       <Toasts />
     </div>
+  );
+}
+
+function IconeAjuda({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+      <path d="M10 8.8v6.4l5.2-3.2z" />
+    </svg>
   );
 }

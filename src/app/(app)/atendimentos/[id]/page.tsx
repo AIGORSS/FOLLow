@@ -402,6 +402,13 @@ export default async function DetalheAtendimento({
             <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
             <Etiqueta cor={COR_SITUACAO_FINANCEIRA[situacao]}>{NOMES_SITUACAO_FINANCEIRA[situacao]}</Etiqueta>
           </div>
+          {atendimento.pix_informado_em && saldo > 0 && (
+            <Alerta tipo="info">
+              <strong>O cliente avisou que pagou por Pix</strong>
+              {atendimento.pix_informado_valor ? ` ${Number(atendimento.pix_informado_valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""} em {dataHora(atendimento.pix_informado_em)}.
+              Confira no extrato do banco e registre o pagamento abaixo (forma PIX).
+            </Alerta>
+          )}
           <Pagamentos atendimentoId={id} pagamentos={pagamentos} totalAprovado={totalAprovado} podeExcluir={permissoesDe(perfil).excluir && (admin || !entregue)} />
           {admin && (situacao === "em_aberto" || situacao === "parcial") && ["pronto", "entregue"].includes(atendimento.status) && (
             <AutorizarExcecao

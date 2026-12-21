@@ -33,7 +33,7 @@ export default async function PosVenda() {
   const hoje = hojeBrasilia();
   const desde = new Date(Date.parse(`${hoje}T03:00:00Z`) - 90 * 86400000).toISOString();
   const [{ data: oficina }, origem, { data: avaliacoes }] = await Promise.all([
-    supabase.from("oficinas").select("nome").maybeSingle(),
+    supabase.from("oficinas").select("nome, agenda_online, agenda_link, lembrete_revisao_auto, lembrete_revisao_dias").maybeSingle(),
     origemAtual(),
     supabase
       .from("pesquisas_satisfacao")
@@ -42,7 +42,9 @@ export default async function PosVenda() {
       .order("created_at", { ascending: false })
       .limit(500),
   ]);
-  const contatos = await carregarPosVenda(supabase, { hoje, oficina: oficina?.nome ?? "oficina", origem });
+  const contatos = await carregarPosVenda(supabase, {
+    hoje, oficina: oficina?.nome ?? "oficina", origem, agendaLink: oficina?.agenda_online ? oficina.agenda_link : null,
+  });
   const lista = (avaliacoes ?? []) as unknown as Avaliacao[];
   const resumo = calcularNps(lista.map((a) => a.nota));
   const porTipo = (t: TipoContato) => contatos.filter((c) => c.tipo === t).sort((a, b) => (t === "pesquisa" || t === "pendencia" ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data)));
@@ -65,7 +67,15 @@ export default async function PosVenda() {
         const itens = porTipo(s.tipo);
         return (
           <section key={s.tipo} id={s.tipo} className="mb-8 scroll-mt-20">
-            <CabecalhoPainel titulo={s.titulo} icone="posvenda" tom="verde" contagem={itens.length} descricao={s.dica} className="mb-3" />
+            <CabecalhoPainel titulo={s.titulo} icone="posvenda" tom="verde" contagem={itens.length} className="mb-3"
+              descricao={s.tipo === "revisao" ? (
+                <>
+                  {s.dica}{" "}
+                  {oficina?.lembrete_revisao_auto
+                    ? `Lembrete automático ligado: ${oficina.lembrete_revisao_dias === 0 ? "no dia da revisão" : `${oficina.lembrete_revisao_dias} ${oficina.lembrete_revisao_dias === 1 ? "dia" : "dias"} antes`}, às 8h, sai o e-mail para quem tem e-mail e a equipe recebe um aviso.`
+                    : <>Quer que saia sozinho? Ligue o <Link href="/ajustes/oficina" className="text-marca-700 hover:underline">lembrete automático</Link>.</>}
+                </>
+              ) : s.dica} />
             {itens.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">{s.vazio}</p>
             ) : (

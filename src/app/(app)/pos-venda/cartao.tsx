@@ -32,6 +32,12 @@ export function CartaoContato({ c, detalhe }: { c: ContatoPosVenda; detalhe: str
         <p className="text-sm text-slate-600">
           {detalhe} · <Link href={`/atendimentos/${c.atendimentoId}`} className="text-marca-700 hover:underline">OS nº {c.numero}</Link>
         </p>
+        {c.emailEm && (
+          <p className="text-xs text-green-700">
+            Lembrete enviado por e-mail em {new Date(c.emailEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.
+            {c.whatsapp ? " Reforce pelo WhatsApp, se quiser." : ""}
+          </p>
+        )}
         {!c.whatsapp && <p className="text-xs text-amber-700">Sem telefone válido cadastrado{c.telefone ? ` (${formatarTelefone(c.telefone)})` : ""}.</p>}
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">

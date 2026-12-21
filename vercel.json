@@ -19,6 +19,11 @@
       "schedule": "47 6 * * *",
       "path": "/api/rotina/privacidade",
       "requestMethod": "GET"
+    },
+    "lembretes-revisao": {
+      "schedule": "11 11 * * *",
+      "path": "/api/rotina/lembretes-revisao",
+      "requestMethod": "GET"
     }
   }
 }

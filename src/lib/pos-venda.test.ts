@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularNps, dataBR, detalheContato, diasEntre, janelas, listaTexto, mensagemGarantia, mensagemPendencia, mensagemPesquisa, mensagemRevisao, voltouDepois } from "./pos-venda";
+import { calcularNps, dataBR, detalheContato, diasEntre, janelas, listaTexto, mensagemGarantia, mensagemPendencia, mensagemPesquisa, mensagemRevisao, voltouDepois, emailRevisao } from "./pos-venda";
 
 const base = { cliente: "Carlos Mendes", oficina: "Oficina do Zé", veiculo: "VW Gol", placa: "ABC1D23" };
 
@@ -50,5 +50,14 @@ describe("pós-venda", () => {
     expect(m).toContain("Alinhamento, Troca de pastilhas e Bieletas");
     expect(detalheContato({ tipo: "pendencia", data: "2026-12-01", km: null, itens: ["Alinhamento"] }, "2026-12-09")).toBe("Pediu para lembrar: Alinhamento");
     expect(listaTexto([])).toBe("");
+  });
+  it("lembrete de revisão com link da agenda online e e-mail automático", () => {
+    const m = mensagemRevisao({ ...base, data: "2026-12-20", km: null, hoje: "2026-12-10", agenda: "https://x.test/agendar/ze" });
+    expect(m).toContain("escolha o dia e a hora por aqui: https://x.test/agendar/ze");
+    const e = emailRevisao({ ...base, data: "2026-12-20", km: 50000, hoje: "2026-12-10", telefone: "(11) 99999-0000" });
+    expect(e.assunto).toBe("Hora da revisão do VW Gol · Oficina do Zé");
+    expect(e.texto).toContain("em 20/12/2026 ou aos 50.000 km");
+    expect(e.texto).toContain("(11) 99999-0000");
+    expect(e.texto).not.toContain("agendar");
   });
 });

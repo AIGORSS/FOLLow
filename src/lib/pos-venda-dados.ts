@@ -20,12 +20,14 @@ export type ContatoPosVenda = {
   whatsapp: string | null;
   /** Itens que o cliente pediu para lembrar depois (tipo "pendencia"). */
   itens?: string[];
+  /** Lembrete automático de revisão: quando saiu por e-mail. */
+  emailEm?: string | null;
 };
 
 type Linha = {
   id: string; numero: number; veiculo_id: string; entregue_em: string; token_publico: string;
   garantia_ate: string | null; proxima_revisao_em: string | null; proxima_revisao_km: number | null;
-  revisao_lembrada_em: string | null; garantia_avisada_em: string | null; pesquisa_enviada_em: string | null;
+  revisao_lembrada_em: string | null; revisao_email_em: string | null; garantia_avisada_em: string | null; pesquisa_enviada_em: string | null;
   clientes: { nome: string; telefone: string | null } | null;
   veiculos: { placa: string; marca: string | null; modelo: string | null } | null;
   pesquisas_satisfacao: { nota: number } | { nota: number }[] | null;
@@ -38,15 +40,16 @@ const temPesquisa = (p: Linha["pesquisas_satisfacao"]) => (Array.isArray(p) ? p.
  * Com o cliente da sessão, o RLS limita à oficina; com o cliente administrativo, passe `oficinaId`.
  */
 export async function carregarPosVenda(
-  supabase: SupabaseClient, opcoes: { hoje: string; oficina: string; origem: string; oficinaId?: string },
+  supabase: SupabaseClient, opcoes: { hoje: string; oficina: string; origem: string; oficinaId?: string; agendaLink?: string | null },
 ): Promise<ContatoPosVenda[]> {
   const { hoje, oficina, origem, oficinaId } = opcoes;
+  const agenda = opcoes.agendaLink ? `${origem}/agendar/${opcoes.agendaLink}` : null;
   const j = janelas(hoje);
   let consulta = supabase
     .from("atendimentos")
     .select(
       "id, numero, veiculo_id, entregue_em, token_publico, garantia_ate, proxima_revisao_em, proxima_revisao_km, " +
-      "revisao_lembrada_em, garantia_avisada_em, pesquisa_enviada_em, clientes(nome, telefone), veiculos(placa, marca, modelo), pesquisas_satisfacao(nota)",
+      "revisao_lembrada_em, revisao_email_em, garantia_avisada_em, pesquisa_enviada_em, clientes(nome, telefone), veiculos(placa, marca, modelo), pesquisas_satisfacao(nota)",
     )
     .eq("status", "entregue")
     .or(
@@ -87,8 +90,11 @@ export async function carregarPosVenda(
       contatos.push({ ...comum, tipo: "pesquisa", data: a.entregue_em, km: null, whatsapp: whats && linkWhatsAppMensagem(whats, texto) });
     }
     if (candidatosRevisao.includes(a) && !voltouDepois(a.entregue_em, porVeiculo.get(a.veiculo_id) ?? [])) {
-      const texto = mensagemRevisao({ ...base, data: a.proxima_revisao_em, km: a.proxima_revisao_km, hoje });
-      contatos.push({ ...comum, tipo: "revisao", data: a.proxima_revisao_em!, km: a.proxima_revisao_km, whatsapp: whats && linkWhatsAppMensagem(whats, texto) });
+      const texto = mensagemRevisao({ ...base, data: a.proxima_revisao_em, km: a.proxima_revisao_km, hoje, agenda });
+      contatos.push({
+        ...comum, tipo: "revisao", data: a.proxima_revisao_em!, km: a.proxima_revisao_km,
+        whatsapp: whats && linkWhatsAppMensagem(whats, texto), emailEm: a.revisao_email_em,
+      });
     }
     if (!a.garantia_avisada_em && a.garantia_ate && a.garantia_ate >= hoje && a.garantia_ate <= j.garantiaAte) {
       const texto = mensagemGarantia({ ...base, ate: a.garantia_ate, hoje });
