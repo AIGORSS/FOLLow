@@ -144,11 +144,11 @@ export default function PaginaApresentacao() {
               <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#2563eb] px-6 text-base font-semibold text-white hover:bg-[#1d4ed8]">
                 Pedir acesso para minha oficina
               </Link>
-              <Link href="/entrar" className="botao-3d botao-3d-escuro flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 text-base font-semibold text-white hover:bg-white/10">
-                Já tenho conta
+              <Link href="/demo" className="botao-3d botao-3d-escuro flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 text-base font-semibold text-white hover:bg-white/10">
+                Experimentar sem cadastro
               </Link>
             </div>
-            <p className="mt-4 text-sm text-[#94a3b8]">Funciona no navegador e instala no celular como aplicativo.</p>
+            <p className="mt-4 text-sm text-[#94a3b8]">Funciona no navegador e instala no celular como aplicativo. A demonstração abre uma oficina de exemplo só sua.</p>
           </div>
           <CelularExemplo />
         </section>
@@ -251,13 +251,13 @@ export default function PaginaApresentacao() {
         <section className="bg-[#111827]">
           <div className="mx-auto max-w-4xl px-4 py-14 text-center">
             <h2 className="text-3xl font-extrabold text-white">Quer testar na sua oficina?</h2>
-            <p className="mx-auto mt-3 max-w-xl text-[#cbd5e1]">Crie a conta e peça o acesso. Avisamos por e-mail assim que estiver liberado.</p>
+            <p className="mx-auto mt-3 max-w-xl text-[#cbd5e1]">Mexa numa oficina de exemplo agora mesmo, ou crie a conta e peça o acesso. Avisamos por e-mail assim que estiver liberado.</p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/cadastro" className="flex min-h-12 items-center justify-center rounded-xl bg-[#2563eb] px-6 font-semibold text-white hover:bg-[#1d4ed8]">
                 Criar conta
               </Link>
-              <Link href="/entrar" className="botao-3d botao-3d-escuro flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 font-semibold text-white hover:bg-white/10">
-                Entrar
+              <Link href="/demo" className="botao-3d botao-3d-escuro flex min-h-12 items-center justify-center rounded-xl border border-[#475569] px-6 font-semibold text-white hover:bg-white/10">
+                Ver a demonstração
               </Link>
             </div>
           </div>

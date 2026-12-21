@@ -16,6 +16,7 @@ import { minhaLicenca, rotasOcultas } from "@/lib/licenca-servidor";
 import { FaixaLicenca } from "@/components/licenca/faixa-licenca";
 import { AvisosPlataforma, type AvisoPlataforma } from "@/components/avisos-plataforma";
 import { FaixaSuporte } from "@/components/faixa-suporte";
+import { FaixaDemo } from "@/components/faixa-demo";
 import { Logo } from "@/components/marca";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh md:pl-60">
       {suporte && <FaixaSuporte suporte={suporte} />}
+      {perfil.oficinas?.demo && <FaixaDemo papel={perfil.papel} expiraEm={perfil.oficinas.demo_expira_em} />}
       <RegistrarServiceWorker />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-[#111827] p-4 md:flex">
         <p className="mb-1 px-3 text-2xl">

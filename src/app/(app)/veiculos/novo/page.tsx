@@ -23,7 +23,7 @@ export default async function NovoVeiculo({ searchParams }: { searchParams: Prom
           <Link href="/clientes/novo" className="font-semibold text-marca-700 hover:underline">Novo cliente</Link>
         </Vazio>
       ) : (
-        <Cartao><FormVeiculo clientes={clientes} clienteId={cliente} consultaPlaca={consultaPlacaConfigurada()} /></Cartao>
+        <Cartao><FormVeiculo clientes={clientes} clienteId={cliente} consultaPlaca={consultaPlacaConfigurada() && !perfil.oficinas?.demo} /></Cartao>
       )}
     </>
   );

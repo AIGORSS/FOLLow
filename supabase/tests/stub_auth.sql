@@ -4,11 +4,41 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 create schema auth;
+create schema extensions;
+create extension pgcrypto with schema extensions;
 create table auth.users (
   id uuid primary key,
   email text,
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb default '{}'::jsonb,
+  last_sign_in_at timestamptz,
+  -- colunas abaixo só para o modo demonstração criar usuários como o Supabase cria
+  instance_id uuid,
+  aud text,
+  role text,
+  encrypted_password text,
+  raw_app_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz,
+  updated_at timestamptz,
+  confirmation_token text,
+  recovery_token text,
+  email_change_token_new text,
+  email_change text,
+  email_change_token_current text,
+  phone_change text,
+  phone_change_token text,
+  reauthentication_token text,
+  is_sso_user boolean default false,
+  is_anonymous boolean default false
+);
+create table auth.identities (
+  id uuid primary key,
+  user_id uuid references auth.users (id) on delete cascade,
+  provider text,
+  provider_id text,
+  identity_data jsonb,
+  created_at timestamptz,
+  updated_at timestamptz,
   last_sign_in_at timestamptz
 );
 create function auth.uid() returns uuid language sql stable as $$

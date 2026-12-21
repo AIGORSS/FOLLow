@@ -7,6 +7,9 @@ import { COOKIE_SUPORTE, type SuporteAtual } from "@/lib/suporte";
 import type { Papel, Perfil } from "@/lib/tipos";
 import { permissoesDe, type Permissao } from "@/lib/permissoes";
 
+/** Dados da oficina que vêm junto com o perfil (demo = cópia de demonstração do site). */
+export type OficinaDoPerfil = { nome: string; demo?: boolean; demo_expira_em?: string | null };
+
 /** Usuário logado + perfil (pode não ter perfil ainda). Memoizado por requisição. */
 export const obterSessao = cache(async () => {
   const supabase = await createClient();
@@ -25,16 +28,16 @@ export const obterSessao = cache(async () => {
     suporte = (s as SuporteAtual | null) ?? null;
   }
   if (suporte) {
-    const perfil: Perfil & { oficinas: { nome: string } | null } = {
+    const perfil: Perfil & { oficinas: OficinaDoPerfil | null } = {
       id: userId, oficina_id: suporte.oficina_id, nome: "Suporte AutoSyn", email, papel: "admin", ativo: true,
       oficinas: { nome: suporte.oficina_nome },
-    } as Perfil & { oficinas: { nome: string } };
+    } as Perfil & { oficinas: OficinaDoPerfil };
     return { supabase, userId, email, metadados, perfil, suporte };
   }
 
   const { data: perfil } = await supabase
     .from("perfis")
-    .select("id, oficina_id, nome, email, papel, ativo, pode_ver_financeiro, pode_ver_indicadores, pode_editar_precos, pode_excluir_lancamentos, oficinas(nome)")
+    .select("id, oficina_id, nome, email, papel, ativo, pode_ver_financeiro, pode_ver_indicadores, pode_editar_precos, pode_excluir_lancamentos, oficinas(nome, demo, demo_expira_em)")
     .eq("id", userId)
     .maybeSingle();
 
@@ -43,7 +46,7 @@ export const obterSessao = cache(async () => {
     userId,
     email,
     metadados,
-    perfil: perfil as (Perfil & { oficinas: { nome: string } | null }) | null,
+    perfil: perfil as (Perfil & { oficinas: OficinaDoPerfil | null }) | null,
     suporte,
   };
 });

@@ -122,7 +122,7 @@ export default async function DetalheVeiculo({ params }: { params: Promise<{ id:
         </Cartao>
       )}
       <Cartao>
-        <FormVeiculo veiculo={veiculo} clientes={clientes ?? []} somenteLeitura={!editavel} consultaPlaca={consultaPlacaConfigurada()} />
+        <FormVeiculo veiculo={veiculo} clientes={clientes ?? []} somenteLeitura={!editavel} consultaPlaca={consultaPlacaConfigurada() && !perfil.oficinas?.demo} />
       </Cartao>
       {editavel && <div className="mt-6"><ExcluirVeiculo id={veiculo.id} /></div>}
     </>
