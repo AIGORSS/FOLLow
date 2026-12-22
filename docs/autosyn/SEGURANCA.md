@@ -50,7 +50,7 @@ Funções novas **não** ficam abertas a visitantes por padrão (`alter default 
 | `RESEND_API_KEY` + `EMAIL_REMETENTE` | Vercel (domínio verificado no Resend) | E-mails, incluindo os alertas. |
 | Proteção contra senhas vazadas | Supabase → Authentication → Policies (plano Pro) | Recusa senhas que já apareceram em vazamentos. |
 | Senha mínima 10 no Supabase | Supabase → Authentication → Policies | Mesma regra do site também na API. |
-| Backups diários / PITR | Supabase plano Pro | Recuperar dados depois de um erro grave. |
+| Backups diários / PITR | Supabase plano Pro | Recuperar dados depois de um erro grave. Enquanto isso: [backup gratuito pelo GitHub](./BACKUP.md). |
 | 2FA nas contas de Vercel, Supabase, GitHub e domínio | Cada serviço | Quem entra nessas contas leva tudo. |
 
 ## Plano de incidente
