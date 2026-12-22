@@ -122,6 +122,8 @@ select pg_temp.igual((select count(*) from auth.users u join public.perfis p on 
                        join public.oficinas o on o.id = p.oficina_id where o.demo and not o.demo_modelo),
   2 * (select count(*) from public.perfis where oficina_id = :'modelo' and ativo), 'um usuário por perfil em cada cópia');
 set role anon;
+select pg_temp.esperar_erro($$select public.demo_criar()$$, 'permission denied');
+set role service_role;
 select public.demo_criar() as r \gset
 reset role;
 select (:'r'::jsonb ->> 'oficina') as reservada \gset

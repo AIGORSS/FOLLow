@@ -150,9 +150,12 @@ export function NavInferior({
                 <p className="truncate font-semibold">{nome}</p>
                 <p className="truncate text-xs text-slate-500">{papelNome} · {oficina}</p>
               </div>
-              <form action={sair}>
-                <button className="botao-3d botao-3d-claro rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
-              </form>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link href="/seguranca" className="botao-3d botao-3d-claro rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Conta</Link>
+                <form action={sair}>
+                  <button className="botao-3d botao-3d-claro rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Sair</button>
+                </form>
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {mais.map((i) => (

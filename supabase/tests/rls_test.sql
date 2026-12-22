@@ -717,6 +717,9 @@ select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('o
 select pg_temp.esperar_erro($$select * from public.vagas_agenda(gen_random_uuid(), current_date)$$, 'permission denied');
 select pg_temp.esperar_erro($$select * from public.agendamentos$$, 'permission denied');
 
+select pg_temp.esperar_erro($$select public.solicitar_agendamento('oficina-a', now(), 'Revisão', 'X', '11955554444', 'XYZ1A23', null, null, true)$$, 'permission denied');
+-- O pedido só passa pelo servidor do site (que antes confere se é uma pessoa).
+set role service_role;
 select public.solicitar_agendamento('oficina-a', :'h10', 'Revisão', '  Maria   Souza ', '(11) 97777-6666', 'abc-1d23', 'Gol 2015', 'Barulho ao frear', true) ->> 'token' as tok_online \gset
 select pg_temp.igual((select count(*) from (select public.agendamento_publico(:'tok_online') j) s where j->'agendamento'->>'status' = 'solicitado' and j->'agendamento'->>'origem' = 'online' and j->'oficina'->>'agenda' = 'oficina-a'), 1, 'pedido feito aparece no link como solicitado');
 select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', :'d5'))), 8, 'horário pedido sai da lista');
@@ -751,7 +754,9 @@ select pg_temp.igual((select count(*) from public.agendamentos where token_publi
 reset role;
 select pg_temp.igual((select count(*) from public.agendamentos where token_publico = :'tok_online' and status = 'solicitado'), 1, 'mecânico não aceita pedido');
 set role anon;
+set role service_role;
 select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', ((:'d6'::date + time '10:00') at time zone 'America/Sao_Paulo'), 'Revisão', 'Carlos', '11944443333', 'QWE1R23', null, null, true) r) s where r->>'estado' = 'repetido'), 1, 'cliente marcado pelo balcão não pede outro horário no mesmo dia');
+set role anon;
 select pg_temp.igual((select jsonb_array_length(public.horarios_livres_agenda('oficina-a', :'d6'))), 7, 'marcação do balcão ocupa a vaga');
 reset role;
 
@@ -1382,6 +1387,7 @@ update public.oficinas set agenda_online = true where id = :'ofa';
 select pg_temp.como(null);
 set role anon;
 select (public.horarios_livres_agenda('oficina-a', :'d8')->>0)::timestamptz as h_push \gset
+set role service_role;
 select pg_temp.igual((select count(*) from (select public.solicitar_agendamento('oficina-a', :'h_push', 'Revisão', 'Paula Push', '11922223333', 'PSH1A23', null, null, true) r) s where r->>'estado' = 'ok'), 1, 'pedido online aceito');
 reset role;
 select pg_temp.igual((select count(*) from public.push_fila where usuario_id = '00000000-0000-0000-0000-00000000000a' and titulo = 'Pedido de horário pela internet' and corpo like 'Paula Push · %'), 1, 'pedido online avisa o dono');

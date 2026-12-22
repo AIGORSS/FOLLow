@@ -14,9 +14,13 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
   try {
-    const r = await removerMidiasVencidas(createAdminClient(), null, { maxLotes: 50 });
-    console.log("privacidade", JSON.stringify(r));
-    return Response.json(r);
+    const admin = createAdminClient();
+    const r = await removerMidiasVencidas(admin, null, { maxLotes: 50 });
+    // Alertas da plataforma já resolvidos há mais de 90 dias.
+    const { data: alertasApagados } = await admin.rpc("limpar_alertas_antigos");
+    const resultado = { ...r, alertasApagados: Number(alertasApagados ?? 0) };
+    console.log("privacidade", JSON.stringify(resultado));
+    return Response.json(resultado);
   } catch (e) {
     console.error("privacidade", e);
     return Response.json({ erro: e instanceof Error ? e.message : String(e) }, { status: 500 });

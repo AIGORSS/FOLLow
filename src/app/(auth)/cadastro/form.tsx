@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import { cadastrar } from "../actions";
 import { Alerta, Campo } from "@/components/ui";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { DICA_SENHA, SENHA_MINIMA } from "@/lib/senha";
 
 export function FormCadastro({ indicacao }: { indicacao?: string }) {
   const [estado, acao] = useActionState(cadastrar, {});
@@ -22,7 +23,7 @@ export function FormCadastro({ indicacao }: { indicacao?: string }) {
         dica="Deixe em branco se você recebeu um convite para entrar em uma oficina."
       />
       <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" required defaultValue={v.email} erro={e.email} />
-      <Campo rotulo="Senha" name="senha" type="password" autoComplete="new-password" required minLength={8} erro={e.senha} dica="Mínimo de 8 caracteres." />
+      <Campo rotulo="Senha" name="senha" type="password" autoComplete="new-password" required minLength={SENHA_MINIMA} maxLength={72} erro={e.senha} dica={DICA_SENHA} />
       <BotaoEnviar pendente="Criando conta…">Criar conta</BotaoEnviar>
     </form>
   );

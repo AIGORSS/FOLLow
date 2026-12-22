@@ -1,5 +1,8 @@
 # Revisão de segurança — 10/12/2026
 
+> **Atualização 21/12/2026:** verificação em duas etapas, admin da plataforma só com 2FA, proteção contra robôs,
+> pausa de login, alertas e CSP estão em [../SEGURANCA.md](../SEGURANCA.md). Plano de incidente: [../PLANO-DE-INCIDENTE.md](../PLANO-DE-INCIDENTE.md).
+
 ## O que foi verificado
 
 | Área | Resultado |
