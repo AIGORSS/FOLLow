@@ -1,0 +1,106 @@
+name: Backup diário
+
+# Banco todo dia; fotos e vídeos aos domingos (ou quando pedido à mão).
+# Tudo sai criptografado com BACKUP_SENHA: sem a senha, o arquivo não serve para nada.
+# Como restaurar: docs/autosyn/BACKUP.md
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # 03:17 em Brasília
+  workflow_dispatch:
+    inputs:
+      arquivos:
+        description: "Copiar também as fotos e vídeos"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.repository == 'AIGORSS/FOLLow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir segredos
+        run: |
+          falta=0
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Falta o segredo SUPABASE_DB_URL (veja docs/autosyn/BACKUP.md)"; falta=1; }
+          [ "${#BACKUP_SENHA}" -ge 24 ] || { echo "::error::O segredo BACKUP_SENHA falta ou tem menos de 24 caracteres"; falta=1; }
+          exit $falta
+
+      - name: Instalar o cliente do PostgreSQL 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Copiar o banco
+        id: banco
+        run: |
+          scripts/backup/banco.sh saida/banco | tee -a "$GITHUB_OUTPUT"
+          echo "dia=$(TZ=America/Sao_Paulo date +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar a cópia do banco (30 dias)
+        uses: actions/upload-artifact@v4
+        with:
+          name: banco-${{ steps.banco.outputs.dia }}
+          path: saida/banco/
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Copiar fotos e vídeos
+        id: arquivos
+        if: github.event_name == 'workflow_dispatch' && inputs.arquivos || github.event_name == 'schedule'
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=America/Sao_Paulo date +%u)" != "7" ]; then
+            echo "Hoje não é domingo: fotos e vídeos ficam para domingo."; exit 0
+          fi
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::warning::Sem SUPABASE_URL/SUPABASE_SECRET_KEY: fotos e vídeos não foram copiados"; exit 0
+          fi
+          umask 077
+          dia="$(TZ=America/Sao_Paulo date +%F)"
+          node scripts/backup/arquivos.mjs tmp-arquivos | tee resumo-arquivos.txt
+          mkdir -p saida/arquivos
+          tar -C tmp-arquivos -cf - . \
+            | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 \
+                --symmetric --cipher-algo AES256 --compress-algo none \
+                --output "saida/arquivos/autosyn-arquivos-$dia.tar.gpg" 3<<<"$BACKUP_SENHA"
+          rm -rf tmp-arquivos
+          echo "copiou=sim" >> "$GITHUB_OUTPUT"
+          echo "dia=$dia" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar fotos e vídeos (14 dias)
+        if: steps.arquivos.outputs.copiou == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: arquivos-${{ steps.arquivos.outputs.dia }}
+          path: saida/arquivos/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "### Backup ${{ steps.banco.outputs.dia }}"
+            echo "- Banco: ${{ steps.banco.outcome }} · ${{ steps.banco.outputs.tabelas }} tabelas · ${{ steps.banco.outputs.tamanho }}"
+            if [ -f resumo-arquivos.txt ]; then echo "- Fotos e vídeos: $(grep -E '^(total|tamanho)=' resumo-arquivos.txt | tr '\n' ' ')"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
