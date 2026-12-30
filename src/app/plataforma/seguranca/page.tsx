@@ -3,6 +3,7 @@ import Link from "next/link";
 import { obterSessao } from "@/lib/sessao";
 import { Alerta, Cartao, Etiqueta } from "@/components/ui";
 import { resolverAlerta } from "./actions";
+import { ultimoBackup } from "@/lib/backup";
 
 export const metadata: Metadata = { title: "Plataforma · segurança" };
 
@@ -25,6 +26,7 @@ function configuracoes() {
     { nome: "Rotinas agendadas (CRON_SECRET)", ok: tem("CRON_SECRET"), efeito: "resumo diário, lembretes de revisão, limpeza e privacidade" },
     { nome: "E-mail (RESEND_API_KEY e EMAIL_REMETENTE)", ok: tem("RESEND_API_KEY") && tem("EMAIL_REMETENTE"), efeito: "convites, resumos, lembretes e estes alertas por e-mail" },
     { nome: "Chave do servidor (SUPABASE_SECRET_KEY)", ok: tem("SUPABASE_SECRET_KEY"), efeito: "demonstração, agenda online, alertas e pausa de login" },
+    { nome: "Backup diário (BACKUP_SENHA e Vercel Blob)", ok: tem("BACKUP_SENHA") && tem("BLOB_READ_WRITE_TOKEN"), efeito: "cópia cifrada do banco todo dia, guardada por 30 dias" },
     { nome: "Proteção contra robôs (Vercel BotID)", ok: process.env.VERCEL === "1", efeito: "login, cadastro, demonstração e agenda online" },
   ];
 }
@@ -34,6 +36,7 @@ export default async function PaginaSegurancaPlataforma({ searchParams }: { sear
   const { supabase } = await obterSessao();
   const { data, error } = await supabase.rpc("plataforma_alertas_listar", { p_resolvidos: resolvidos });
   const alertas = (data ?? []) as Alerta[];
+  const backup = await ultimoBackup();
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -94,6 +97,15 @@ export default async function PaginaSegurancaPlataforma({ searchParams }: { sear
               </li>
             ))}
           </ul>
+        </Cartao>
+        <Cartao>
+          <h2 className="font-semibold">Backup do banco</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            {backup
+              ? `Última cópia: ${backup.dia.split("-").reverse().join("/")} (${backup.tamanhoKB.toLocaleString("pt-BR")} KB) · ${backup.total} guardadas`
+              : "Nenhuma cópia guardada ainda."}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">Como restaurar: <code>docs/autosyn/BACKUP.md</code></p>
         </Cartao>
         <Cartao>
           <h2 className="font-semibold">Em caso de incidente</h2>
