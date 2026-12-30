@@ -4,6 +4,8 @@ import { obterSessao } from "@/lib/sessao";
 import { Alerta, Cartao, Etiqueta } from "@/components/ui";
 import { resolverAlerta } from "./actions";
 import { ultimoBackup } from "@/lib/backup";
+import { asaasProducao } from "@/lib/asaas";
+import { BotaoWebhookAsaas } from "./asaas";
 
 export const metadata: Metadata = { title: "Plataforma · segurança" };
 
@@ -26,6 +28,7 @@ function configuracoes() {
     { nome: "Rotinas agendadas (CRON_SECRET)", ok: tem("CRON_SECRET"), efeito: "resumo diário, lembretes de revisão, limpeza e privacidade" },
     { nome: "E-mail (RESEND_API_KEY e EMAIL_REMETENTE)", ok: tem("RESEND_API_KEY") && tem("EMAIL_REMETENTE"), efeito: "convites, resumos, lembretes e estes alertas por e-mail" },
     { nome: "Chave do servidor (SUPABASE_SECRET_KEY)", ok: tem("SUPABASE_SECRET_KEY"), efeito: "demonstração, agenda online, alertas e pausa de login" },
+    { nome: `Pagamentos Asaas (${asaasProducao() ? "produção" : "testes"})`, ok: tem("ASAAS_API_KEY") && tem("ASAAS_WEBHOOK_TOKEN"), efeito: "botão Pagar da oficina, cobrança automática e renovação sozinha" },
     { nome: "Backup diário (BACKUP_SENHA e Vercel Blob)", ok: tem("BACKUP_SENHA") && tem("BLOB_READ_WRITE_TOKEN"), efeito: "cópia cifrada do banco todo dia, guardada por 30 dias" },
     { nome: "Proteção contra robôs (Vercel BotID)", ok: process.env.VERCEL === "1", efeito: "login, cadastro, demonstração e agenda online" },
   ];
@@ -97,6 +100,7 @@ export default async function PaginaSegurancaPlataforma({ searchParams }: { sear
               </li>
             ))}
           </ul>
+          {process.env.ASAAS_API_KEY?.trim() && <BotaoWebhookAsaas />}
         </Cartao>
         <Cartao>
           <h2 className="font-semibold">Backup do banco</h2>
