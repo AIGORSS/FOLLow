@@ -29,6 +29,11 @@
       "schedule": "37 5 * * *",
       "path": "/api/rotina/backup",
       "requestMethod": "GET"
+    },
+    "cobrancas": {
+      "schedule": "23 11 * * *",
+      "path": "/api/rotina/cobrancas",
+      "requestMethod": "GET"
     }
   }
 }

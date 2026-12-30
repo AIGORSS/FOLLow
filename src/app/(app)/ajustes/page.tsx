@@ -8,15 +8,22 @@ import { minhaLicenca } from "@/lib/licenca-servidor";
 import { CartaoPlano } from "@/components/licenca/cartao-plano";
 import { origemAtual } from "@/lib/origem";
 import type { Fatura } from "@/lib/licenca";
+import { asaasLigado } from "@/lib/asaas";
+import type { Pagamento } from "@/components/licenca/pagar-assinatura";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 export default async function PaginaAjustes() {
   const { perfil, email, supabase } = await exigirPerfil();
   const admin = perfil.papel === "admin";
-  const [licenca, faturas, origem] = admin
-    ? await Promise.all([minhaLicenca(), supabase.rpc("minhas_faturas").then((r) => (r.data ?? []) as Fatura[]), origemAtual()])
-    : [null, [] as Fatura[], ""];
+  const [licenca, faturas, origem, pagamento] = admin
+    ? await Promise.all([
+        minhaLicenca(),
+        supabase.rpc("minhas_faturas").then((r) => (r.data ?? []) as Fatura[]),
+        origemAtual(),
+        asaasLigado() ? supabase.rpc("meu_pagamento").then((r) => (r.data as Pagamento | null) ?? null) : Promise.resolve(null),
+      ])
+    : [null, [] as Fatura[], "", null];
   const itens = [
     { href: "/ajustes/servicos", icone: "chave" as const, tom: "violeta" as const, titulo: "Serviços", descricao: "Mão de obra com valor padrão para os orçamentos" },
     { href: "/ajustes/pecas", icone: "peca" as const, tom: "marca" as const, titulo: "Peças", descricao: "Custo, preço de venda e margem" },
@@ -36,7 +43,7 @@ export default async function PaginaAjustes() {
   return (
     <>
       <Cabecalho titulo="Ajustes" descricao={`${perfil.nome} · ${NOMES_PAPEIS[perfil.papel]} · ${email}`} />
-      {licenca && <CartaoPlano licenca={licenca} faturas={faturas} origem={origem} />}
+      {licenca && <CartaoPlano licenca={licenca} faturas={faturas} origem={origem} pagamento={pagamento} />}
       <ul className="divide-y divide-slate-100 overflow-hidden painel">
         {itens.map((i) => (
           <li key={i.href}>

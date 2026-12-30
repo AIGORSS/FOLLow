@@ -3,9 +3,12 @@ import { moeda } from "@/lib/orcamento";
 import { CopiarLink } from "./copiar-link";
 import { linkWhatsApp } from "@/lib/validacao";
 import { Etiqueta } from "@/components/ui";
+import { PagarAssinatura, type Pagamento } from "./pagar-assinatura";
 
 /** Resumo da assinatura para o dono da oficina (em Ajustes). */
-export function CartaoPlano({ licenca, faturas = [], origem = "" }: { licenca: MinhaLicenca; faturas?: Fatura[]; origem?: string }) {
+export function CartaoPlano({ licenca, faturas = [], origem = "", pagamento = null }: {
+  licenca: MinhaLicenca; faturas?: Fatura[]; origem?: string; pagamento?: Pagamento | null;
+}) {
   const forma = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f.valor, f.rotulo])) as Record<string, string>;
   const linkIndicacao = licenca.codigo_indicacao && origem ? `${origem}/cadastro?ind=${licenca.codigo_indicacao}` : null;
   const bonus = licenca.indicacao_meses ?? 0;
@@ -45,6 +48,7 @@ export function CartaoPlano({ licenca, faturas = [], origem = "" }: { licenca: M
       <p className="mt-4 text-xs text-slate-500">
         Módulos: {MODULOS.map((m) => `${licenca.modulos.includes(m.valor) ? "✓" : "✗"} ${m.rotulo}`).join(" · ")}
       </p>
+      {pagamento && licenca.ate && <PagarAssinatura pagamento={pagamento} />}
       {faturas.length > 0 && (
         <details className="mt-4">
           <summary className="cursor-pointer text-sm font-semibold">Pagamentos e recibos ({faturas.length})</summary>

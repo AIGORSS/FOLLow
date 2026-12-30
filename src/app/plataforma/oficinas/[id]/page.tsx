@@ -10,6 +10,14 @@ import { Cartao, Etiqueta, CabecalhoPainel } from "@/components/ui";
 import { descontosDe, type Config, type Plano } from "../../tipos";
 import { FormAplicarCupom, FormEncerrar, FormPreco, FormSuporte } from "../../gestao-forms";
 import { ExcluirPagamento, FormBloqueio, FormLicenca, FormNota, FormPagamento } from "./forms";
+import { GerarCobrancaAsaas } from "./asaas";
+import { asaasLigado } from "@/lib/asaas";
+
+type CobrancaAsaas = { asaas_id: string; valor: number; meses: number; vencimento: string; status: string; forma: string | null; pago_em: string | null; origem: string; link: string };
+const STATUS_ASAAS: Record<string, { rotulo: string; cor: "cinza" | "laranja" | "verde" | "vermelho" }> = {
+  pendente: { rotulo: "em aberto", cor: "laranja" }, vencida: { rotulo: "vencida", cor: "vermelho" }, pago: { rotulo: "paga", cor: "verde" },
+  cancelada: { rotulo: "cancelada", cor: "cinza" }, estornada: { rotulo: "estornada", cor: "vermelho" },
+};
 
 export const metadata: Metadata = { title: "Plataforma · oficina" };
 
@@ -51,12 +59,15 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await obterSessao();
-  const [{ data }, { data: planos }, { data: cfg }] = await Promise.all([
+  const ligado = asaasLigado();
+  const [{ data }, { data: planos }, { data: cfg }, { data: asaas }] = await Promise.all([
     supabase.rpc("plataforma_oficina", { p_oficina: id }),
+    ligado ? supabase.rpc("plataforma_asaas_cobrancas", { p_oficina: id }) : Promise.resolve({ data: [] }),
     supabase.rpc("plataforma_planos"),
     supabase.rpc("plataforma_ler_config"),
   ]);
   const config = cfg as Config | null;
+  const cobrancas = (asaas ?? []) as CobrancaAsaas[];
   const o = data as Detalhe | null;
   if (!o) notFound();
   const estado = ESTADOS[o.licenca_estado];
@@ -240,6 +251,24 @@ export default async function DetalheOficina({ params }: { params: Promise<{ id:
                 </li>
               ))}
             </ul>
+          )}
+          {ligado && (
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cobranças Asaas</p>
+              {cobrancas.length === 0 ? <p className="mt-1 text-sm text-slate-500">Nenhuma ainda.</p> : (
+                <ul className="mt-2 flex flex-col gap-1 text-sm">
+                  {cobrancas.map((c) => (
+                    <li key={c.asaas_id} className="flex flex-wrap items-center justify-between gap-2">
+                      <a href={c.link} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                        {moeda(c.valor)} · vence {dataBR(c.vencimento)}{c.pago_em ? ` · paga ${dataBR(c.pago_em)}` : ""}
+                      </a>
+                      <Etiqueta cor={STATUS_ASAAS[c.status]?.cor ?? "cinza"}>{STATUS_ASAAS[c.status]?.rotulo ?? c.status}</Etiqueta>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {o.acesso === "liberada" && <GerarCobrancaAsaas oficina={o.id} />}
+            </div>
           )}
         </Cartao>
         <Cartao>
