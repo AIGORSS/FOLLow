@@ -34,14 +34,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Opcional: o backup principal roda na Vercel (/api/rotina/backup). Sem os segredos, este só pula.
       - name: Conferir segredos
+        id: segredos
         run: |
-          falta=0
-          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Falta o segredo SUPABASE_DB_URL (veja docs/autosyn/BACKUP.md)"; falta=1; }
-          [ "${#BACKUP_SENHA}" -ge 24 ] || { echo "::error::O segredo BACKUP_SENHA falta ou tem menos de 24 caracteres"; falta=1; }
-          exit $falta
+          if [ -n "$SUPABASE_DB_URL" ] && [ "${#BACKUP_SENHA}" -ge 24 ]; then
+            echo "ativo=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Backup extra do GitHub desligado (faltam SUPABASE_DB_URL/BACKUP_SENHA). O backup diário da Vercel continua."
+            echo "ativo=nao" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Instalar o cliente do PostgreSQL 17
+        if: steps.segredos.outputs.ativo == 'sim'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-common >/dev/null
@@ -51,11 +56,13 @@ jobs:
 
       - name: Copiar o banco
         id: banco
+        if: steps.segredos.outputs.ativo == 'sim'
         run: |
           scripts/backup/banco.sh saida/banco | tee -a "$GITHUB_OUTPUT"
           echo "dia=$(TZ=America/Sao_Paulo date +%F)" >> "$GITHUB_OUTPUT"
 
       - name: Guardar a cópia do banco (30 dias)
+        if: steps.segredos.outputs.ativo == 'sim'
         uses: actions/upload-artifact@v4
         with:
           name: banco-${{ steps.banco.outputs.dia }}
@@ -66,7 +73,7 @@ jobs:
 
       - name: Copiar fotos e vídeos
         id: arquivos
-        if: github.event_name == 'workflow_dispatch' && inputs.arquivos || github.event_name == 'schedule'
+        if: steps.segredos.outputs.ativo == 'sim' && (github.event_name == 'workflow_dispatch' && inputs.arquivos || github.event_name == 'schedule')
         run: |
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=America/Sao_Paulo date +%u)" != "7" ]; then
             echo "Hoje não é domingo: fotos e vídeos ficam para domingo."; exit 0
@@ -97,7 +104,7 @@ jobs:
           if-no-files-found: error
 
       - name: Resumo
-        if: always()
+        if: always() && steps.segredos.outputs.ativo == 'sim'
         run: |
           {
             echo "### Backup ${{ steps.banco.outputs.dia }}"
